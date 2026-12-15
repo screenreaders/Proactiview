@@ -12,7 +12,7 @@ permissions:
 jobs:
   ios-meta:
     name: Archive, package and test PROACTIVIEW META
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
       - name: Check out source without persisting credentials
