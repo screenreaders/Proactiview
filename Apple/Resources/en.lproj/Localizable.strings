@@ -100,8 +100,8 @@
 "settings.echo_protection" = "Additional echo protection";
 "settings.echo_protection_info" = "When enabled, microphone audio is not sent while Gemini is playing. Natural voice interruption is then unavailable.";
 "settings.local_tts" = "Read responses with a local voice";
-"settings.local_tts_info" = "Reads Gemini transcripts using an offline system voice. If no offline voice for the conversation language is available, Gemini audio playback remains enabled.";
-"settings.local_tts_unavailable" = "No matching offline voice is available. The app will play Gemini audio.";
+"settings.local_tts_info" = "Reads Gemini transcripts using a system voice available on the device. If no voice for the conversation language is available, Gemini audio playback remains enabled.";
+"settings.local_tts_unavailable" = "No matching system voice is available. The app will play Gemini audio.";
 "settings.gestures_section" = "Gestures";
 "settings.shake_enabled" = "Shake gesture during a conversation";
 "settings.shake_sensitivity" = "Shake sensitivity";

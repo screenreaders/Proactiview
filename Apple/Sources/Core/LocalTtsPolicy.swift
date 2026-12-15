@@ -3,7 +3,6 @@ import Foundation
 struct LocalVoiceDescriptor: Equatable, Sendable {
     let identifier: String
     let language: String
-    let requiresNetwork: Bool
     let quality: Int
 }
 
@@ -80,7 +79,7 @@ struct TranscriptTextChunker {
 }
 
 enum LocalTtsVoicePolicy {
-    static func selectOfflineVoice(
+    static func selectAvailableVoice(
         voices: [LocalVoiceDescriptor],
         languageCode: String
     ) -> LocalVoiceDescriptor? {
@@ -92,7 +91,6 @@ enum LocalTtsVoicePolicy {
 
         return voices
             .filter { voice in
-                guard !voice.requiresNetwork else { return false }
                 let candidateLanguage = Locale(identifier: voice.language).language.languageCode?.identifier
                     ?? voice.language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init)
                     ?? ""

@@ -19,14 +19,14 @@ final class LocalTranscriptSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     func configure(languageCode: String) -> Bool {
         let systemVoices = AVSpeechSynthesisVoice.speechVoices()
         let candidates = systemVoices.map { voice in
+            // AVSpeechSynthesisVoice exposes available on-device voices, not a network flag.
             LocalVoiceDescriptor(
                 identifier: voice.identifier,
                 language: voice.language,
-                requiresNetwork: voice.requiresNetworkConnection,
                 quality: voice.quality.rawValue
             )
         }
-        guard let selected = LocalTtsVoicePolicy.selectOfflineVoice(
+        guard let selected = LocalTtsVoicePolicy.selectAvailableVoice(
             voices: candidates,
             languageCode: languageCode
         ) else {

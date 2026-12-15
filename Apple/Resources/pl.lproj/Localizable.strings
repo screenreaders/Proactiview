@@ -100,8 +100,8 @@
 "settings.echo_protection" = "Dodatkowa ochrona przed echem";
 "settings.echo_protection_info" = "Po włączeniu mikrofon nie jest wysyłany podczas odtwarzania Gemini. Naturalne przerywanie głosem jest wtedy niedostępne.";
 "settings.local_tts" = "Czytaj odpowiedzi lokalnym głosem";
-"settings.local_tts_info" = "Czyta transkrypcję Gemini głosem systemowym offline. Gdy nie ma polskiego głosu offline, odtwarzanie audio Gemini pozostaje włączone.";
-"settings.local_tts_unavailable" = "Brak zgodnego głosu offline. Aplikacja będzie odtwarzać audio Gemini.";
+"settings.local_tts_info" = "Czyta transkrypcję Gemini głosem systemowym dostępnym na urządzeniu. Jeśli nie ma głosu dla języka rozmowy, odtwarzanie audio Gemini pozostaje włączone.";
+"settings.local_tts_unavailable" = "Brak zgodnego głosu systemowego. Aplikacja będzie odtwarzać audio Gemini.";
 "settings.gestures_section" = "Gesty";
 "settings.shake_enabled" = "Gest potrząśnięcia podczas rozmowy";
 "settings.shake_sensitivity" = "Czułość potrząśnięcia";

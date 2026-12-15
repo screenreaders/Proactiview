@@ -34,30 +34,28 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertEqual(chunker.append("nowa odpowiedź."), ["nowa odpowiedź."])
     }
 
-    func testVoicePolicySelectsOfflineVoiceForConversationLanguage() {
+    func testVoicePolicySelectsBestAvailableVoiceForConversationLanguage() {
         let voices = [
-            LocalVoiceDescriptor(identifier: "pl-online", language: "pl-PL", requiresNetwork: true, quality: 5),
-            LocalVoiceDescriptor(identifier: "en-offline", language: "en-US", requiresNetwork: false, quality: 5),
-            LocalVoiceDescriptor(identifier: "pl-basic", language: "pl-PL", requiresNetwork: false, quality: 1),
-            LocalVoiceDescriptor(identifier: "pl-enhanced", language: "pl-PL", requiresNetwork: false, quality: 3)
+            LocalVoiceDescriptor(identifier: "en-US", language: "en-US", quality: 5),
+            LocalVoiceDescriptor(identifier: "pl-basic", language: "pl-PL", quality: 1),
+            LocalVoiceDescriptor(identifier: "pl-enhanced", language: "pl-PL", quality: 3)
         ]
 
         XCTAssertEqual(
-            LocalTtsVoicePolicy.selectOfflineVoice(voices: voices, languageCode: "pl")?.identifier,
+            LocalTtsVoicePolicy.selectAvailableVoice(voices: voices, languageCode: "pl")?.identifier,
             "pl-enhanced"
         )
     }
 
-    func testVoicePolicyReturnsNoVoiceInsteadOfUsingNetworkOrAnotherLanguage() {
+    func testVoicePolicyReturnsNoVoiceWhenLanguageIsUnavailable() {
         let voices = [
-            LocalVoiceDescriptor(identifier: "pl-online", language: "pl-PL", requiresNetwork: true, quality: 5),
-            LocalVoiceDescriptor(identifier: "en-offline", language: "en-US", requiresNetwork: false, quality: 5)
+            LocalVoiceDescriptor(identifier: "en-US", language: "en-US", quality: 5)
         ]
 
-        XCTAssertNil(LocalTtsVoicePolicy.selectOfflineVoice(voices: voices, languageCode: "pl"))
+        XCTAssertNil(LocalTtsVoicePolicy.selectAvailableVoice(voices: voices, languageCode: "pl"))
     }
 
-    func testPlaybackUsesLocalTtsOnlyWhenEnabledAndAnOfflineVoiceExists() {
+    func testPlaybackUsesLocalTtsOnlyWhenEnabledAndAVoiceIsAvailable() {
         XCTAssertTrue(LocalTtsPlaybackPolicy.shouldUseLocalTts(preferenceEnabled: true, voiceAvailable: true))
         XCTAssertFalse(LocalTtsPlaybackPolicy.shouldUseLocalTts(preferenceEnabled: true, voiceAvailable: false))
         XCTAssertFalse(LocalTtsPlaybackPolicy.shouldUseLocalTts(preferenceEnabled: false, voiceAvailable: true))

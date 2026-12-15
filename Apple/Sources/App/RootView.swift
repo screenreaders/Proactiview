@@ -613,7 +613,7 @@ private struct SettingsView: View {
 #endif
 
 #if os(iOS) && canImport(MWDATCore) && canImport(MWDATCamera)
-            MetaWearablesSettingsSection(model: model)
+            MetaWearablesSettingsSection(controller: model.metaWearables, model: model)
 #endif
 
             Section(L("settings.gestures_section")) {
