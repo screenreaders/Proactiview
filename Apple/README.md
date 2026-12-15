@@ -5,7 +5,7 @@ This directory contains the native SwiftUI implementation of Proactiview for iPh
 ## Highlights
 
 - Gemini Live voice conversations with immediate user interruption.
-- Camera streaming, camera switching, flashlight control, and photo capture on iPhone and iPad.
+- Camera streaming, camera switching, flashlight control, and photo capture on iPhone and iPad; an optional Meta glasses camera source is available in the dedicated iOS variant.
 - Primary-screen sharing, photo capture, and configurable call shortcuts on Mac.
 - Background audio conversations on iPhone and iPad, subject to iOS camera suspension rules.
 - Local conversation history, favorites, portable archives, and conversation continuation.
@@ -17,12 +17,13 @@ This directory contains the native SwiftUI implementation of Proactiview for iPh
 ## Requirements
 
 - macOS 14 or later for development.
-- Xcode 16 or later with the iOS 17 and macOS 14 SDKs.
+- Xcode 16 or later for the standard iOS and macOS targets.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.38 or later.
-- An Apple Development team for device builds.
-- A Gemini API key entered by the user at runtime.
+- For Meta Wearables DAT 1.1.1, use Xcode 26.4 or later; the iOS Meta workflow runs on the macOS 26 image.
+- Signing is required to install an app on a physical iPhone. The CI test IPA is intentionally unsigned.
+- A Gemini API key entered by the user at runtime; it is not included in the repository or IPA.
 
-The deployed applications support iOS and iPadOS 17 or later and macOS 14 or later.
+The standard iOS and iPadOS target supports iOS 17.0 or later. The Meta Wearables variant requires iOS 17.2 or later. The macOS application supports macOS 14 or later. Apple targets use marketing version 4.1.0 and build number 3 for this test branch.
 
 ## Generate and open the project
 
@@ -55,6 +56,14 @@ xcodebuild \
 ```
 
 Run the `Proactiview-iOS` test plan from Xcode to execute the portable archive tests and the VoiceOver-oriented UI checks.
+
+## Meta glasses test build
+
+Use the separate `Proactiview-iOS-Meta` scheme. Its iPhone display name is `PROACTIVIEW META`, its bundle identifier is `pl.proactivelive.app.meta`, and it is a test build based on upstream 4.1, not an App Store release. The XcodeGen definition pins Meta Wearables DAT to 1.1.1. The workflow archives the app, runs the standard `Proactiview-iOS` and `Proactiview-iOS-Meta` XCTest schemes on an iOS simulator, then packages `PROACTIVIEW-META-4.1.0-build-3-unsigned.ipa`; it does not use Apple signing certificates, provisioning profiles, or production Meta credentials.
+
+For a device test, install the Meta AI companion app and pair the glasses. In Meta AI, open **Settings > Your glasses > Developer Mode** and enable Developer Mode for the glasses. Meta may also require the Meta AI account to be authorized as a test user for a verified Wearables Developer Center project. This variant uses Meta Developer Mode values (`MetaAppID=0`, `ClientToken=0`); do not replace them with real credentials in this public repository.
+
+The Gemini API key is separate from Meta registration: enter it in Proactiview at runtime. It is stored in Apple Keychain and must not be sent in chat or committed. Meta DAT analytics and crash reporting are opted out with `MWDAT.Analytics.OptOut=true`.
 
 ## Project layout
 

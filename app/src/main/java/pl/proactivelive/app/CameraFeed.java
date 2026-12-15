@@ -30,7 +30,6 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.function.Consumer;
 
 final class CameraFeed {
@@ -42,6 +41,7 @@ final class CameraFeed {
     private final CameraManager manager;
     private final DisplayManager displays;
     private final boolean front;
+    private final CameraFrameQuality quality;
     private final Consumer<byte[]> frames;
     private final Runnable started;
     private final Runnable failed;
@@ -64,11 +64,12 @@ final class CameraFeed {
     private int sensorOrientation;
     private boolean continuousFocus;
 
-    CameraFeed(Context context, boolean front, Consumer<byte[]> frames, Runnable started, Runnable failed,
-               Runnable initiallyDark) {
+    CameraFeed(Context context, boolean front, CameraFrameQuality quality, Consumer<byte[]> frames,
+               Runnable started, Runnable failed, Runnable initiallyDark) {
         manager = context.getSystemService(CameraManager.class);
         displays = context.getSystemService(DisplayManager.class);
         this.front = front;
+        this.quality = quality;
         this.frames = frames;
         this.started = started;
         this.failed = failed;
@@ -104,10 +105,12 @@ final class CameraFeed {
         StreamConfigurationMap map = info.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
         Size[] sizes = map == null ? null : map.getOutputSizes(ImageFormat.YUV_420_888);
         if (sizes == null || sizes.length == 0) return false;
-        Size size = Arrays.stream(sizes)
-                .min(Comparator.comparingLong(candidate ->
-                        Math.abs((long) candidate.getWidth() * candidate.getHeight() - 640 * 480)))
-                .orElse(sizes[0]);
+        long[] areas = Arrays.stream(sizes)
+                .mapToLong(candidate -> (long) candidate.getWidth() * candidate.getHeight())
+                .toArray();
+        int selected = quality.closestOutputAreaIndex(areas);
+        if (selected < 0) return false;
+        Size size = sizes[selected];
         Integer angle = info.get(CameraCharacteristics.SENSOR_ORIENTATION);
         sensorOrientation = angle == null ? 0 : angle;
         int[] focusModes = info.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);

@@ -1,5 +1,9 @@
 import XCTest
+#if canImport(ProactiviewMeta)
+@testable import ProactiviewMeta
+#else
 @testable import Proactiview
+#endif
 
 final class PortableArchiveTests: XCTestCase {
     func testImportujeFormatProactiviewWersjaPierwsza() throws {

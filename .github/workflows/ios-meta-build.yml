@@ -1,0 +1,191 @@
+name: PROACTIVIEW META iOS 4.1 test build
+
+on:
+  push:
+    branches:
+      - feat/meta-wearables-dat
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-meta:
+    name: Archive, package and test PROACTIVIEW META
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - name: Check out source without persisting credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Record Apple toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -showsdks
+          sw_vers
+
+      - name: Install XcodeGen when needed
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate the Xcode project
+        run: |
+          set -euo pipefail
+          cd Apple
+          xcodegen generate --spec project.yml
+          test -d Proactiview.xcodeproj
+
+      - name: Archive unsigned iPhone app
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/Apple/Proactiview.xcodeproj"
+          ARCHIVE="$RUNNER_TEMP/ProactiviewMeta.xcarchive"
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme Proactiview-iOS-Meta \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            2>&1 | tee "$RUNNER_TEMP/archive.log"
+          grep -Fq '** ARCHIVE SUCCEEDED **' "$RUNNER_TEMP/archive.log"
+
+      - name: Validate archive and package unsigned IPA
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/ProactiviewMeta.xcarchive"
+          APP="$ARCHIVE/Products/Applications/ProactiviewMeta.app"
+          INFO="$APP/Info.plist"
+          test -d "$APP"
+          test -f "$INFO"
+
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO")
+          DISPLAY_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$INFO")
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$INFO")
+          MINIMUM_IOS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$INFO")
+          PLATFORM=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$INFO")
+          test "$BUNDLE_ID" = 'pl.proactivelive.app.meta'
+          test "$DISPLAY_NAME" = 'PROACTIVIEW META'
+          test "$EXECUTABLE" = 'ProactiviewMeta'
+          test "$MINIMUM_IOS" = '17.2'
+          test "$PLATFORM" = 'iPhoneOS'
+
+          BINARY="$APP/$EXECUTABLE"
+          test -s "$BINARY"
+          file "$BINARY" | tee "$RUNNER_TEMP/binary-platform.txt"
+          lipo -archs "$BINARY" | tee -a "$RUNNER_TEMP/binary-platform.txt"
+          xcrun vtool -show-build -arch arm64 "$BINARY" | tee -a "$RUNNER_TEMP/binary-platform.txt"
+          grep -Fq 'platform IOS' "$RUNNER_TEMP/binary-platform.txt"
+
+          MWDAT_APP_ID=$(/usr/libexec/PlistBuddy -c 'Print :MWDAT:MetaAppID' "$INFO")
+          MWDAT_CLIENT_TOKEN=$(/usr/libexec/PlistBuddy -c 'Print :MWDAT:ClientToken' "$INFO")
+          MWDAT_SCHEME=$(/usr/libexec/PlistBuddy -c 'Print :MWDAT:AppLinkURLScheme' "$INFO")
+          test "$MWDAT_APP_ID" = '0'
+          test "$MWDAT_CLIENT_TOKEN" = '0'
+          test "$MWDAT_SCHEME" = 'proactiviewmeta://'
+
+          PACKAGE="$RUNNER_TEMP/ipa-package"
+          IPA="$RUNNER_TEMP/PROACTIVIEW-META-4.1.0-build-3-unsigned.ipa"
+          mkdir -p "$PACKAGE/Payload"
+          ditto "$APP" "$PACKAGE/Payload/ProactiviewMeta.app"
+          (cd "$PACKAGE" && ditto -c -k --keepParent Payload "$IPA")
+          test -s "$IPA"
+          shasum -a 256 "$IPA" | tee "$RUNNER_TEMP/ipa-sha256.txt"
+
+          {
+            echo 'Product: PROACTIVIEW META iOS test build'
+            echo "App display name: $DISPLAY_NAME"
+            printf 'Version: 4.1.0 (build 3)\n'
+            printf 'Source commit: %s\n' "$GITHUB_SHA"
+            printf 'Workflow run: https://github.com/%s/actions/runs/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf 'Bundle ID: %s\n' "$BUNDLE_ID"
+            printf 'Minimum iOS: %s\n' "$MINIMUM_IOS"
+            printf 'Platform: %s\n' "$PLATFORM"
+            printf 'Meta mode: Developer Mode (App ID and Client Token are 0)\n'
+            printf 'Signing: unsigned; a trusted local signer is required for device installation\n'
+            printf 'IPA SHA-256: %s\n' "$(awk '{print $1}' "$RUNNER_TEMP/ipa-sha256.txt")"
+            printf 'IPA size (bytes): %s\n' "$(stat -f '%z' "$IPA")"
+            printf 'ARCHIVE_AND_IPA_VALIDATED\n'
+          } > "$RUNNER_TEMP/BUILD-RECEIPT.txt"
+
+      - name: Run both iOS test targets on an iOS simulator
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/Apple/Proactiview.xcodeproj"
+          SIMULATORS="$RUNNER_TEMP/simulators.json"
+          xcrun simctl list devices available -j > "$SIMULATORS"
+          SIMULATOR_UDID="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(next((x["udid"] for xs in d["devices"].values() for x in xs if x.get("isAvailable") and "iPhone" in x.get("name", "")), ""))' "$SIMULATORS")"
+          if [ -z "$SIMULATOR_UDID" ]; then
+            echo 'No available iPhone simulator was found.' >&2
+            exit 1
+          fi
+          SIMULATOR_STATE="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(next((x.get("state", "") for xs in d["devices"].values() for x in xs if x.get("udid")==sys.argv[2]), ""))' "$SIMULATORS" "$SIMULATOR_UDID")"
+          if [ "$SIMULATOR_STATE" != 'Booted' ]; then
+            xcrun simctl boot "$SIMULATOR_UDID"
+          fi
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+          SCHEMES=(Proactiview-iOS Proactiview-iOS-Meta)
+          OVERALL_STATUS=0
+          for SCHEME in "${SCHEMES[@]}"; do
+            LOG="$RUNNER_TEMP/${SCHEME}-tests.log"
+            RESULT="$RUNNER_TEMP/${SCHEME}-tests.xcresult"
+            set +e
+            xcodebuild test \
+              -project "$PROJECT" \
+              -scheme "$SCHEME" \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -resultBundlePath "$RESULT" \
+              -parallel-testing-enabled NO \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY= \
+              2>&1 | tee "$LOG"
+            PIPE_STATUS=("${PIPESTATUS[@]}")
+            TEST_STATUS=${PIPE_STATUS[0]}
+            TEE_STATUS=${PIPE_STATUS[1]}
+            set -e
+            if [ "$TEST_STATUS" -eq 0 ] && [ "$TEE_STATUS" -ne 0 ]; then
+              TEST_STATUS="$TEE_STATUS"
+            fi
+            echo "XCODE_TEST_EXIT=$TEST_STATUS" | tee -a "$LOG"
+            if [ "$TEST_STATUS" -eq 0 ]; then
+              grep -Fq '** TEST SUCCEEDED **' "$LOG"
+              if [ "$SCHEME" = 'Proactiview-iOS-Meta' ]; then
+                echo 'META_IOS_XCTEST_COMPLETED' | tee -a "$LOG"
+              else
+                echo 'IOS_STANDALONE_XCTEST_COMPLETED' | tee -a "$LOG"
+              fi
+            elif [ "$OVERALL_STATUS" -eq 0 ]; then
+              OVERALL_STATUS="$TEST_STATUS"
+            fi
+          done
+          exit "$OVERALL_STATUS"
+
+      - name: Upload IPA and verification records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PROACTIVIEW-META-4.1.0-build-3-unsigned
+          path: |
+            ${{ runner.temp }}/PROACTIVIEW-META-4.1.0-build-3-unsigned.ipa
+            ${{ runner.temp }}/BUILD-RECEIPT.txt
+            ${{ runner.temp }}/binary-platform.txt
+            ${{ runner.temp }}/ipa-sha256.txt
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/Proactiview-iOS-tests.log
+            ${{ runner.temp }}/Proactiview-iOS-Meta-tests.log
+          if-no-files-found: warn
+          retention-days: 1

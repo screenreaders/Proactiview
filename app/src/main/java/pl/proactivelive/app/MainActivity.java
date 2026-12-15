@@ -87,6 +87,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     private static final String SHORTCUT_EXTRA = "pl.proactivelive.app.shortcut";
     private static final String SHORTCUT_TOKEN = UUID.randomUUID().toString();
     private static final String VOICE_PREFERENCE = "voice";
+    private static final String CAMERA_QUALITY_PREFERENCE = "camera_frame_quality";
+    private static final String LOCAL_TTS_PREFERENCE = "local_tts_enabled";
     private static final String ECHO_PROTECTION_PREFERENCE = "echo_protection";
     private static final String SETTINGS_MIGRATED = "app_settings_migrated";
     private static final String WELCOME_COMPLETE = "welcome_complete";
@@ -108,6 +110,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     private static final int EXPORT_BACKUP_WITH_KEY = 6;
     private static final int CHOOSE_CAPTURE_FOLDER = 7;
     private static final int SCREEN_SHARE_PERMISSION = 8;
+    public static final int META_CAMERA_PERMISSION = 9;
+    private static final int META_BLUETOOTH_PERMISSION = 10;
     private static final int INK = 0xff172d25;
     private static final int SECONDARY_INK = 0xff3d5148;
     private static final int PRIMARY = 0xff165b42;
@@ -118,7 +122,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     private enum ButtonStyle { PRIMARY, SECONDARY, DANGER }
 
     private record SettingsValues(String voice, String instruction, boolean echoProtection,
-                                  boolean shakeEnabled, int sensitivity) {}
+                                  boolean shakeEnabled, int sensitivity, CameraFrameQuality cameraQuality,
+                                  boolean localTts) {}
     private record HistoryAction(int id, int label, Runnable handler) {}
     private record CallOption(int id, int actionLabel, int menuLabel, boolean enabled, Runnable action) {}
 
@@ -208,6 +213,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     private boolean awaitingCallPermissions;
     private boolean callPermissionsReady;
     private boolean startAfterKey;
+    private boolean pendingMetaCameraStart;
+    private boolean pendingMetaCameraPermissionRequest;
+    private boolean pendingPhoneCameraStart;
     private boolean refreshScheduled;
     private int screenGeneration;
     private int homeNotice;
@@ -219,6 +227,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     private RadioButton frontLens;
     private Button transcriptButton;
     private LinearLayout transcriptPanel;
+    private Switch metaCameraSource;
 
     static Intent shortcutIntent(Context context) {
         return new Intent(context, MainActivity.class).putExtra(SHORTCUT_EXTRA, SHORTCUT_TOKEN);
@@ -591,6 +600,42 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
         } catch (ActivityNotFoundException | SecurityException error) { setNotice(R.string.update_open_error); }
     }
 
+    private boolean isAutomaticCameraSelectionEnabled() {
+        return ((ProactiviewApp) getApplication()).wearables().isAvailable()
+                && preferences.getBoolean(WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, true);
+    }
+
+    private void startMetaGlassesRegistration() {
+        ProactiviewApp app = (ProactiviewApp) getApplication();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, META_BLUETOOTH_PERMISSION);
+            return;
+        }
+        if (app.wearables().startRegistration(this)) {
+            setNotice(R.string.meta_glasses_registration_started);
+        } else {
+            setNotice(R.string.camera_error);
+        }
+    }
+
+    private boolean requestMetaCameraPermission() {
+        if (!visible) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+            pendingMetaCameraPermissionRequest = true;
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, META_BLUETOOTH_PERMISSION);
+            return true;
+        }
+        try {
+            ((ProactiviewApp) getApplication()).wearables().requestCameraPermission(this);
+            return true;
+        } catch (RuntimeException error) {
+            setNotice(R.string.camera_error);
+            return false;
+        }
+    }
+
     private void showSettings(boolean continueToCall, int message) {
         String savedCaptureFolder = preferences.getString(CallPhoto.FOLDER_PREFERENCE, "");
         if (captureFolderDraft == null) captureFolderDraft = savedCaptureFolder;
@@ -620,7 +665,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
         String storedPrompt = preferences.getString(promptPreference, defaultPrompt);
         SettingsValues previous = new SettingsValues(preferences.getString(VOICE_PREFERENCE, ""),
                 normalizePrompt(storedPrompt, defaultPrompt), preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false),
-                preferences.getBoolean(SHAKE_ENABLED, true), shakeSensitivity().ordinal());
+                preferences.getBoolean(SHAKE_ENABLED, true), shakeSensitivity().ordinal(),
+                CameraFrameQuality.fromPreference(preferences.getString(CAMERA_QUALITY_PREFERENCE, null)),
+                preferences.getBoolean(LOCAL_TTS_PREFERENCE, false));
         EditText prompt = new EditText(this);
         prompt.setId(View.generateViewId());
         prompt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -646,6 +693,52 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
         setVoiceChoice(voice, previous.voice());
         voice.setOnClickListener(view -> chooseVoice(voice, normalizeKey(key.getText())));
         add(content, voice, 4);
+
+        Switch localTts = new Switch(this);
+        localTts.setText(R.string.local_tts_switch);
+        localTts.setTextSize(17);
+        localTts.setTextColor(INK);
+        localTts.setMinHeight(dp(48));
+        localTts.setChecked(previous.localTts());
+        localTts.setContentDescription(getString(R.string.local_tts_switch) + ". "
+                + getString(R.string.local_tts_info));
+        add(content, localTts, 8);
+        add(content, label(R.string.local_tts_info, 15), 0);
+
+        ProactiviewApp app = (ProactiviewApp) getApplication();
+        boolean savedMetaCameraSource = preferences.getBoolean(
+                WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, true);
+        if (app.wearables().isAvailable()) {
+            add(content, heading(R.string.meta_glasses_heading, 20), 20);
+            add(content, label(R.string.meta_glasses_info, 15), 0);
+            add(content, button(R.string.meta_glasses_register, ButtonStyle.SECONDARY,
+                    this::startMetaGlassesRegistration), 8);
+            add(content, button(R.string.meta_glasses_permission, ButtonStyle.SECONDARY,
+                    this::requestMetaCameraPermission), 4);
+            metaCameraSource = new Switch(this);
+            metaCameraSource.setText(R.string.meta_glasses_source);
+            metaCameraSource.setTextSize(17);
+            metaCameraSource.setTextColor(INK);
+            metaCameraSource.setMinHeight(dp(48));
+            metaCameraSource.setChecked(savedMetaCameraSource);
+            metaCameraSource.setEnabled(true);
+            add(content, metaCameraSource, 12);
+        } else {
+            metaCameraSource = null;
+        }
+
+        add(content, heading(R.string.camera_quality_heading, 20), 20);
+        add(content, label(R.string.camera_quality_info, 15), 0);
+        RadioGroup cameraQuality = new RadioGroup(this);
+        cameraQuality.setOrientation(RadioGroup.VERTICAL);
+        List<RadioButton> cameraQualityLevels = List.of(
+                lens(R.string.camera_quality_low), lens(R.string.camera_quality_medium),
+                lens(R.string.camera_quality_high));
+        for (RadioButton level : cameraQualityLevels) {
+            cameraQuality.addView(level, new RadioGroup.LayoutParams(-1, -2));
+        }
+        cameraQuality.check(cameraQualityLevels.get(previous.cameraQuality().ordinal()).getId());
+        add(content, cameraQuality, 4);
 
         CheckBox echoProtection = new CheckBox(this);
         echoProtection.setText(R.string.echo_protection);
@@ -733,11 +826,13 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
         pinActions(actions, false);
         Supplier<SettingsValues> edited = () -> new SettingsValues((String) voice.getTag(),
                 normalizePrompt(prompt.getText().toString(), defaultPrompt), echoProtection.isChecked(),
-                shakeEnabled.isChecked(), sensitivity.indexOfChild(sensitivity.findViewById(sensitivity.getCheckedRadioButtonId())));
+                shakeEnabled.isChecked(), sensitivity.indexOfChild(sensitivity.findViewById(sensitivity.getCheckedRadioButtonId())),
+                selectedCameraQuality(cameraQuality), localTts.isChecked());
         settingsDirty = () -> {
             capturePromptDraft.run();
             return keyChanged(normalizeKey(key.getText()), (String) key.getTag(), Boolean.TRUE.equals(remove.getTag()))
                     || !previous.equals(edited.get()) || !promptDrafts.isEmpty() || !savedCaptureFolder.equals(captureFolderDraft)
+                    || (metaCameraSource != null && metaCameraSource.isChecked() != savedMetaCameraSource)
                     || friendlyNames.isChecked() != savedFriendlyNames || dateInName.isChecked() != savedDateInName;
         };
         saveSettings = startFromShortcut -> {
@@ -753,6 +848,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
             String nextCaptureFolder = captureFolderDraft;
             boolean nextFriendlyNames = friendlyNames.isChecked();
             boolean nextDateInName = dateInName.isChecked();
+            boolean nextMetaCameraSource = metaCameraSource != null && metaCameraSource.isChecked();
             capturePromptDraft.run();
             Map<String, String> prompts = new LinkedHashMap<>(promptDrafts);
             boolean beginCall = continueToCall || startFromShortcut;
@@ -766,9 +862,13 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
                         .putBoolean(ECHO_PROTECTION_PREFERENCE, next.echoProtection())
                         .putBoolean(SHAKE_ENABLED, next.shakeEnabled())
                         .putInt(SHAKE_SENSITIVITY, next.sensitivity())
+                        .putString(CAMERA_QUALITY_PREFERENCE, next.cameraQuality().preferenceValue())
+                        .putBoolean(LOCAL_TTS_PREFERENCE, next.localTts())
                         .putString(CallPhoto.FOLDER_PREFERENCE, nextCaptureFolder)
                         .putBoolean(CallPhoto.FRIENDLY_PREFERENCE, nextFriendlyNames)
                         .putBoolean(CallPhoto.DATE_PREFERENCE, nextDateInName);
+                if (metaCameraSource != null) editor.putBoolean(
+                        WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, nextMetaCameraSource);
                 if (!value.isEmpty() || keys.hasKey()) editor.putBoolean(WELCOME_COMPLETE, true);
                 prompts.forEach((language, instruction) -> {
                     String preference = PROMPT_PREFERENCE_PREFIX + language;
@@ -990,6 +1090,22 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, Intent result) {
         super.onActivityResult(requestCode, resultCode, result);
+        if (requestCode == META_CAMERA_PERMISSION) {
+            boolean granted = resultCode == RESULT_OK;
+            SharedPreferences.Editor editor = preferences.edit()
+                    .putBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, granted);
+            editor.apply();
+            if (metaCameraSource != null) {
+                metaCameraSource.setEnabled(true);
+            }
+            setNotice(granted ? R.string.meta_glasses_permission_granted
+                    : R.string.meta_glasses_permission_denied);
+            if (call != null && call.wantsCamera()) {
+                if (granted) call.retryCameraAfterWearablePermission();
+                else call.setCamera(false);
+            }
+            return;
+        }
         if (requestCode == SCREEN_SHARE_PERMISSION) {
             if (resultCode == RESULT_OK && result != null) {
                 pendingScreenConsent = result;
@@ -1249,7 +1365,14 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
         starting = true;
         List<String> permissions = new ArrayList<>();
         if (!hasPermission(Manifest.permission.RECORD_AUDIO)) permissions.add(Manifest.permission.RECORD_AUDIO);
-        if (!hasPermission(Manifest.permission.CAMERA)) permissions.add(Manifest.permission.CAMERA);
+        if (!isAutomaticCameraSelectionEnabled() && !hasPermission(Manifest.permission.CAMERA)) {
+            permissions.add(Manifest.permission.CAMERA);
+        }
+        if (isAutomaticCameraSelectionEnabled() && hasPermission(Manifest.permission.CAMERA)
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+            permissions.add(Manifest.permission.BLUETOOTH_CONNECT);
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             requestOnce(permissions, Manifest.permission.POST_NOTIFICATIONS, "call_notifications_requested");
         } else if (Build.VERSION.SDK_INT <= 28) {
@@ -1306,9 +1429,13 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     private void startCall(String key, HistoryStore.Conversation conversation, List<HistoryStore.Entry> entries) {
         pendingConversation = null;
         String voiceName = preferences.getString(VOICE_PREFERENCE, "");
+        CameraFrameQuality cameraQuality = CameraFrameQuality.fromPreference(
+                preferences.getString(CAMERA_QUALITY_PREFERENCE, null));
+        boolean localTts = preferences.getBoolean(LOCAL_TTS_PREFERENCE, false);
         boolean echoProtection = preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false);
         String instruction = preferences.getString(systemPromptKey(), getString(R.string.assistant_instruction));
-        call = callService == null ? null : callService.begin(key, instruction, voiceName, echoProtection, conversation, entries);
+        call = callService == null ? null : callService.begin(
+                key, instruction, voiceName, cameraQuality, localTts, echoProtection, conversation, entries);
         if (call == null) {
             starting = false;
             setNotice(R.string.call_background_error);
@@ -1329,7 +1456,25 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
-        if (code == CALL_PERMISSIONS) {
+        if (code == META_BLUETOOTH_PERMISSION) {
+            if (hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+                if (pendingMetaCameraStart) {
+                    pendingMetaCameraStart = false;
+                    if (call != null && visible) enableCallMedia(false);
+                } else if (pendingMetaCameraPermissionRequest) {
+                    pendingMetaCameraPermissionRequest = false;
+                    requestMetaCameraPermission();
+                } else {
+                    startMetaGlassesRegistration();
+                }
+            } else {
+                boolean startPhoneFallback = pendingMetaCameraStart && call != null && visible;
+                pendingMetaCameraStart = false;
+                pendingMetaCameraPermissionRequest = false;
+                if (startPhoneFallback) enableCallMedia(false);
+                setNotice(R.string.meta_glasses_bluetooth_denied);
+            }
+        } else if (code == CALL_PERMISSIONS) {
             awaitingCallPermissions = false;
             callPermissionsReady = starting && results.length > 0;
             if (callPermissionsReady && visible) connect();
@@ -1339,8 +1484,14 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
                 if (hasPermission(Manifest.permission.RECORD_AUDIO)) enableCallMedia(true);
                 else setNotice(R.string.permission_mic);
             } else if (code == CAMERA_PERMISSION) {
-                if (hasPermission(Manifest.permission.CAMERA)) enableCallMedia(false);
-                else setNotice(R.string.permission_camera);
+                boolean cameraRequested = pendingPhoneCameraStart || call.wantsCamera();
+                pendingPhoneCameraStart = false;
+                if (hasPermission(Manifest.permission.CAMERA)) {
+                    if (cameraRequested) enableCallMedia(false);
+                } else {
+                    if (call.wantsCamera()) call.setCamera(false);
+                    setNotice(R.string.permission_camera);
+                }
             }
         }
     }
@@ -1370,9 +1521,19 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
 
         cameraButton = button(0, ButtonStyle.SECONDARY, () -> {
             setNotice(0);
-            if (call.wantsCamera()) call.setCamera(false);
+            if (call.wantsCamera()) {
+                pendingPhoneCameraStart = false;
+                call.setCamera(false);
+            } else if (isAutomaticCameraSelectionEnabled() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+                pendingMetaCameraStart = true;
+                requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, META_BLUETOOTH_PERMISSION);
+            } else if (isAutomaticCameraSelectionEnabled()) enableCallMedia(false);
             else if (hasPermission(Manifest.permission.CAMERA)) enableCallMedia(false);
-            else requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION);
+            else {
+                pendingPhoneCameraStart = true;
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION);
+            }
         });
         add(content, cameraButton, 10);
         RadioGroup lenses = new RadioGroup(this);
@@ -1523,6 +1684,20 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
     @Override
     public boolean requestScreenshotConsent() {
         return requestScreenConsent(true);
+    }
+
+    @Override
+    public boolean requestWearableCameraPermission() {
+        return requestMetaCameraPermission();
+    }
+
+    @Override
+    public boolean requestPhoneCameraPermission() {
+        if (!visible || call == null || !call.wantsCamera()
+                || hasPermission(Manifest.permission.CAMERA)) return false;
+        pendingPhoneCameraStart = true;
+        requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION);
+        return true;
     }
 
     @SuppressWarnings("deprecation")
@@ -2104,6 +2279,13 @@ public final class MainActivity extends Activity implements ActiveCall.Listener 
                 new int[][]{new int[]{-android.R.attr.state_enabled}, new int[0]},
                 new int[]{0xffa6aea9, background}));
         return button;
+    }
+
+    private CameraFrameQuality selectedCameraQuality(RadioGroup group) {
+        View selected = group.findViewById(group.getCheckedRadioButtonId());
+        int index = selected == null ? -1 : group.indexOfChild(selected);
+        CameraFrameQuality[] qualities = CameraFrameQuality.values();
+        return index >= 0 && index < qualities.length ? qualities[index] : CameraFrameQuality.DEFAULT;
     }
 
     private RadioButton lens(int text) {

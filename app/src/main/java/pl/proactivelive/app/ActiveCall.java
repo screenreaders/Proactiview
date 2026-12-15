@@ -8,17 +8,21 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
 
 final class ActiveCall implements GeminiLive.Listener {
     enum MediaState { OFF, STARTING, ON, ERROR }
+
+    private static final int MAX_PENDING_LOCAL_TTS_AUDIO_BYTES = 512 * 1024;
 
     private record MediaBeforePause(boolean microphone, boolean camera, boolean flashlight) {}
     private record PendingScreenshot(String name, boolean userNamed, Consumer<CallPhoto.Result> complete) {}
@@ -36,13 +40,16 @@ final class ActiveCall implements GeminiLive.Listener {
         }
     }
 
-    interface Listener {
+    public interface Listener {
         void onStateChanged();
         void onMediaNotice(int message);
         void onTranscriptChanged();
         void onCallEnded(int status);
         default void onScreenSharingStopped() { }
         default boolean requestScreenshotConsent() { return false; }
+        default boolean requestWearableCameraPermission() { return false; }
+        default boolean requestPhoneCameraPermission() { return false; }
+        default void onCameraSourceChanged() { }
     }
 
     final String id;
@@ -56,6 +63,8 @@ final class ActiveCall implements GeminiLive.Listener {
     private final CallSounds sounds;
     private final PhoneFlashlight flashlight;
     private final boolean echoProtection;
+    private final CameraFrameQuality cameraQuality;
+    private final boolean localTtsEnabled;
     private final List<HistoryStore.Entry> transcript;
     private final Map<Integer, HistoryStore.Entry> changes = new LinkedHashMap<>();
     private final StringBuilder userText = new StringBuilder();
@@ -79,8 +88,21 @@ final class ActiveCall implements GeminiLive.Listener {
     private int cameraToken;
     private CallAudio.Microphone microphone;
     private CallAudio.Speaker speaker;
+    private volatile LocalTranscriptSpeaker localSpeaker;
+    private final Object localTtsAudioLock = new Object();
+    private final ArrayDeque<byte[]> pendingLocalTtsAudio = new ArrayDeque<>();
+    private int pendingLocalTtsAudioBytes;
+    private volatile boolean localTtsResolved;
+    private volatile boolean localTtsReady;
+    private volatile boolean localTtsFallback;
+    private volatile boolean localTtsSuppressUntilUserTurn;
     private CommunicationAudio audioRoute;
     private CameraFeed camera;
+    private volatile byte[] latestWearableJpeg;
+    private boolean wearableCameraInUse;
+    private boolean phoneCameraInUse;
+    private boolean wearableAvailabilityKnown;
+    private boolean wearableDeviceConnected;
     private ScreenFeed screenFeed;
     private ScreenFeed screenshotFeed;
     private PendingScreenshot pendingScreenshot;
@@ -94,13 +116,16 @@ final class ActiveCall implements GeminiLive.Listener {
     private boolean savingPhoto;
 
     ActiveCall(Context context, ExecutorService storage, String instruction, String voiceName,
-               boolean echoProtection, boolean microphoneAllowed,
-               boolean cameraAllowed, HistoryStore.Conversation conversation,
+               CameraFrameQuality cameraQuality, boolean localTtsEnabled, boolean echoProtection,
+               boolean microphoneAllowed, boolean cameraAllowed, HistoryStore.Conversation conversation,
                List<HistoryStore.Entry> history, Listener listener) {
         this.context = context;
         this.storage = storage;
         this.listener = listener;
         this.echoProtection = echoProtection;
+        this.cameraQuality = cameraQuality == null ? CameraFrameQuality.DEFAULT : cameraQuality;
+        this.localTtsEnabled = localTtsEnabled;
+        localTtsResolved = !localTtsEnabled;
         id = conversation == null ? UUID.randomUUID().toString() : conversation.id();
         startedAt = conversation == null ? System.currentTimeMillis() : conversation.startedAt();
         transcript = new ArrayList<>(history);
@@ -113,6 +138,13 @@ final class ActiveCall implements GeminiLive.Listener {
 
     void start(String key) {
         apiKey = key;
+        if (localTtsEnabled && localSpeaker == null) {
+            Locale language = Locale.forLanguageTag(context.getString(R.string.prompt_language));
+            localSpeaker = new LocalTranscriptSpeaker(context, language, new LocalTranscriptSpeaker.Listener() {
+                @Override public void onAvailable() { main.post(ActiveCall.this::localTtsAvailable); }
+                @Override public void onUnavailable() { main.post(ActiveCall.this::localTtsUnavailable); }
+            });
+        }
         gemini.start(key);
     }
 
@@ -123,6 +155,10 @@ final class ActiveCall implements GeminiLive.Listener {
     boolean wantsCamera() {
         return cameraState == MediaState.STARTING || cameraState == MediaState.ON;
     }
+
+    boolean isUsingPhoneCamera() { return phoneCameraInUse; }
+
+    boolean isUsingMetaCamera() { return wearableCameraInUse; }
 
     void setMicrophone(boolean enabled) {
         if (isMediaPaused()) return;
@@ -305,8 +341,9 @@ final class ActiveCall implements GeminiLive.Listener {
             return;
         }
         byte[] screen = screenshot && connected && !isMediaPaused() && screenFeed != null ? screenFeed.latest() : null;
-        byte[] frame = screenshot ? screen
-                : canTakePhoto() && camera != null ? camera.photoFrame() : null;
+        byte[] frame = screenshot ? screen : canTakePhoto()
+                ? wearableCameraInUse ? latestWearableJpeg : camera != null ? camera.photoFrame() : null
+                : null;
         if (frame == null) {
             complete.accept(CallPhoto.Result.failed(screenshot ? "Start screen sharing before taking a screenshot"
                     : "The active camera has no fresh frame"));
@@ -457,7 +494,8 @@ final class ActiveCall implements GeminiLive.Listener {
         int token = microphoneToken = gemini.replaceMicrophone();
         CallAudio.Speaker playback = speaker;
         microphone = new CallAudio.Microphone(context, (pcm, length) ->
-                (!echoProtection || !playback.mayEcho()) && gemini.audio(token, pcm, length),
+                (!echoProtection || (!playback.mayEcho() && (localSpeaker == null || !localSpeaker.mayEcho())))
+                        && gemini.audio(token, pcm, length),
                 () -> main.post(() -> {
                     if (closed || token != microphoneToken) return;
                     microphoneState = MediaState.ON;
@@ -496,7 +534,117 @@ final class ActiveCall implements GeminiLive.Listener {
     private void startCamera() {
         if (composingMessage) return;
         flashlight.releaseForCamera();
+        ProactiviewApp app = (ProactiviewApp) context.getApplicationContext();
+        boolean automaticSelection = app.wearables().isAvailable()
+                && new ApiKeyStore(context).preferences().getBoolean(
+                        WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, true);
+        CameraSourcePolicy.Source source = CameraSourcePolicy.preferredSource(
+                automaticSelection, wearableAvailabilityKnown, wearableDeviceConnected);
+        if (source == CameraSourcePolicy.Source.WAITING) {
+            int token = cameraToken = gemini.replaceCamera();
+            boolean monitoring = app.wearables().startDeviceMonitoring(
+                    available -> main.post(() -> onWearableAvailabilityChanged(available)));
+            if (!monitoring) {
+                wearableAvailabilityKnown = true;
+                wearableDeviceConnected = false;
+                startPhoneCamera(token);
+            }
+            return;
+        }
+        if (!automaticSelection) {
+            app.wearables().stopDeviceMonitoring();
+            wearableAvailabilityKnown = false;
+            wearableDeviceConnected = false;
+        }
         int token = cameraToken = gemini.replaceCamera();
+        if (source == CameraSourcePolicy.Source.META) {
+            startMetaCamera(app, token);
+        } else {
+            startPhoneCamera(token);
+        }
+    }
+
+    private void onWearableAvailabilityChanged(boolean connectedDevice) {
+        if (closed) return;
+        boolean changed = !wearableAvailabilityKnown || wearableDeviceConnected != connectedDevice;
+        wearableAvailabilityKnown = true;
+        wearableDeviceConnected = connectedDevice;
+        if (changed) applyPreferredCameraSource();
+    }
+
+    private void applyPreferredCameraSource() {
+        if (closed || !connected || cameraState == MediaState.OFF || isMediaPaused() || composingMessage) return;
+        ProactiviewApp app = (ProactiviewApp) context.getApplicationContext();
+        boolean automaticSelection = app.wearables().isAvailable()
+                && new ApiKeyStore(context).preferences().getBoolean(
+                        WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, true);
+        CameraSourcePolicy.Source source = CameraSourcePolicy.preferredSource(
+                automaticSelection, wearableAvailabilityKnown, wearableDeviceConnected);
+        if (source == CameraSourcePolicy.Source.WAITING
+                || (source == CameraSourcePolicy.Source.META && wearableCameraInUse)
+                || (source == CameraSourcePolicy.Source.PHONE && phoneCameraInUse)) return;
+        stopCamera();
+        cameraState = MediaState.STARTING;
+        startCamera();
+        listener.onStateChanged();
+    }
+
+    private void startMetaCamera(ProactiviewApp app, int token) {
+        setCameraSource(false, true);
+        latestWearableJpeg = null;
+        Runnable unavailable = () -> {
+            if (closed || token != cameraToken) return;
+            stopCamera();
+            cameraState = MediaState.ERROR;
+            cameraEnableCue = false;
+            restoreLight();
+            listener.onStateChanged();
+        };
+        app.wearables().startCamera(new WearablesIntegration.Listener() {
+            @Override public void onStreamingStarted() {
+                main.post(() -> {
+                    if (closed || token != cameraToken) return;
+                    cameraState = MediaState.ON;
+                    if (cameraEnableCue) sounds.play(CallSounds.Cue.ENABLE);
+                    cameraEnableCue = false;
+                    listener.onStateChanged();
+                });
+            }
+            @Override public void onFrame(byte[] jpeg, int width, int height, long presentationTimeUs) {
+                if (closed || token != cameraToken) return;
+                latestWearableJpeg = jpeg;
+                gemini.video(token, jpeg);
+            }
+            @Override public void onCameraPermissionRequired() {
+                main.post(() -> {
+                    if (closed || token != cameraToken) return;
+                    if (!listener.requestWearableCameraPermission()) unavailable.run();
+                });
+            }
+            @Override public void onError(String message) {
+                main.post(() -> {
+                    if (closed || token != cameraToken) return;
+                    stopCamera();
+                    cameraState = MediaState.ERROR;
+                    cameraEnableCue = false;
+                    listener.onMediaNotice(R.string.camera_error);
+                    listener.onStateChanged();
+                });
+            }
+        }, cameraQuality);
+    }
+
+    private void startPhoneCamera(int token) {
+        if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            if (!listener.requestPhoneCameraPermission()) {
+                cameraState = MediaState.ERROR;
+                cameraEnableCue = false;
+                listener.onMediaNotice(R.string.permission_camera);
+            }
+            listener.onStateChanged();
+            return;
+        }
+        setCameraSource(true, false);
         Runnable unavailable = () -> {
             if (closed || token != cameraToken) return;
             stopCamera();
@@ -510,7 +658,7 @@ final class ActiveCall implements GeminiLive.Listener {
                 setFlashlight(true);
             }
         } : null;
-        camera = new CameraFeed(context, frontCamera, jpeg -> gemini.video(token, jpeg), () -> {
+        camera = new CameraFeed(context, frontCamera, cameraQuality, jpeg -> gemini.video(token, jpeg), () -> {
             if (closed || token != cameraToken) return;
             cameraState = MediaState.ON;
             if (cameraEnableCue) sounds.play(CallSounds.Cue.ENABLE);
@@ -524,6 +672,22 @@ final class ActiveCall implements GeminiLive.Listener {
         }, 8000);
     }
 
+    private void setCameraSource(boolean phone, boolean meta) {
+        if (phoneCameraInUse == phone && wearableCameraInUse == meta) return;
+        phoneCameraInUse = phone;
+        wearableCameraInUse = meta;
+        if (!meta) latestWearableJpeg = null;
+        listener.onCameraSourceChanged();
+    }
+
+    void retryCameraAfterWearablePermission() {
+        if (closed || !connected || !wantsCamera() || !wearableCameraInUse) return;
+        releaseCamera();
+        cameraState = MediaState.STARTING;
+        startCamera();
+        listener.onStateChanged();
+    }
+
     private void stopCamera() {
         cameraToken = gemini.replaceCamera();
         releaseCamera();
@@ -531,15 +695,71 @@ final class ActiveCall implements GeminiLive.Listener {
 
     private void releaseCamera() {
         startupLightAllowed = false;
+        boolean sourceChanged = phoneCameraInUse || wearableCameraInUse;
+        if (wearableCameraInUse) {
+            ((ProactiviewApp) context.getApplicationContext()).wearables().stopCamera();
+        }
+        phoneCameraInUse = false;
+        wearableCameraInUse = false;
+        latestWearableJpeg = null;
         if (camera != null) {
             camera.close();
             camera = null;
         }
+        if (sourceChanged) listener.onCameraSourceChanged();
+    }
+
+    private void localTtsAvailable() {
+        synchronized (localTtsAudioLock) {
+            if (closed || localTtsFallback) return;
+            localTtsResolved = true;
+            localTtsReady = true;
+            clearLocalTtsAudioLocked();
+        }
+    }
+
+    private void localTtsUnavailable() {
+        List<byte[]> buffered = new ArrayList<>();
+        synchronized (localTtsAudioLock) {
+            if (closed || localTtsFallback) return;
+            localTtsFallback = true;
+            localTtsResolved = true;
+            localTtsReady = false;
+            buffered.addAll(pendingLocalTtsAudio);
+            clearLocalTtsAudioLocked();
+            localSpeaker = null;
+        }
+        listener.onMediaNotice(R.string.local_tts_unavailable);
+        buffered.forEach(this::playRemoteAudio);
+    }
+
+    private void playRemoteAudio(byte[] pcm) {
+        if (speaker != null) speaker.play(pcm);
+    }
+
+    private void discardPendingLocalTtsAudio() {
+        synchronized (localTtsAudioLock) {
+            clearLocalTtsAudioLocked();
+        }
+    }
+
+    private void clearLocalTtsAudioLocked() {
+        pendingLocalTtsAudio.clear();
+        pendingLocalTtsAudioBytes = 0;
+    }
+
+    private void fallbackToGeminiAudio(List<byte[]> buffered, LocalTranscriptSpeaker tts) {
+        if (tts != null) tts.close();
+        main.post(() -> {
+            if (!closed) listener.onMediaNotice(R.string.local_tts_unavailable);
+        });
+        buffered.forEach(this::playRemoteAudio);
     }
 
     @Override
     public void onConnected() {
         connected = true;
+        localTtsSuppressUntilUserTurn = false;
         status = R.string.call_connected;
         if (speaker == null) {
             audioRoute = new CommunicationAudio(context);
@@ -571,14 +791,44 @@ final class ActiveCall implements GeminiLive.Listener {
         startupLightAllowed = false;
         cancelScreenshot("The live connection was interrupted");
         status = R.string.call_reconnecting;
+        localTtsSuppressUntilUserTurn = true;
+        discardPendingLocalTtsAudio();
         if (speaker != null) speaker.interrupt();
+        if (localSpeaker != null) localSpeaker.interrupt();
         onTurnComplete();
         listener.onStateChanged();
     }
 
     @Override
     public void onAudio(byte[] pcm) {
-        if (speaker != null) speaker.play(pcm);
+        if (LocalTtsPlaybackPolicy.shouldPlayGeminiAudio(localTtsEnabled)) {
+            playRemoteAudio(pcm);
+            return;
+        }
+        boolean play = false;
+        List<byte[]> overflowBuffer = null;
+        LocalTranscriptSpeaker ttsToClose = null;
+        synchronized (localTtsAudioLock) {
+            if (closed) return;
+            if (localTtsFallback || (localTtsResolved && !localTtsReady)) {
+                play = true;
+            } else if (localTtsReady) {
+                return;
+            } else {
+                pendingLocalTtsAudio.addLast(pcm);
+                pendingLocalTtsAudioBytes += pcm.length;
+                if (pendingLocalTtsAudioBytes <= MAX_PENDING_LOCAL_TTS_AUDIO_BYTES) return;
+                localTtsFallback = true;
+                localTtsResolved = true;
+                localTtsReady = false;
+                overflowBuffer = new ArrayList<>(pendingLocalTtsAudio);
+                clearLocalTtsAudioLocked();
+                ttsToClose = localSpeaker;
+                localSpeaker = null;
+            }
+        }
+        if (play) playRemoteAudio(pcm);
+        else if (overflowBuffer != null) fallbackToGeminiAudio(overflowBuffer, ttsToClose);
     }
 
     @Override
@@ -588,14 +838,29 @@ final class ActiveCall implements GeminiLive.Listener {
 
     @Override
     public void onInterrupted() {
+        localTtsSuppressUntilUserTurn = true;
+        discardPendingLocalTtsAudio();
         if (speaker != null) speaker.interrupt();
+        if (localSpeaker != null) localSpeaker.interrupt();
         onTurnComplete();
     }
 
     @Override
     public void onTranscript(boolean fromGemini, String text) {
+        onTranscript(fromGemini, text, false);
+    }
+
+    @Override
+    public void onTranscript(boolean fromGemini, String text, boolean interruptedTranscript) {
+        if (!fromGemini && !interruptedTranscript) localTtsSuppressUntilUserTurn = false;
         StringBuilder builder = fromGemini ? geminiText : userText;
         builder.append(text);
+        if (LocalTtsPlaybackPolicy.shouldSpeakTranscript(
+                fromGemini, localTtsEnabled, interruptedTranscript || localTtsSuppressUntilUserTurn)
+                && !text.trim().isEmpty()) {
+            LocalTranscriptSpeaker tts = localSpeaker;
+            if (tts != null && !localTtsFallback) tts.append(text);
+        }
         String body = builder.toString().trim();
         if (body.isEmpty()) return;
 
@@ -621,6 +886,7 @@ final class ActiveCall implements GeminiLive.Listener {
 
     @Override
     public void onTurnComplete() {
+        if (localSpeaker != null) localSpeaker.finishTurn();
         userText.setLength(0);
         geminiText.setLength(0);
         userPosition = -1;
@@ -645,14 +911,17 @@ final class ActiveCall implements GeminiLive.Listener {
     void close() {
         if (closed) return;
         closed = true;
+        discardPendingLocalTtsAudio();
         main.removeCallbacksAndMessages(null);
         gemini.close();
         cancelScreenshot("The call ended");
         stopScreenSharing(false);
         stopMicrophone();
         stopCamera();
+        ((ProactiviewApp) context.getApplicationContext()).wearables().stopDeviceMonitoring();
         flashlight.close();
         if (speaker != null) speaker.close();
+        if (localSpeaker != null) localSpeaker.close();
         if (audioRoute != null) audioRoute.close();
         sounds.cancelPendingConnect();
         if (wasConnected) sounds.play(CallSounds.Cue.DISCONNECT);

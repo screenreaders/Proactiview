@@ -84,6 +84,9 @@ final class GeminiLive {
         boolean canEndByVoice();
         void onInterrupted();
         void onTranscript(boolean gemini, String text);
+        default void onTranscript(boolean gemini, String text, boolean interrupted) {
+            onTranscript(gemini, text);
+        }
         void onTurnComplete();
         String onLightRequested(boolean enabled);
         void onCaptureRequested(boolean screenshot, String name, boolean userNamed, Consumer<CallPhoto.Result> complete);
@@ -576,8 +579,8 @@ final class GeminiLive {
             webSearch.reset();
             listener.onInterrupted();
         }
-        transcript(content.optJSONObject("inputTranscription"), false);
-        transcript(content.optJSONObject("outputTranscription"), true);
+        transcript(content.optJSONObject("inputTranscription"), false, false);
+        transcript(content.optJSONObject("outputTranscription"), true, interrupted);
         JSONObject turn = content.optJSONObject("modelTurn");
         JSONArray parts = turn == null ? null : turn.optJSONArray("parts");
         if (!interrupted && parts != null) {
@@ -596,12 +599,12 @@ final class GeminiLive {
         }
     }
 
-    private void transcript(JSONObject entry, boolean gemini) {
+    private void transcript(JSONObject entry, boolean gemini, boolean interrupted) {
         if (entry == null) return;
         String text = entry.optString("text");
         if (!text.isEmpty()) {
             if (!gemini) webSearch.hear(text);
-            listener.onTranscript(gemini, text);
+            listener.onTranscript(gemini, text, interrupted);
         }
     }
 

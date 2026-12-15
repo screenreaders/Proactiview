@@ -13,6 +13,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var isCameraRequestedEnabled = false
     @Published private(set) var isUsingFrontCamera = false
     @Published private(set) var isLightEnabled = false
+    @Published private(set) var isUsingMetaCamera = false
     @Published private(set) var isScreenSharing = false
     @Published private(set) var isSavingPhoto = false
     @Published var isTranscriptVisible = true
@@ -30,6 +31,12 @@ final class AppModel: ObservableObject {
     let settingsStore: AppSettingsStore
     private let transport = GeminiLiveTransport()
     private let audio = LiveAudioEngine()
+    private let localTranscriptSpeaker = LocalTranscriptSpeaker()
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    let metaWearables = MetaWearablesController()
+    private var metaCameraUnavailableForCurrentConnection = false
+    private var activeMetaCameraQuality: CameraFrameQuality?
+#endif
     private let callSounds = CallSoundPlayer()
     private lazy var camera = LiveCameraController()
     #if os(macOS)
@@ -42,6 +49,9 @@ final class AppModel: ObservableObject {
     private var preConnectionResponseAudio: [Data] = []
     private var shouldStartCameraForSession = false
     private var connectionCuePlayed = false
+    private var localTtsActive = false
+    private var localSpeechPlaybackActive = false
+    private var remoteResponsePlaybackActive = false
     private var voicePreviewPlayer: AVAudioPlayer?
     private var voicePreviewGeneration = UUID()
     private var shakeRestoreState: (microphone: Bool, camera: Bool, light: Bool)?
@@ -54,6 +64,28 @@ final class AppModel: ObservableObject {
         self.store = store
         self.keyStore = keyStore
         self.settingsStore = settingsStore
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        metaWearables.onConnectionChange = { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.metaCameraUnavailableForCurrentConnection = false
+                guard self.settings.automaticCameraSource,
+                      self.isCameraEnabled,
+                      self.callState == .connecting || self.callState == .connected || self.callState == .reconnecting else { return }
+                await self.applyCameraState(enabled: true)
+            }
+        }
+        metaWearables.onUnexpectedSessionStop = { [weak self] in
+            Task { @MainActor in
+                await self?.handleMetaCameraFailure(L("meta.session_stopped"))
+            }
+        }
+        metaWearables.onCameraStreamFailure = { [weak self] message in
+            Task { @MainActor in
+                await self?.handleMetaCameraFailure(message)
+            }
+        }
+#endif
     }
 
     func load() async {
@@ -62,20 +94,77 @@ final class AppModel: ObservableObject {
             let loadedSettings = try await settingsStore.load()
             AppLocalization.setLanguage(loadedSettings.languageCode)
             settings = loadedSettings
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            metaWearables.startMonitoring()
+#endif
         } catch {
             presentedError = error.localizedDescription
         }
     }
 
     func saveSettings(_ newSettings: AppSettings) async {
+        let previousSettings = settings
         do {
             try await settingsStore.save(newSettings)
             AppLocalization.setLanguage(newSettings.languageCode)
             settings = newSettings
+            if previousSettings.localTtsEnabled != newSettings.localTtsEnabled
+                || (newSettings.localTtsEnabled && previousSettings.languageCode != newSettings.languageCode) {
+                if callState == .connecting || callState == .connected || callState == .reconnecting {
+                    audio.interruptPlayback()
+                    configureLocalTtsMode()
+                    if newSettings.localTtsEnabled && !localTtsActive {
+                        presentedError = L("settings.local_tts_unavailable")
+                    }
+                } else {
+                    localTranscriptSpeaker.stop()
+                    localTtsActive = false
+                }
+            }
+            if previousSettings.echoProtection != newSettings.echoProtection,
+               callState == .connected || callState == .reconnecting {
+                audio.setCaptureEnabled(
+                    isMicrophoneEnabled
+                        && (!newSettings.echoProtection
+                            || (!remoteResponsePlaybackActive && !localSpeechPlaybackActive))
+                )
+            }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            if (previousSettings.automaticCameraSource != newSettings.automaticCameraSource
+                || previousSettings.cameraFrameQuality != newSettings.cameraFrameQuality),
+               isCameraEnabled,
+               callState == .connecting || callState == .connected || callState == .reconnecting {
+                await applyCameraState(enabled: true)
+            }
+#endif
         } catch {
             presentedError = error.localizedDescription
         }
     }
+
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    func startMetaRegistration() async {
+        do { try await metaWearables.startRegistration() }
+        catch { presentedError = error.localizedDescription }
+    }
+
+    func requestMetaCameraPermission() async {
+        do {
+            let granted = try await metaWearables.requestCameraPermission()
+            homeNotice = L(granted ? "meta.camera_permission_granted" : "meta.camera_permission_denied")
+            if granted, settings.automaticCameraSource, isCameraEnabled {
+                await applyCameraState(enabled: true)
+            }
+        } catch {
+            presentedError = error.localizedDescription
+        }
+    }
+
+    func handleMetaURL(_ url: URL) async {
+        do { _ = try await metaWearables.handleURL(url) }
+        catch { presentedError = error.localizedDescription }
+    }
+#endif
 
     func exportArchive(includeAPIKey: Bool) throws -> ProactiviewArchiveDocument {
         let archive = PortableArchive(
@@ -264,14 +353,30 @@ final class AppModel: ObservableObject {
         callState = .connecting
         geminiTechnicalState = "Łączenie i uwierzytelnianie"
         microphoneTechnicalState = "Oczekiwanie na połączenie z Gemini"
+        configureLocalTtsMode()
+        if settings.localTtsEnabled && !localTtsActive {
+            presentedError = L("settings.local_tts_unavailable")
+        }
         guard await LiveAudioEngine.requestRecordPermission() else {
             callState = .failed(L("call.microphone_permission_error"))
             presentedError = L("call.microphone_permission_error")
             return
         }
 
-        let cameraAuthorized = await LiveCameraController.requestPermission()
-        shouldStartCameraForSession = cameraAuthorized && (camera.hasBackCamera || camera.hasFrontCamera)
+        var metaCameraAuthorized = false
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        if settings.automaticCameraSource, metaWearables.isDeviceConnected {
+            metaCameraAuthorized = await metaWearables.checkCameraPermission()
+        }
+#endif
+        let cameraAuthorized: Bool
+        if metaCameraAuthorized {
+            cameraAuthorized = true
+        } else {
+            cameraAuthorized = await LiveCameraController.requestPermission()
+        }
+        shouldStartCameraForSession = metaCameraAuthorized
+            || (cameraAuthorized && (camera.hasBackCamera || camera.hasFrontCamera))
 
         do {
             let stream = await transport.eventStream()
@@ -293,7 +398,7 @@ final class AppModel: ObservableObject {
                 voiceName: settings.voiceName,
                 history: conversation?.transcript ?? [],
                 videoEnabled: shouldStartCameraForSession || Self.screenSharingIsAvailable,
-                lightControlEnabled: shouldStartCameraForSession && camera.hasTorch,
+                lightControlEnabled: !metaCameraAuthorized && shouldStartCameraForSession && camera.hasTorch,
                 screenSharingAvailable: Self.screenSharingIsAvailable,
                 photoCaptureAvailable: shouldStartCameraForSession
             )
@@ -308,7 +413,19 @@ final class AppModel: ObservableObject {
         eventTask?.cancel()
         eventTask = nil
         audio.stop()
+        localTranscriptSpeaker.stop()
+        localTtsActive = false
+        localSpeechPlaybackActive = false
+        remoteResponsePlaybackActive = false
         camera.stop()
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        let metaSessionStopped = await metaWearables.stopCamera()
+        isUsingMetaCamera = false
+        activeMetaCameraQuality = nil
+        if !metaSessionStopped {
+            presentedError = metaWearables.lastError ?? L("meta.session_stop_timeout")
+        }
+#endif
         #if os(macOS)
         await screenCapture.stop()
         #endif
@@ -330,7 +447,11 @@ final class AppModel: ObservableObject {
 
     func toggleMicrophone() {
         isMicrophoneEnabled.toggle()
-        audio.setCaptureEnabled(isMicrophoneEnabled)
+        audio.setCaptureEnabled(
+            isMicrophoneEnabled
+                && (!settings.echoProtection
+                    || (!remoteResponsePlaybackActive && !localSpeechPlaybackActive))
+        )
         callSounds.play(isMicrophoneEnabled ? .enable : .disable)
     }
 
@@ -350,6 +471,11 @@ final class AppModel: ObservableObject {
         if isMicrophoneEnabled { toggleMicrophone() }
         if isCameraEnabled {
             camera.stop()
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            await metaWearables.stopCamera()
+            isUsingMetaCamera = false
+            activeMetaCameraQuality = nil
+#endif
             isCameraEnabled = false
             isCameraRequestedEnabled = false
             isLightEnabled = false
@@ -402,9 +528,17 @@ final class AppModel: ObservableObject {
     private func applyCameraState(enabled: Bool) async {
         if !enabled {
             camera.stop()
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            let metaSessionStopped = await metaWearables.stopCamera()
+            isUsingMetaCamera = false
+            activeMetaCameraQuality = nil
+            if !metaSessionStopped {
+                presentedError = metaWearables.lastError ?? L("meta.session_stop_timeout")
+            }
+#endif
             #if os(macOS)
             await screenCapture.stop()
-            #endif
+#endif
             isCameraEnabled = false
             isCameraRequestedEnabled = false
             isLightEnabled = false
@@ -412,6 +546,20 @@ final class AppModel: ObservableObject {
             callSounds.play(.disable)
             return
         }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        if await startMetaCameraIfPreferred() {
+            callSounds.play(.enable)
+            return
+        }
+        if isUsingMetaCamera {
+            let stopped = await metaWearables.stopCamera()
+            isUsingMetaCamera = false
+            activeMetaCameraQuality = nil
+            if !stopped {
+                presentedError = metaWearables.lastError ?? L("meta.session_stop_timeout")
+            }
+        }
+#endif
         guard await LiveCameraController.requestPermission() else {
             isCameraRequestedEnabled = false
             presentedError = "Proactiview potrzebuje dostępu do kamery, aby opisywać otoczenie."
@@ -419,7 +567,7 @@ final class AppModel: ObservableObject {
         }
         do {
             let position: LiveCameraController.CameraPosition = isUsingFrontCamera ? .front : .back
-            try await camera.start(position: position) { [transport] jpeg in
+            try await camera.start(position: position, quality: settings.cameraFrameQuality) { [transport] jpeg in
                 Task { await transport.sendVideo(jpeg) }
             }
             isCameraEnabled = true
@@ -433,6 +581,9 @@ final class AppModel: ObservableObject {
 
     func switchCamera() async {
         guard isCameraEnabled else { return }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        guard !isUsingMetaCamera else { return }
+#endif
         let nextFront = !isUsingFrontCamera
         do {
             try await camera.switchCamera(to: nextFront ? .front : .back)
@@ -444,6 +595,9 @@ final class AppModel: ObservableObject {
     }
 
     func setLight(enabled: Bool) async throws {
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        guard !isUsingMetaCamera else { throw LiveCameraError.cannotConfigure }
+#endif
         if enabled, isUsingFrontCamera {
             try await camera.switchCamera(to: .back)
             isUsingFrontCamera = false
@@ -461,8 +615,16 @@ final class AppModel: ObservableObject {
     }
 
     func takePhoto(announceFailure: Bool = true) async -> CallPhoto.Result? {
-        guard !isSavingPhoto, isCameraEnabled,
-              let jpeg = camera.photoFrame() else {
+        guard !isSavingPhoto, isCameraEnabled else {
+            if announceFailure { presentedError = L("call.photo_failed") }
+            return nil
+        }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        let jpeg = isUsingMetaCamera ? metaWearables.photoFrame() : camera.photoFrame()
+#else
+        let jpeg = camera.photoFrame()
+#endif
+        guard let jpeg else {
             if announceFailure { presentedError = L("call.photo_failed") }
             return nil
         }
@@ -496,6 +658,7 @@ final class AppModel: ObservableObject {
             }
         case .reconnecting:
             diagnostic("ponowne łączenie")
+            localTranscriptSpeaker.interrupt()
             callState = .reconnecting
         case let .inputTranscript(text):
             diagnostic("transkrypcja wejścia znaki=\(text.count)")
@@ -503,9 +666,11 @@ final class AppModel: ObservableObject {
         case let .outputTranscript(text):
             diagnostic("transkrypcja wyjścia znaki=\(text.count)")
             appendTranscript(gemini: true, text: text)
+            if localTtsActive { localTranscriptSpeaker.appendTranscript(text) }
         case let .audio(data):
             diagnosticAudioPacketCount += 1
             diagnostic("audio pakiet=\(diagnosticAudioPacketCount) bajty=\(data.count)")
+            guard LocalTtsPlaybackPolicy.shouldPlayGeminiAudio(localTtsActive: localTtsActive) else { return }
             if !connectionCuePlayed {
                 preConnectionResponseAudio.append(data)
                 return
@@ -514,10 +679,12 @@ final class AppModel: ObservableObject {
         case .interrupted:
             diagnostic("PRZERWANIE OD GEMINI")
             audio.interruptPlayback()
+            localTranscriptSpeaker.interrupt()
             preConnectionResponseAudio.removeAll(keepingCapacity: true)
             activeTranscriptSpeaker = nil
         case .turnComplete:
             diagnostic("koniec tury")
+            if localTtsActive { localTranscriptSpeaker.finishTurn() }
             activeTranscriptSpeaker = nil
         case let .mediaDropped(kind, count):
             diagnostic("odrzucono media typ=\(kind) liczba=\(count)")
@@ -610,13 +777,22 @@ final class AppModel: ObservableObject {
         case .ended:
             diagnostic("sesja zakończona")
             audio.stop()
+            localTranscriptSpeaker.stop()
+            localTtsActive = false
+            localSpeechPlaybackActive = false
+            remoteResponsePlaybackActive = false
             camera.stop()
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            await metaWearables.stopCamera()
+            isUsingMetaCamera = false
+            activeMetaCameraQuality = nil
+#endif
             #if os(macOS)
             await screenCapture.stop()
             #endif
             callState = .ended
             homeNotice = L("call.connection_lost_notice")
-        shakeRestoreState = nil
+            shakeRestoreState = nil
             isCameraEnabled = false
             isCameraRequestedEnabled = false
             isLightEnabled = false
@@ -668,7 +844,16 @@ final class AppModel: ObservableObject {
         eventTask?.cancel()
         eventTask = nil
         audio.stop()
+        localTranscriptSpeaker.stop()
+        localTtsActive = false
+        localSpeechPlaybackActive = false
+        remoteResponsePlaybackActive = false
         camera.stop()
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        await metaWearables.stopCamera()
+        isUsingMetaCamera = false
+        activeMetaCameraQuality = nil
+#endif
         #if os(macOS)
         await screenCapture.stop()
         #endif
@@ -719,10 +904,26 @@ final class AppModel: ObservableObject {
 
     private func startAudioCapture() throws {
         microphoneTechnicalState = "Uruchamianie mikrofonu"
+        localSpeechPlaybackActive = false
+        remoteResponsePlaybackActive = false
         audio.setPlaybackActivityHandler { [weak self] playbackActive in
             Task { @MainActor in
-                guard let self, self.settings.echoProtection else { return }
-                self.audio.setCaptureEnabled(!playbackActive && self.isMicrophoneEnabled)
+                guard let self else { return }
+                self.remoteResponsePlaybackActive = playbackActive
+                guard self.settings.echoProtection else { return }
+                self.audio.setCaptureEnabled(
+                    self.isMicrophoneEnabled && !playbackActive && !self.localSpeechPlaybackActive
+                )
+            }
+        }
+        localTranscriptSpeaker.onPlaybackActivity = { [weak self] speaking in
+            Task { @MainActor in
+                guard let self else { return }
+                self.localSpeechPlaybackActive = speaking
+                guard self.settings.echoProtection else { return }
+                self.audio.setCaptureEnabled(
+                    self.isMicrophoneEnabled && !speaking && !self.remoteResponsePlaybackActive
+                )
             }
         }
         try audio.start { [transport] pcm in
@@ -740,11 +941,98 @@ final class AppModel: ObservableObject {
         catch { await finishWithError(error) }
     }
 
+    private func configureLocalTtsMode() {
+        localTranscriptSpeaker.stop()
+        guard settings.localTtsEnabled else {
+            localTtsActive = false
+            return
+        }
+        let voiceAvailable = localTranscriptSpeaker.configure(languageCode: settings.languageCode)
+        localTtsActive = LocalTtsPlaybackPolicy.shouldUseLocalTts(
+            preferenceEnabled: settings.localTtsEnabled,
+            voiceAvailable: voiceAvailable
+        )
+    }
+
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    private func handleMetaCameraFailure(_ message: String) async {
+        guard isUsingMetaCamera else { return }
+        metaCameraUnavailableForCurrentConnection = true
+        diagnostic("kamera Meta DAT: \(message)")
+        let metaSessionStopped = await metaWearables.stopCamera()
+        isUsingMetaCamera = false
+        activeMetaCameraQuality = nil
+        isCameraEnabled = false
+        if !metaSessionStopped {
+            presentedError = metaWearables.lastError ?? L("meta.session_stop_timeout")
+        }
+        guard isCameraRequestedEnabled,
+              callState == .connecting || callState == .connected || callState == .reconnecting else { return }
+        await applyCameraState(enabled: true)
+    }
+
+    private func startMetaCameraIfPreferred() async -> Bool {
+        guard settings.automaticCameraSource, metaWearables.isDeviceConnected else { return false }
+        let permissionGranted = await metaWearables.checkCameraPermission()
+        let source = CameraSourcePolicy.preferredSource(
+            automaticSelectionEnabled: settings.automaticCameraSource,
+            connectionStateKnown: true,
+            glassesConnected: metaWearables.isDeviceConnected && permissionGranted,
+            metaCameraUnavailableForCurrentConnection: metaCameraUnavailableForCurrentConnection
+        )
+        guard source == .meta else { return false }
+        if isUsingMetaCamera,
+           CameraSourcePolicy.canReuseActiveMetaCamera(
+               activeQuality: activeMetaCameraQuality,
+               requestedQuality: settings.cameraFrameQuality
+           ) {
+            isCameraEnabled = true
+            isCameraRequestedEnabled = true
+            return true
+        }
+        if isUsingMetaCamera {
+            let stopped = await metaWearables.stopCamera()
+            isUsingMetaCamera = false
+            activeMetaCameraQuality = nil
+            if !stopped {
+                presentedError = metaWearables.lastError ?? L("meta.session_stop_timeout")
+                return false
+            }
+        }
+        do {
+            camera.stop()
+            try await metaWearables.startCamera(quality: settings.cameraFrameQuality) { [transport] jpeg in
+                Task { await transport.sendVideo(jpeg) }
+            }
+            isUsingMetaCamera = true
+            activeMetaCameraQuality = settings.cameraFrameQuality
+            isCameraEnabled = true
+            isCameraRequestedEnabled = true
+            isUsingFrontCamera = false
+            isLightEnabled = false
+            diagnostic("kamera: źródło Meta DAT")
+            return true
+        } catch {
+            let metaSessionStopped = await metaWearables.stopCamera()
+            isUsingMetaCamera = false
+            activeMetaCameraQuality = nil
+            diagnostic("kamera Meta DAT: \(error.localizedDescription)")
+            presentedError = metaSessionStopped
+                ? error.localizedDescription
+                : (metaWearables.lastError ?? L("meta.session_stop_timeout"))
+            return false
+        }
+    }
+#endif
+
     private func startDefaultCamera() async {
         guard !isCameraEnabled else { return }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        if await startMetaCameraIfPreferred() { return }
+#endif
         let position: LiveCameraController.CameraPosition = camera.hasBackCamera ? .back : .front
         do {
-            try await camera.start(position: position) { [transport] jpeg in
+            try await camera.start(position: position, quality: settings.cameraFrameQuality) { [transport] jpeg in
                 Task { await transport.sendVideo(jpeg) }
             }
             isUsingFrontCamera = position == .front

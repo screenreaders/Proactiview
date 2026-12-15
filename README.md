@@ -27,7 +27,7 @@ During an Android or Windows call, say “Search the web for where I can buy som
 
 To get a notification when something changes in the live view, say “Tell me when the screen lights up.” The system instruction asks Gemini to watch silently and speak once it sees the change.
 
-In Settings, **Choose voice** shows Gemini voices tagged for the app language. Selecting a voice plays a sample. Proactiview caches voice samples and the voice list on the device for up to seven days. Use **Save** to keep your choice. Each interface language has its own system instruction. Settings also lets you open Google AI Studio billing. The optional echo protection pauses microphone transmission while Gemini speaks. The interface is available in Arabic, Bengali, Chinese (Simplified), English, French, German, Hindi, Indonesian, Japanese, Polish, Portuguese, Russian, Spanish, and Urdu.
+In Settings, **Choose voice** shows Gemini voices tagged for the app language. Selecting a voice plays a sample. Proactiview caches voice samples and the voice list on the device for up to seven days. Use **Save** to keep your choice. Each interface language has its own system instruction. Settings also has three camera image-quality levels, with the highest selected by default: Meta glasses request up to 720 × 1280, while the phone targets a 1080p reference and uses the closest camera-supported size. Meta may lower its delivered resolution when the Bluetooth link is constrained. The optional **Use an offline Android voice for replies** setting reads Gemini's output transcript with an installed matching offline system voice when one is available. If no matching offline voice can be used, Proactiview announces that and plays the Gemini audio instead. Gemini Live may still generate its own audio, which Proactiview ignores while local TTS is active, so local speech does not reduce the time Gemini needs to analyze the image. The setting is off by default. The optional echo protection pauses microphone transmission while Gemini or the system voice speaks, and resumes it after the response. Settings also lets you open Google AI Studio billing. The interface is available in Arabic, Bengali, Chinese (Simplified), English, French, German, Hindi, Indonesian, Japanese, Polish, Portuguese, Russian, Spanish, and Urdu.
 
 During a call, select **Share screen** under **More conversation controls** on Android or **Share primary screen** on Windows. The shared screen replaces camera video. Android asks which screen or app to share. Select **Stop sharing screen** or **Turn on camera** to change the source again.
 
@@ -37,7 +37,7 @@ You can switch to another app during a call. On Android, the Proactiview notific
 
 With the camera on, select **Take photo** during a call. On Android it is under **More conversation controls** and in the TalkBack actions for that button. The app’s menu keeps the selected control in place after a toggle. With the microphone on, try “Take a photo and name it letter,” “Take a photo when my whole face is in frame,” or “Take a screenshot.” Android asks for permission if the screen is not already shared. A name you say is kept when automatic naming is off.
 
-A sound confirms that the image was saved. On Android and Windows, photo filenames begin with `img`, and screenshot filenames begin with `screen`. Settings has separate switches for automatic descriptions and the date and time in names. Both are on by default. Settings also lets you open the folder in the system file manager or choose a different folder. The default is **Pictures/Proactiview**. On Android, Settings displays the shared storage path, typically `/storage/emulated/0/Pictures/Proactiview`. On Android 8 and 9, allow storage access to save to the default folder. Photos use the camera feed, which is around 640 × 480 on Android and has a longest side of up to 640 pixels on Windows. Screenshots are saved as JPEGs with a longest side of up to 1280 pixels. iPhone and iPad save photos to the photo library. Mac saves them in **Pictures/Proactiview**.
+A sound confirms that the image was saved. On Android and Windows, photo filenames begin with `img`, and screenshot filenames begin with `screen`. Settings has separate switches for automatic descriptions and the date and time in names. Both are on by default. Settings also lets you open the folder in the system file manager or choose a different folder. The default is **Pictures/Proactiview**. On Android, Settings displays the shared storage path, typically `/storage/emulated/0/Pictures/Proactiview`. On Android 8 and 9, allow storage access to save to the default folder. Photos use the camera feed, which is around 640 × 480 on Android and has a longest side of up to 640 pixels on Windows. The Android camera feed now selects the closest supported camera size to the chosen quality tier; the highest tier is a 720 × 1280 reference size and the actual phone mode may differ. Screenshots are saved as JPEGs with a longest side of up to 1280 pixels. iPhone and iPad save photos to the photo library. Mac saves them in **Pictures/Proactiview**.
 
 ## Shortcuts and keyboard controls
 
@@ -55,7 +55,7 @@ During a call, the app sends microphone audio and frames from the active video s
 
 The data file is UTF-8 JSON, up to 32 MiB. Its top-level fields are `format` (`"Proactiview"`), `version` (`1`), `settings`, and `conversations`.
 
-- `settings` contains `voice`, `language`, `windowsCameraId`, `echoProtection`, `prompts`, and the optional `friendlyCaptureNames` and `captureNameDateTime` switches, plus `apiKey` if included. The `prompts` object maps language tags to system instructions. Empty voice and language values select the defaults.
+- `settings` contains `voice`, `language`, `windowsCameraId`, `echoProtection`, `prompts`, and the optional `friendlyCaptureNames` and `captureNameDateTime` switches, plus `apiKey` if included. The `prompts` object maps language tags to system instructions. Empty voice and language values select the defaults. Android camera-quality and local-TTS choices are device-local and are not included in this portable format.
 - Each conversation contains `id` (UUID), `updatedAt` (Unix milliseconds), `name`, `favorite`, and `transcript`. Each transcript entry has `gemini` and `text`. Entries are stored in conversation order.
 
 ## Build from source
@@ -63,6 +63,8 @@ The data file is UTF-8 JSON, up to 32 MiB. Its top-level fields are `format` (`"
 ### Android
 
 Install JDK 17 and Android SDK 35. From the repository root, run `gradlew.bat :app:assembleDebug :app:lintDebug` on Windows or `./gradlew :app:assembleDebug :app:lintDebug` on macOS and Linux. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+The experimental Meta Wearables variant is built with `./gradlew :app:assembleMetaDebug`. It is debug-signed, uses Meta Developer Mode configuration, and has application ID `pl.proactivelive.app.metatest` so it can be installed alongside the upstream `pl.proactivelive.app` without replacing its data. Its displayed version is suffixed `-meta-test`; this is a test build, not a release.
 
 ### Windows
 
@@ -76,5 +78,5 @@ dotnet publish PC/Proactiview.csproj -c Release -r win-x64 --self-contained -p:P
 
 ### iPhone, iPad, and Mac
 
-The native SwiftUI implementation is maintained in [`Apple/`](Apple/). Install Xcode 16 or later and XcodeGen 2.38 or later, then follow the [Apple build and architecture guide](Apple/README.md).
+The native SwiftUI implementation is maintained in [`Apple/`](Apple/). Follow the [Apple build and architecture guide](Apple/README.md) for requirements and build steps. The optional Meta glasses camera is available in the separate `Proactiview-iOS-Meta` scheme and requires iOS 17.2 or later. The 4.1.0 Meta IPA is a test build and is unsigned; it is not an App Store release.
 

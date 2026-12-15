@@ -44,6 +44,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var globalScreenShortcut = false
     var globalHangUpShortcut = false
     var globalPhotoShortcut = false
+    var cameraFrameQuality = CameraFrameQuality.default
+    var automaticCameraSource = true
+    var localTtsEnabled = false
 
     static let availableVoices = [
         "", "Aoede", "Charon", "Fenrir", "Kore", "Leda", "Orus", "Puck", "Zephyr"
@@ -52,7 +55,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case languageCode, systemInstruction, voiceName, echoProtection, shakeEnabled, shakeSensitivity
         case globalMicrophoneShortcut, globalCameraShortcut, globalScreenShortcut, globalHangUpShortcut
-        case globalPhotoShortcut
+        case globalPhotoShortcut, cameraFrameQuality, automaticCameraSource, localTtsEnabled
     }
 
     init() {
@@ -79,6 +82,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         globalScreenShortcut = try values.decodeIfPresent(Bool.self, forKey: .globalScreenShortcut) ?? false
         globalHangUpShortcut = try values.decodeIfPresent(Bool.self, forKey: .globalHangUpShortcut) ?? false
         globalPhotoShortcut = try values.decodeIfPresent(Bool.self, forKey: .globalPhotoShortcut) ?? false
+        cameraFrameQuality = try values.decodeIfPresent(CameraFrameQuality.self, forKey: .cameraFrameQuality) ?? .default
+        automaticCameraSource = try values.decodeIfPresent(Bool.self, forKey: .automaticCameraSource) ?? true
+        localTtsEnabled = try values.decodeIfPresent(Bool.self, forKey: .localTtsEnabled) ?? false
     }
 }
 

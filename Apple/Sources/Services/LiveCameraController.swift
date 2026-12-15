@@ -16,8 +16,9 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
     private let lock = NSLock()
     private var currentDevice: AVCaptureDevice?
     private var frameHandler: (@Sendable (Data) -> Void)?
-    private var lastFrameTime = Date.distantPast
+    private var lastFrameUptime = -Double.infinity
     private var position: CameraPosition = .back
+    private var frameQuality = CameraFrameQuality.default
     private var isDeliveringFrames = false
     private var latestPhotoFrame: (data: Data, date: Date)?
 
@@ -46,7 +47,11 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
         lock.withCameraLock { currentDevice?.hasTorch == true } || device(for: .back)?.hasTorch == true
     }
 
-    func start(position: CameraPosition, frameHandler: @escaping @Sendable (Data) -> Void) async throws {
+    func start(
+        position: CameraPosition,
+        quality: CameraFrameQuality = .default,
+        frameHandler: @escaping @Sendable (Data) -> Void
+    ) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             sessionQueue.async { [weak self] in
                 guard let self else {
@@ -54,7 +59,7 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
                     return
                 }
                 do {
-                    try self.configure(position: position)
+                    try self.configure(position: position, quality: quality)
                     self.lock.withCameraLock {
                         self.frameHandler = frameHandler
                         self.isDeliveringFrames = true
@@ -76,7 +81,8 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
                     return
                 }
                 do {
-                    try self.configure(position: position)
+                    let quality = self.lock.withCameraLock { self.frameQuality }
+                    try self.configure(position: position, quality: quality)
                     continuation.resume()
                 } catch {
                     continuation.resume(throwing: error)
@@ -134,13 +140,31 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
         from connection: AVCaptureConnection
     ) {
         let now = Date()
-        guard now.timeIntervalSince(lastFrameTime) >= 1 else { return }
-        lastFrameTime = now
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let shouldEncode = lock.withCameraLock {
+            guard uptime - lastFrameUptime >= 1 else { return false }
+            lastFrameUptime = uptime
+            return true
+        }
+        guard shouldEncode else { return }
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let quality = lock.withCameraLock { frameQuality }
         let image = CIImage(cvPixelBuffer: pixelBuffer)
+        let extent = image.extent
+        guard let scaleFactor = quality.phoneFrameScale(
+            sourceWidth: Double(extent.width),
+            sourceHeight: Double(extent.height)
+        ) else { return }
+        let scale = CGFloat(scaleFactor)
+        let scaledImage = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        let outputRect = CGRect(
+            origin: .zero,
+            size: CGSize(width: extent.width * scale, height: extent.height * scale)
+        )
+        let resizedImage = scaledImage.cropped(to: outputRect)
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let jpeg = context.jpegRepresentation(
-            of: image,
+            of: resizedImage,
             colorSpace: colorSpace,
             options: [
                 CIImageRepresentationOption(
@@ -161,7 +185,7 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
         }
     }
 
-    private func configure(position: CameraPosition) throws {
+    private func configure(position: CameraPosition, quality: CameraFrameQuality) throws {
         let avPosition: AVCaptureDevice.Position = position == .front ? .front : .back
         guard let device = device(for: avPosition) else { throw LiveCameraError.cameraUnavailable }
         let input = try AVCaptureDeviceInput(device: device)
@@ -171,7 +195,6 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
 
         session.beginConfiguration()
         defer { session.commitConfiguration() }
-        session.sessionPreset = .medium
         session.inputs.forEach(session.removeInput)
         session.outputs.forEach(session.removeOutput)
         guard session.canAddInput(input), session.canAddOutput(output) else {
@@ -179,8 +202,27 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
         }
         session.addInput(input)
         session.addOutput(output)
+        let requestedPreset: AVCaptureSession.Preset
+        switch quality.phoneCapturePreset {
+        case .vga640x480: requestedPreset = .vga640x480
+        case .hd1280x720: requestedPreset = .hd1280x720
+        case .hd1920x1080: requestedPreset = .hd1920x1080
+        }
+        if session.canSetSessionPreset(requestedPreset) {
+            session.sessionPreset = requestedPreset
+        } else if session.canSetSessionPreset(.high) {
+            session.sessionPreset = .high
+        } else if session.canSetSessionPreset(.medium) {
+            session.sessionPreset = .medium
+        } else {
+            session.sessionPreset = .low
+        }
         self.position = position
-        lock.withCameraLock { currentDevice = device }
+        lock.withCameraLock {
+            frameQuality = quality
+            lastFrameUptime = -Double.infinity
+            currentDevice = device
+        }
     }
 
     private func device(for position: AVCaptureDevice.Position) -> AVCaptureDevice? {

@@ -258,7 +258,7 @@ private struct CallView: View {
             }
             .accessibilityLabel(L("call.camera"))
             .accessibilityValue(model.isCameraRequestedEnabled
-                ? L("common.enabled_feminine")
+                ? (model.isUsingMetaCamera ? L("call.camera_source_meta") : L("common.enabled_feminine"))
                 : L("common.disabled_feminine"))
             .accessibilityHint(model.isCameraRequestedEnabled
                 ? L("call.camera_disable_hint")
@@ -270,10 +270,10 @@ private struct CallView: View {
                 Label(L("call.camera_switch"), systemImage: "camera.rotate")
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .disabled(!model.isCameraEnabled)
-            .accessibilityValue(model.isUsingFrontCamera
-                ? L("call.camera_front")
-                : L("call.camera_back"))
+            .disabled(!model.isCameraEnabled || model.isUsingMetaCamera)
+            .accessibilityValue(model.isUsingMetaCamera
+                ? L("call.camera_source_meta")
+                : (model.isUsingFrontCamera ? L("call.camera_front") : L("call.camera_back")))
 
             Button {
                 Task { await model.takePhoto() }
@@ -307,7 +307,7 @@ private struct CallView: View {
                 )
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .disabled(!model.isCameraEnabled)
+            .disabled(!model.isCameraEnabled || model.isUsingMetaCamera)
 
             Button {
                 model.isTranscriptVisible.toggle()
@@ -592,7 +592,29 @@ private struct SettingsView: View {
                 Toggle(L("settings.echo_protection"), isOn: $draft.echoProtection)
                 Text(L("settings.echo_protection_info"))
                     .font(.footnote)
+                Toggle(L("settings.local_tts"), isOn: $draft.localTtsEnabled)
+                Text(L("settings.local_tts_info"))
+                    .font(.footnote)
             }
+
+#if os(iOS)
+            Section(L("settings.camera_section")) {
+                Picker(L("settings.camera_quality"), selection: $draft.cameraFrameQuality) {
+                    Text(L("settings.camera_quality_low")).tag(CameraFrameQuality.low)
+                    Text(L("settings.camera_quality_medium")).tag(CameraFrameQuality.medium)
+                    Text(L("settings.camera_quality_high")).tag(CameraFrameQuality.high)
+                }
+#if canImport(MWDATCore)
+                Toggle(L("settings.camera_source_auto"), isOn: $draft.automaticCameraSource)
+                Text(L("settings.camera_source_auto_info"))
+                    .font(.footnote)
+#endif
+            }
+#endif
+
+#if os(iOS) && canImport(MWDATCore) && canImport(MWDATCamera)
+            MetaWearablesSettingsSection(model: model)
+#endif
 
             Section(L("settings.gestures_section")) {
 #if os(iOS)
@@ -803,6 +825,59 @@ private struct SettingsView: View {
         saveAPIKeyIfNeeded()
     }
 }
+
+#if os(iOS) && canImport(MWDATCore) && canImport(MWDATCamera)
+private struct MetaWearablesSettingsSection: View {
+    @ObservedObject var controller: MetaWearablesController
+    let model: AppModel
+
+    var body: some View {
+        Section(L("settings.meta_section")) {
+            LabeledContent(L("settings.meta_registration"), value: registrationStatus)
+            Button(L("settings.meta_registration_start")) {
+                Task { await model.startMetaRegistration() }
+            }
+            .disabled(controller.registrationState == .registered || controller.registrationState == .registering)
+            .frame(minHeight: 44)
+            .accessibilityHint(L("settings.meta_registration_hint"))
+
+            LabeledContent(
+                L("settings.meta_connection"),
+                value: controller.isDeviceConnected ? L("meta.connected") : L("meta.not_connected")
+            )
+            LabeledContent(L("settings.meta_camera_permission"), value: cameraPermissionStatus)
+            Button(L("settings.meta_camera_permission_request")) {
+                Task { await model.requestMetaCameraPermission() }
+            }
+            .disabled(controller.registrationState != .registered)
+            .frame(minHeight: 44)
+            .accessibilityHint(L("settings.meta_camera_permission_hint"))
+
+            Text(L("settings.meta_info"))
+                .font(.footnote)
+            if let error = controller.lastError, !error.isEmpty {
+                Text(error)
+                    .font(.footnote)
+                    .accessibilityLabel("\(L("settings.meta_error")): \(error)")
+            }
+        }
+    }
+
+    private var registrationStatus: String {
+        switch controller.registrationState {
+        case .unavailable: L("meta.registration_unavailable")
+        case .available: L("meta.registration_available")
+        case .registering: L("meta.registration_registering")
+        case .registered: L("meta.registration_registered")
+        }
+    }
+
+    private var cameraPermissionStatus: String {
+        guard controller.hasCheckedCameraPermission else { return L("meta.permission_not_checked") }
+        return controller.hasCameraPermission ? L("meta.permission_granted") : L("meta.permission_denied")
+    }
+}
+#endif
 
 private struct LanguagePickerView: View {
     @Environment(\.dismiss) private var dismiss

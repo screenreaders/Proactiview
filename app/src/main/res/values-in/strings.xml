@@ -4,6 +4,15 @@
     <string name="shortcut_short">Bicara dengan Gemini</string>
     <string name="settings">Setelan</string>
     <string name="voice_heading">Suara asisten</string>
+    <string name="meta_glasses_heading">Kacamata Meta</string>
+    <string name="meta_glasses_info">Jika diaktifkan, Proactiview menggunakan kamera kacamata selama terhubung dan beralih ke kamera ponsel saat terputus. Jika dinonaktifkan, kamera ponsel selalu digunakan.</string>
+    <string name="meta_glasses_register">Hubungkan kacamata dengan Meta AI</string>
+    <string name="meta_glasses_permission">Izinkan akses kamera kacamata</string>
+    <string name="meta_glasses_source">Otomatis gunakan kamera kacamata saat terhubung</string>
+    <string name="meta_glasses_registration_started">Selesaikan koneksi di Meta AI, lalu kembali ke Proactiview.</string>
+    <string name="meta_glasses_permission_granted">Akses kamera kacamata Meta diizinkan.</string>
+    <string name="meta_glasses_permission_denied">Akses kamera kacamata Meta tidak diizinkan. Anda dapat mencoba lagi di Setelan.</string>
+    <string name="meta_glasses_bluetooth_denied">Izinkan akses perangkat di sekitar pada Setelan Android untuk menghubungkan kacamata Meta.</string>
     <string name="voice_button">Pilih suara (%1$s)</string>
     <string name="voice_default">Suara bawaan Gemini</string>
     <string name="voice_preview_stop">Hentikan sampel</string>
@@ -136,4 +145,12 @@
     <string name="update_install_permission">Izinkan Proactiview memasang aplikasi dari sumber ini, lalu buka pembaruan lagi.</string>
     <string name="flashlight_toggle">Aktifkan atau nonaktifkan senter</string>
     <string name="screen_share_toggle">Aktifkan atau nonaktifkan berbagi layar</string>
+    <string name="camera_quality_heading">Kualitas gambar kamera</string>
+    <string name="camera_quality_info">Kualitas lebih tinggi dari kacamata Meta memakai lebih banyak bandwidth Bluetooth. Ponsel memilih ukuran kamera terdekat yang didukung.</string>
+    <string name="camera_quality_low">Rendah — 360 × 640</string>
+    <string name="camera_quality_medium">Sedang — 504 × 896</string>
+    <string name="camera_quality_high">Tinggi — Meta 720 × 1280 / target ponsel 1080p (default)</string>
+    <string name="local_tts_switch">Bacakan balasan dengan suara Android offline</string>
+    <string name="local_tts_info">Membacakan transkrip Gemini dengan suara Android terpasang untuk bahasa percakapan yang tidak memerlukan jaringan. Jika suara yang cocok tidak tersedia, Proactiview memutar audio Gemini. Gemini Live mungkin tetap membuat audio online; setelan ini hanya mengubah pemutaran, bukan analisis gambar.</string>
+    <string name="local_tts_unavailable">Suara Android offline yang cocok tidak tersedia. Audio Gemini akan diputar selama percakapan ini.</string>
 </resources>

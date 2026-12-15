@@ -8,3 +8,12 @@ local.properties
 /release-announcement.txt
 /Apple/_tymczasowe/
 /_tymczasowe/
+.local/
+
+# Generated Apple projects and unsigned device builds
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+*.xcarchive/
+*.xcresult/
+*.ipa

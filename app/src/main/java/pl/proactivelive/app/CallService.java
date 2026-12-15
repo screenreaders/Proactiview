@@ -8,7 +8,6 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ServiceInfo;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.os.Binder;
@@ -70,21 +69,22 @@ public final class CallService extends Service implements ActiveCall.Listener {
         if (observer == listener) observer = null;
     }
 
-    ActiveCall begin(String key, String instruction, String voice, boolean echoProtection,
-                     HistoryStore.Conversation conversation, List<HistoryStore.Entry> entries) {
+    ActiveCall begin(String key, String instruction, String voice, CameraFrameQuality cameraQuality,
+                     boolean localTts, boolean echoProtection, HistoryStore.Conversation conversation,
+                     List<HistoryStore.Entry> entries) {
         if (call != null) return call;
         boolean microphone = hasPermission(Manifest.permission.RECORD_AUDIO);
         boolean camera = hasPermission(Manifest.permission.CAMERA);
         try {
             // The bound activity calls this while visible, before opening the microphone or camera.
             startForegroundService(new Intent(this, CallService.class));
-            promote(microphone, camera);
+            promote(microphone, false, false);
         } catch (IllegalStateException | SecurityException unavailable) {
             stopSelf();
             return null;
         }
         call = new ActiveCall(this, ((ProactiviewApp) getApplication()).captures, instruction, voice,
-                echoProtection, microphone, camera, conversation, entries, this);
+                cameraQuality, localTts, echoProtection, microphone, camera, conversation, entries, this);
         call.start(key);
         return call;
     }
@@ -114,6 +114,17 @@ public final class CallService extends Service implements ActiveCall.Listener {
     }
 
     @Override
+    public boolean requestPhoneCameraPermission() {
+        return observer != null && observer.requestPhoneCameraPermission();
+    }
+
+    @Override
+    public void onCameraSourceChanged() {
+        if (call != null) refreshMediaTypes();
+        onStateChanged();
+    }
+
+    @Override
     public void onScreenSharingStopped() {
         if (!projecting) return;
         projecting = false;
@@ -124,17 +135,27 @@ public final class CallService extends Service implements ActiveCall.Listener {
         return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean usesMetaConnectedDevice() {
+        boolean available = ((ProactiviewApp) getApplication()).wearables().isAvailable();
+        boolean bluetoothPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || hasPermission(Manifest.permission.BLUETOOTH_CONNECT);
+        boolean selected = call != null && call.isUsingMetaCamera();
+        return CallForegroundServiceTypes.shouldUseMetaConnectedDevice(
+                Build.VERSION.SDK_INT, available, bluetoothPermission, selected);
+    }
+
     boolean refreshMediaTypes() {
         if (call == null) return false;
         try {
-            promote(hasPermission(Manifest.permission.RECORD_AUDIO), hasPermission(Manifest.permission.CAMERA));
+            promote(hasPermission(Manifest.permission.RECORD_AUDIO),
+                    call.isUsingPhoneCamera(), usesMetaConnectedDevice());
             return true;
         } catch (IllegalStateException | SecurityException unavailable) {
             return false;
         }
     }
 
-    private void promote(boolean microphone, boolean camera) {
+    private void promote(boolean microphone, boolean camera, boolean connectedDevice) {
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(new NotificationChannel(CHANNEL,
                 getText(R.string.call_heading), NotificationManager.IMPORTANCE_LOW));
@@ -155,12 +176,8 @@ public final class CallService extends Service implements ActiveCall.Listener {
                 .addAction(new Notification.Action.Builder(null, getText(R.string.call_end), end).build())
                 .build();
         if (Build.VERSION.SDK_INT >= 29) {
-            int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
-            if (projecting) types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
-            if (Build.VERSION.SDK_INT >= 30) {
-                if (microphone) types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-                if (camera) types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
-            }
+            int types = CallForegroundServiceTypes.forApi(
+                    Build.VERSION.SDK_INT, microphone, camera, projecting, connectedDevice);
             startForeground(NOTIFICATION, notification, types);
         } else {
             startForeground(NOTIFICATION, notification);

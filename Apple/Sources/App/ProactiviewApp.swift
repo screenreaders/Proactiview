@@ -9,6 +9,11 @@ struct ProactiviewApp: App {
             RootView()
                 .environmentObject(model)
                 .task { await model.load() }
+                .onOpenURL { url in
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+                    Task { await model.handleMetaURL(url) }
+#endif
+                }
         }
         #if os(macOS)
         .defaultSize(width: 720, height: 620)

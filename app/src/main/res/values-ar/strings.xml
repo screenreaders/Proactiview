@@ -4,6 +4,15 @@
     <string name="shortcut_short">التحدث مع Gemini</string>
     <string name="settings">الإعدادات</string>
     <string name="voice_heading">صوت المساعد</string>
+    <string name="meta_glasses_heading">نظارات Meta</string>
+    <string name="meta_glasses_info">عند تفعيل هذا الخيار، يستخدم Proactiview كاميرا النظارات ما دامت متصلة، وينتقل إلى كاميرا الهاتف عند انقطاعها. عند إيقافه، تُستخدم كاميرا الهاتف دائمًا.</string>
+    <string name="meta_glasses_register">وصّل النظارات عبر Meta AI</string>
+    <string name="meta_glasses_permission">السماح بالوصول إلى كاميرا النظارات</string>
+    <string name="meta_glasses_source">استخدام كاميرا النظارات تلقائيًا عند الاتصال</string>
+    <string name="meta_glasses_registration_started">أكمل الاتصال في Meta AI، ثم عُد إلى Proactiview.</string>
+    <string name="meta_glasses_permission_granted">تم السماح بالوصول إلى كاميرا نظارات Meta.</string>
+    <string name="meta_glasses_permission_denied">لم يُسمح بالوصول إلى كاميرا نظارات Meta. يمكنك المحاولة مجددًا من الإعدادات.</string>
+    <string name="meta_glasses_bluetooth_denied">اسمح بالوصول إلى الأجهزة القريبة في إعدادات Android لتوصيل نظارات Meta.</string>
     <string name="voice_button">اختيار الصوت (%1$s)</string>
     <string name="voice_default">صوت Gemini الافتراضي</string>
     <string name="voice_preview_stop">إيقاف العينة</string>
@@ -136,4 +145,12 @@
     <string name="update_install_permission">اسمح لـ Proactiview بتثبيت التطبيقات من هذا المصدر، ثم افتح التحديث مرة أخرى.</string>
     <string name="flashlight_toggle">تبديل تشغيل المصباح</string>
     <string name="screen_share_toggle">تبديل مشاركة الشاشة</string>
+    <string name="camera_quality_heading">جودة صورة الكاميرا</string>
+    <string name="camera_quality_info">تستخدم الجودة الأعلى من نظارات Meta نطاق Bluetooth أكبر. يختار الهاتف أقرب حجم صورة تدعمه الكاميرا.</string>
+    <string name="camera_quality_low">منخفضة — 360 × 640</string>
+    <string name="camera_quality_medium">متوسطة — 504 × 896</string>
+    <string name="camera_quality_high">عالية — Meta 720 × 1280 / هدف الهاتف 1080p (افتراضي)</string>
+    <string name="local_tts_switch">استخدم صوت Android دون اتصال لقراءة الردود</string>
+    <string name="local_tts_info">يقرأ نص Gemini بصوت Android مثبت لا يحتاج إلى اتصال بالشبكة للغة المحادثة. إذا لم يتوفر صوت مناسب، يشغّل Proactiview صوت Gemini. قد يستمر Gemini Live في إنشاء الصوت عبر الإنترنت؛ يغيّر هذا الإعداد التشغيل فقط، وليس تحليل الصور.</string>
+    <string name="local_tts_unavailable">لا يتوفر صوت Android مناسب دون اتصال. سيشغّل Proactiview صوت Gemini في هذه المحادثة.</string>
 </resources>

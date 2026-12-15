@@ -4,6 +4,15 @@
     <string name="shortcut_short">与 Gemini 交谈</string>
     <string name="settings">设置</string>
     <string name="voice_heading">助手语音</string>
+    <string name="meta_glasses_heading">Meta 眼镜</string>
+    <string name="meta_glasses_info">启用后，眼镜连接时 Proactiview 使用眼镜相机，断开连接时切换到手机相机。禁用后始终使用手机相机。</string>
+    <string name="meta_glasses_register">通过 Meta AI 连接眼镜</string>
+    <string name="meta_glasses_permission">允许访问眼镜相机</string>
+    <string name="meta_glasses_source">连接时自动使用眼镜相机</string>
+    <string name="meta_glasses_registration_started">请在 Meta AI 中完成连接，然后返回 Proactiview。</string>
+    <string name="meta_glasses_permission_granted">已允许访问 Meta 眼镜相机。</string>
+    <string name="meta_glasses_permission_denied">未允许访问 Meta 眼镜相机。你可以在设置中重试。</string>
+    <string name="meta_glasses_bluetooth_denied">请在 Android 设置中允许访问附近设备，以连接 Meta 眼镜。</string>
     <string name="voice_button">选择语音（%1$s）</string>
     <string name="voice_default">Gemini 默认语音</string>
     <string name="voice_preview_stop">停止试听</string>
@@ -136,4 +145,12 @@
     <string name="update_install_permission">允许 Proactiview 从此来源安装应用，然后再次打开更新。</string>
     <string name="flashlight_toggle">切换手电筒</string>
     <string name="screen_share_toggle">切换屏幕共享</string>
+    <string name="camera_quality_heading">摄像头图像质量</string>
+    <string name="camera_quality_info">Meta 眼镜使用更高画质时会占用更多蓝牙带宽。手机会选择摄像头支持的最接近尺寸。</string>
+    <string name="camera_quality_low">低 — 360 × 640</string>
+    <string name="camera_quality_medium">中 — 504 × 896</string>
+    <string name="camera_quality_high">高 — Meta 720 × 1280 / 手机目标 1080p（默认）</string>
+    <string name="local_tts_switch">使用 Android 离线语音朗读回复</string>
+    <string name="local_tts_info">使用无需网络的已安装 Android 语音朗读对话语言的 Gemini 转录文本。如果没有匹配的语音，Proactiview 会播放 Gemini 音频。Gemini Live 仍可能在线生成音频；此设置只改变播放方式，不会加快图像分析。</string>
+    <string name="local_tts_unavailable">没有匹配的 Android 离线语音。本次对话将播放 Gemini 音频。</string>
 </resources>

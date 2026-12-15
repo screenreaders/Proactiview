@@ -4,6 +4,15 @@
     <string name="shortcut_short">Gemini سے بات کریں</string>
     <string name="settings">ترتیبات</string>
     <string name="voice_heading">معاون کی آواز</string>
+    <string name="meta_glasses_heading">Meta چشمے</string>
+    <string name="meta_glasses_info">چالو ہونے پر Proactiview، چشمے منسلک رہنے تک ان کا کیمرا استعمال کرے گا اور رابطہ منقطع ہونے پر فون کے کیمرے پر منتقل ہوجائے گا۔ بند ہونے پر ہمیشہ فون کا کیمرا استعمال ہوگا۔</string>
+    <string name="meta_glasses_register">Meta AI کے ذریعے چشمے جوڑیں</string>
+    <string name="meta_glasses_permission">چشموں کے کیمرے تک رسائی کی اجازت دیں</string>
+    <string name="meta_glasses_source">منسلک ہونے پر چشموں کا کیمرا خود بخود استعمال کریں</string>
+    <string name="meta_glasses_registration_started">Meta AI میں کنکشن مکمل کریں، پھر Proactiview پر واپس آئیں۔</string>
+    <string name="meta_glasses_permission_granted">Meta چشموں کے کیمرے تک رسائی کی اجازت دے دی گئی۔</string>
+    <string name="meta_glasses_permission_denied">Meta چشموں کے کیمرے تک رسائی کی اجازت نہیں ملی۔ آپ ترتیبات میں دوبارہ کوشش کر سکتے ہیں۔</string>
+    <string name="meta_glasses_bluetooth_denied">Meta چشمے جوڑنے کے لیے Android ترتیبات میں قریبی آلات تک رسائی کی اجازت دیں۔</string>
     <string name="voice_button">آواز منتخب کریں (%1$s)</string>
     <string name="voice_default">Gemini کی پہلے سے طے شدہ آواز</string>
     <string name="voice_preview_stop">نمونہ روکیں</string>
@@ -136,4 +145,12 @@
     <string name="update_install_permission">Proactiview کو اس ذریعے سے ایپس انسٹال کرنے کی اجازت دیں اور اپ ڈیٹ پھر کھولیں۔</string>
     <string name="flashlight_toggle">ٹارچ آن یا آف کریں</string>
     <string name="screen_share_toggle">اسکرین شیئرنگ آن یا آف کریں</string>
+    <string name="camera_quality_heading">کیمرے کی تصویر کا معیار</string>
+    <string name="camera_quality_info">Meta چشموں میں زیادہ معیار کے لیے زیادہ Bluetooth بینڈوڈتھ درکار ہوتی ہے۔ فون کیمرے کے قریب ترین معاون سائز کا انتخاب کرتا ہے۔</string>
+    <string name="camera_quality_low">کم — 360 × 640</string>
+    <string name="camera_quality_medium">درمیانہ — 504 × 896</string>
+    <string name="camera_quality_high">زیادہ — Meta 720 × 1280 / فون کا ہدف 1080p (طے شدہ)</string>
+    <string name="local_tts_switch">جوابات Android کی آف لائن آواز میں پڑھیں</string>
+    <string name="local_tts_info">گفتگو کی زبان کے لیے نصب Android آواز سے Gemini کی نقل پڑھتا ہے جسے نیٹ ورک درکار نہیں۔ مناسب آواز نہ ہو تو Proactiview Gemini آڈیو چلائے گا۔ Gemini Live آن لائن آڈیو بنا سکتا ہے؛ یہ ترتیب صرف پلے بیک بدلتی ہے، تصویر کے تجزیے کو تیز نہیں کرتی۔</string>
+    <string name="local_tts_unavailable">مناسب Android آف لائن آواز دستیاب نہیں۔ اس گفتگو میں Gemini آڈیو چلایا جائے گا۔</string>
 </resources>

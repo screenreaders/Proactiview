@@ -4,6 +4,15 @@
     <string name="shortcut_short">Gemini と話す</string>
     <string name="settings">設定</string>
     <string name="voice_heading">アシスタントの声</string>
+    <string name="meta_glasses_heading">Meta グラス</string>
+    <string name="meta_glasses_info">有効にすると、メガネが接続されている間はそのカメラを使用し、切断されるとスマートフォンのカメラに切り替わります。無効にすると、常にスマートフォンのカメラを使用します。</string>
+    <string name="meta_glasses_register">Meta AI でグラスを接続</string>
+    <string name="meta_glasses_permission">グラスのカメラへのアクセスを許可</string>
+    <string name="meta_glasses_source">接続中はメガネのカメラを自動的に使用</string>
+    <string name="meta_glasses_registration_started">Meta AI で接続を完了してから、Proactiview に戻ってください。</string>
+    <string name="meta_glasses_permission_granted">Meta グラスのカメラへのアクセスを許可しました。</string>
+    <string name="meta_glasses_permission_denied">Meta グラスのカメラへのアクセスは許可されませんでした。設定から再試行できます。</string>
+    <string name="meta_glasses_bluetooth_denied">Meta グラスを接続するには、Android の設定で付近のデバイスへのアクセスを許可してください。</string>
     <string name="voice_button">声を選択（%1$s）</string>
     <string name="voice_default">Gemini のデフォルトの声</string>
     <string name="voice_preview_stop">サンプルを停止</string>
@@ -136,4 +145,12 @@
     <string name="update_install_permission">Proactiview にこの提供元からのインストールを許可し、もう一度更新を開いてください。</string>
     <string name="flashlight_toggle">懐中電灯のオンとオフを切り替える</string>
     <string name="screen_share_toggle">画面共有のオンとオフを切り替える</string>
+    <string name="camera_quality_heading">カメラ画像の品質</string>
+    <string name="camera_quality_info">Metaグラスで高画質を使うと、より多くのBluetooth帯域を使用します。スマートフォンはカメラが対応する最も近いサイズを選びます。</string>
+    <string name="camera_quality_low">低 — 360 × 640</string>
+    <string name="camera_quality_medium">中 — 504 × 896</string>
+    <string name="camera_quality_high">高 — Meta 720 × 1280 / スマートフォンの目標1080p（デフォルト）</string>
+    <string name="local_tts_switch">Androidのオフライン音声で返信を読み上げる</string>
+    <string name="local_tts_info">会話の言語に対応するネットワーク不要のAndroid音声でGeminiの文字起こしを読み上げます。適切な音声がない場合、ProactiviewはGeminiの音声を再生します。Gemini Liveはオンライン音声も生成する場合があります。この設定は再生方法のみを変更し、画像分析は速くなりません。</string>
+    <string name="local_tts_unavailable">適切なAndroidオフライン音声がありません。この通話ではGeminiの音声を再生します。</string>
 </resources>

@@ -4,6 +4,15 @@
     <string name="shortcut_short">Conversar com o Gemini</string>
     <string name="settings">Configurações</string>
     <string name="voice_heading">Voz do assistente</string>
+    <string name="meta_glasses_heading">Óculos Meta</string>
+    <string name="meta_glasses_info">Quando ativada, o Proactiview usa a câmera dos óculos enquanto estiverem conectados e muda para a câmera do celular se forem desconectados. Quando desativada, usa sempre a câmera do celular.</string>
+    <string name="meta_glasses_register">Conectar óculos com o Meta AI</string>
+    <string name="meta_glasses_permission">Permitir acesso à câmera dos óculos</string>
+    <string name="meta_glasses_source">Usar automaticamente a câmera dos óculos quando conectados</string>
+    <string name="meta_glasses_registration_started">Conclua a conexão no Meta AI e depois volte ao Proactiview.</string>
+    <string name="meta_glasses_permission_granted">Acesso à câmera dos óculos Meta permitido.</string>
+    <string name="meta_glasses_permission_denied">O acesso à câmera dos óculos Meta não foi permitido. Você pode tentar novamente nas configurações.</string>
+    <string name="meta_glasses_bluetooth_denied">Permita o acesso a dispositivos próximos nas configurações do Android para conectar os óculos Meta.</string>
     <string name="voice_button">Escolher voz (%1$s)</string>
     <string name="voice_default">Voz padrão do Gemini</string>
     <string name="voice_preview_stop">Parar amostra</string>
@@ -136,4 +145,12 @@
     <string name="update_install_permission">Permita que o Proactiview instale apps desta fonte e abra a atualização novamente.</string>
     <string name="flashlight_toggle">Ativar ou desativar a lanterna</string>
     <string name="screen_share_toggle">Ativar ou desativar o compartilhamento de tela</string>
+    <string name="camera_quality_heading">Qualidade da imagem da câmera</string>
+    <string name="camera_quality_info">A qualidade mais alta dos óculos Meta usa mais largura de banda Bluetooth. O telefone seleciona o tamanho de câmera compatível mais próximo.</string>
+    <string name="camera_quality_low">Baixa — 360 × 640</string>
+    <string name="camera_quality_medium">Média — 504 × 896</string>
+    <string name="camera_quality_high">Alta — Meta 720 × 1280 / referência do telefone 1080p (padrão)</string>
+    <string name="local_tts_switch">Ler respostas com uma voz Android offline</string>
+    <string name="local_tts_info">Lê a transcrição do Gemini com uma voz Android instalada para o idioma da conversa e sem necessidade de rede. Se não houver uma voz compatível, o Proactiview reproduz o áudio do Gemini. O Gemini Live ainda pode gerar áudio online; esta opção altera somente a reprodução, não a análise de imagens.</string>
+    <string name="local_tts_unavailable">Não há uma voz Android offline compatível. O áudio do Gemini será reproduzido nesta conversa.</string>
 </resources>

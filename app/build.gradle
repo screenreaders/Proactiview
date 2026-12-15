@@ -2,6 +2,12 @@ plugins {
     id 'com.android.application'
 }
 
+def mwdatLocalProperties = new Properties()
+def mwdatLocalPropertiesFile = rootProject.file('local.properties')
+if (mwdatLocalPropertiesFile.exists()) {
+    mwdatLocalPropertiesFile.withInputStream { mwdatLocalProperties.load(it) }
+}
+
 android {
     namespace 'pl.proactivelive.app'
     compileSdk 35
@@ -12,6 +18,24 @@ android {
         targetSdk 35
         versionCode 24
         versionName '4.1'
+    }
+
+    flavorDimensions 'wearables'
+    productFlavors {
+        standard {
+            dimension 'wearables'
+        }
+        meta {
+            dimension 'wearables'
+            minSdk 29
+            applicationIdSuffix '.metatest'
+            versionNameSuffix '-meta-test'
+            manifestPlaceholders = [
+                    mwdat_application_id: mwdatLocalProperties.getProperty('mwdat_application_id', '0'),
+                    mwdat_client_token: mwdatLocalProperties.getProperty('mwdat_client_token', '0'),
+                    mwdat_callback_scheme: mwdatLocalProperties.getProperty('mwdat_callback_scheme', 'proactiview')
+            ]
+        }
     }
 
     sourceSets {
@@ -26,4 +50,6 @@ android {
 
 dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    metaImplementation project(':meta-wearables')
+    testImplementation 'junit:junit:4.13.2'
 }
