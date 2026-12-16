@@ -177,5 +177,6 @@
 "meta.session_timeout" = "Nie udało się uruchomić sesji okularów Meta w wyznaczonym czasie.";
 "meta.session_stop_timeout" = "Nie potwierdzono zatrzymania sesji okularów Meta. Spróbuj ponownie.";
 "meta.camera_unavailable" = "Kamera okularów Meta jest niedostępna.";
+"meta.sdk_configuration_failed" = "Nie udało się skonfigurować biblioteki Meta Wearables.";
 "meta.session_stopped" = "Strumień z okularów Meta został przerwany.";
 "call.camera_source_meta" = "Obraz z okularów Meta";

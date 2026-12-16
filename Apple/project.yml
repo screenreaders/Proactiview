@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: 5.10
-    MARKETING_VERSION: 4.1.0
-    CURRENT_PROJECT_VERSION: 3
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 4
     CODE_SIGN_STYLE: Automatic
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
@@ -154,6 +154,9 @@ targets:
         NSScreenCaptureUsageDescription: Proactiview udostępnia ekran Gemini, aby pomagać w obsłudze aplikacji i opisywać widoczne elementy.
     settings:
       base:
+        # Preserve the desktop app version; shared version.properties is mobile-only.
+        MARKETING_VERSION: 4.1.0
+        CURRENT_PROJECT_VERSION: 3
         PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app
         PRODUCT_NAME: Proactiview
         CODE_SIGN_ENTITLEMENTS: Supporting/Proactiview-macOS.entitlements

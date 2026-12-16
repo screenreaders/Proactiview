@@ -177,5 +177,6 @@
 "meta.session_timeout" = "Could not start the Meta glasses session in time.";
 "meta.session_stop_timeout" = "The Meta glasses session did not confirm stopping. Try again.";
 "meta.camera_unavailable" = "The Meta glasses camera is unavailable.";
+"meta.sdk_configuration_failed" = "Could not configure the Meta Wearables SDK.";
 "meta.session_stopped" = "The Meta glasses stream stopped.";
 "call.camera_source_meta" = "Meta glasses camera";

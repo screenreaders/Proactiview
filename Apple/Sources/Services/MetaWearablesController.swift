@@ -6,6 +6,21 @@ import MWDATCore
 import UIKit
 
 @MainActor
+enum MetaWearablesControllerInitializationPolicy {
+    static func resolve<Interface>(
+        configure: () throws -> Void,
+        shared: () -> Interface
+    ) -> Result<Interface, Error> {
+        do {
+            try configure()
+        } catch {
+            return .failure(error)
+        }
+        return .success(shared())
+    }
+}
+
+@MainActor
 final class MetaWearablesController: ObservableObject {
     @Published private(set) var registrationState: RegistrationState
     @Published private(set) var isDeviceConnected = false
@@ -13,7 +28,7 @@ final class MetaWearablesController: ObservableObject {
     @Published private(set) var hasCheckedCameraPermission = false
     @Published private(set) var lastError: String?
 
-    private let wearables: any WearablesInterface
+    private let wearables: (any WearablesInterface)?
     private var selector: AutoDeviceSelector?
     private var registrationTask: Task<Void, Never>?
     private var deviceTask: Task<Void, Never>?
@@ -31,20 +46,24 @@ final class MetaWearablesController: ObservableObject {
     var onCameraStreamFailure: (@MainActor (String) -> Void)?
 
     init() {
-        var configurationError: String?
-        do {
-            try Wearables.configure()
-        } catch {
-            configurationError = error.localizedDescription
+        let initialization = MetaWearablesControllerInitializationPolicy.resolve(
+            configure: { try Wearables.configure() },
+            shared: { Wearables.shared }
+        )
+        switch initialization {
+        case .success(let configuredWearables):
+            wearables = configuredWearables
+            registrationState = configuredWearables.registrationState
+            lastError = nil
+        case .failure(let error):
+            wearables = nil
+            registrationState = .unavailable
+            lastError = error.localizedDescription
         }
-        let interface = Wearables.shared
-        wearables = interface
-        registrationState = interface.registrationState
-        lastError = configurationError
     }
 
     func startMonitoring() {
-        guard registrationTask == nil, deviceTask == nil, lastError == nil else { return }
+        guard let wearables, registrationTask == nil, deviceTask == nil, lastError == nil else { return }
         registrationTask = Task { [weak self, wearables] in
             for await state in wearables.registrationStateStream() {
                 guard !Task.isCancelled else { return }
@@ -64,11 +83,13 @@ final class MetaWearablesController: ObservableObject {
     }
 
     func startRegistration() async throws {
+        guard let wearables else { throw MetaWearablesError.sdkNotConfigured }
         try await wearables.startRegistration()
     }
 
     func handleURL(_ url: URL) async throws -> Bool {
         guard MetaURLPolicy.shouldHandle(url) else { return false }
+        guard let wearables else { throw MetaWearablesError.sdkNotConfigured }
         let accepted = try await wearables.handleUrl(url)
         if accepted {
             registrationState = wearables.registrationState
@@ -77,7 +98,7 @@ final class MetaWearablesController: ObservableObject {
     }
 
     func checkCameraPermission() async -> Bool {
-        guard registrationState == .registered else {
+        guard let wearables, registrationState == .registered else {
             hasCameraPermission = false
             hasCheckedCameraPermission = false
             return false
@@ -94,7 +115,7 @@ final class MetaWearablesController: ObservableObject {
     }
 
     func requestCameraPermission() async throws -> Bool {
-        guard registrationState == .registered else {
+        guard let wearables, registrationState == .registered else {
             throw MetaWearablesError.appNotRegistered
         }
         let status = try await wearables.requestPermission(.camera)
@@ -107,7 +128,7 @@ final class MetaWearablesController: ObservableObject {
         quality: CameraFrameQuality,
         frameHandler: @escaping @MainActor (Data) -> Void
     ) async throws {
-        guard isDeviceConnected else { throw MetaWearablesError.noConnectedGlasses }
+        guard let wearables, isDeviceConnected else { throw MetaWearablesError.noConnectedGlasses }
         guard await checkCameraPermission() else { throw MetaWearablesError.cameraPermissionRequired }
         guard await stopCamera() else { throw MetaWearablesError.sessionStopTimeout }
 
@@ -221,7 +242,7 @@ final class MetaWearablesController: ObservableObject {
     }
 
     private func updateConnectionState(for identifier: DeviceIdentifier?) {
-        let connected = identifier.flatMap { wearables.deviceForIdentifier($0)?.linkState == .connected } ?? false
+        let connected = identifier.flatMap { wearables?.deviceForIdentifier($0)?.linkState == .connected } ?? false
         guard connected != isDeviceConnected else { return }
         isDeviceConnected = connected
         onConnectionChange?(connected)
@@ -255,6 +276,7 @@ private enum MetaWearablesError: LocalizedError {
     case sessionStartTimeout
     case sessionStopTimeout
     case cameraUnavailable
+    case sdkNotConfigured
 
     var errorDescription: String? {
         switch self {
@@ -270,6 +292,8 @@ private enum MetaWearablesError: LocalizedError {
             return L("meta.session_stop_timeout")
         case .cameraUnavailable:
             return L("meta.camera_unavailable")
+        case .sdkNotConfigured:
+            return L("meta.sdk_configuration_failed")
         }
     }
 }

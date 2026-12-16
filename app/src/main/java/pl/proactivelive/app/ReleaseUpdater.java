@@ -21,6 +21,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import okhttp3.OkHttpClient;
@@ -34,9 +35,14 @@ final class ReleaseUpdater {
     static final String APK_MIME = "application/vnd.android.package-archive";
     static final String ASSET_NAME = "Proactiview-Android.apk";
     private static final String REPOSITORY = "paoscripts/Proactiview";
+    private static final boolean UPDATE_CHECKS_ENABLED = false; // Re-enable only after the screenreaders fork's release metadata contract is confirmed.
     private static final String RELEASES = "https://api.github.com/repos/" + REPOSITORY + "/releases";
     private static final long MAX_BYTES = 128L * 1024 * 1024;
     private static final Pattern VERSION = Pattern.compile("[0-9]{1,6}(\\.[0-9]{1,6}){1,2}");
+    private static final Pattern APP_VERSION = Pattern.compile(
+            "([0-9]{1,6}(?:\\.[0-9]{1,6}){1,2})(?:\\+build\\.[1-9][0-9]*(?:-meta-test)?)?");
+    private static final Pattern VERSION_CODE_MARKER = Pattern.compile("(?m)^Android-Version-Code:.*\\r?$");
+    private static final Pattern VERSION_CODE_VALUE = Pattern.compile("^Android-Version-Code: ([1-9][0-9]*)\\r?$");
     private static final OkHttpClient HTTP = new OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
             .followSslRedirects(false).build();
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
@@ -47,6 +53,7 @@ final class ReleaseUpdater {
     private ReleaseUpdater() {}
 
     static void check(Context context, Consumer<Download> ready) {
+        if (!UPDATE_CHECKS_ENABLED) return;
         Context app = context.getApplicationContext();
         if ((app.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
         WORKER.execute(() -> {
@@ -64,16 +71,19 @@ final class ReleaseUpdater {
 
     @SuppressWarnings("deprecation")
     private static Download latest(Context app) throws Exception {
-        String current = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName;
+        var installed = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
+        String current = installed.versionName;
         JSONObject release = releaseMetadata("/latest");
         if (release == null) return null;
         String version = versionFromTag(release, current);
         if (version == null) return null;
         Instant installedPublished = null;
-        if (!version.equals(current) && compareVersions(version, current) == 0) {
-            installedPublished = publishedAt(releaseMetadata("/tags/v" + current));
+        Integer releaseCode = releaseVersionCode(release.optString("body", ""));
+        String currentBaseVersion = appVersionBase(current);
+        if (releaseCode == null && version.equals(currentBaseVersion)) {
+            installedPublished = publishedAt(releaseMetadata("/tags/v" + currentBaseVersion));
         }
-        return readRelease(release, current, installedPublished);
+        return readRelease(release, current, installed.versionCode, installedPublished);
     }
 
     private static JSONObject releaseMetadata(String path) throws IOException, JSONException {
@@ -86,16 +96,21 @@ final class ReleaseUpdater {
     }
 
     static Download readRelease(JSONObject release, String current) throws JSONException {
-        return readRelease(release, current, null);
+        return readRelease(release, current, -1, null);
     }
 
     static Download readRelease(JSONObject release, String current, Instant installedPublished) throws JSONException {
+        return readRelease(release, current, -1, installedPublished);
+    }
+
+    static Download readRelease(JSONObject release, String current, int currentVersionCode,
+                                Instant installedPublished) throws JSONException {
         String version = versionFromTag(release, current);
-        if (version == null || version.equals(current)) return null;
-        int order = compareVersions(version, current);
+        if (version == null) return null;
+        Integer releaseCode = releaseVersionCode(release.optString("body", ""));
         Instant latestPublished = publishedAt(release);
-        if (order < 0 || (order == 0 && (installedPublished == null || latestPublished == null
-                || !latestPublished.isAfter(installedPublished)))) return null;
+        if (!isNewerRelease(version, releaseCode, current, currentVersionCode,
+                latestPublished, installedPublished)) return null;
         JSONArray assets = release.getJSONArray("assets");
         for (int i = 0; i < assets.length(); i++) {
             JSONObject asset = assets.getJSONObject(i);
@@ -110,11 +125,46 @@ final class ReleaseUpdater {
         return null;
     }
 
+    static boolean isNewerRelease(String releaseVersion, Integer releaseVersionCode, String currentVersionName,
+                                  int currentVersionCode, Instant latestPublished, Instant installedPublished) {
+        if (releaseVersion == null || !VERSION.matcher(releaseVersion).matches()) return false;
+        String currentVersion = appVersionBase(currentVersionName);
+        if (currentVersion == null) return false;
+        if (releaseVersionCode != null) {
+            // versionCode is authoritative here, including the planned 4.1-to-0.x migration.
+            return releaseVersionCode > 0 && currentVersionCode > 0 && releaseVersionCode > currentVersionCode;
+        }
+        int order = compareVersions(releaseVersion, currentVersion);
+        if (order > 0) return true;
+        return order == 0 && latestPublished != null && installedPublished != null
+                && latestPublished.isAfter(installedPublished);
+    }
+
+    static Integer releaseVersionCode(String body) {
+        Matcher marker = VERSION_CODE_MARKER.matcher(body == null ? "" : body);
+        if (!marker.find()) return null;
+        String line = marker.group();
+        if (marker.find()) return -1;
+        Matcher value = VERSION_CODE_VALUE.matcher(line);
+        if (!value.matches()) return -1;
+        try {
+            return Integer.valueOf(value.group(1));
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
+    }
+
     private static String versionFromTag(JSONObject release, String current) {
         if (release.optBoolean("draft") || release.optBoolean("prerelease") || current == null
-                || !VERSION.matcher(current).matches()) return null;
+                || appVersionBase(current) == null) return null;
         String tag = release.optString("tag_name");
         return tag.startsWith("v") && VERSION.matcher(tag.substring(1)).matches() ? tag.substring(1) : null;
+    }
+
+    private static String appVersionBase(String versionName) {
+        if (versionName == null) return null;
+        Matcher matcher = APP_VERSION.matcher(versionName);
+        return matcher.matches() ? matcher.group(1) : null;
     }
 
     private static Instant publishedAt(JSONObject release) {

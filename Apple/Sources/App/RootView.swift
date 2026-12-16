@@ -44,6 +44,7 @@ struct RootView: View {
                             systemImage: "waveform"
                         )
                     }
+                    .accessibilityIdentifier("home.start")
                     .accessibilityHint("Otwiera ekran rozmowy i prosi o wymagane uprawnienia dopiero po rozpoczęciu połączenia.")
 
                     NavigationLink {
@@ -54,6 +55,7 @@ struct RootView: View {
                             systemImage: "clock"
                         )
                     }
+                    .accessibilityIdentifier("home.history")
 
                     NavigationLink {
                         HistoryView(favoritesOnly: true)
@@ -63,6 +65,7 @@ struct RootView: View {
                             systemImage: "star"
                         )
                     }
+                    .accessibilityIdentifier("home.favorites")
 
                     NavigationLink {
                         SettingsView()
@@ -72,6 +75,7 @@ struct RootView: View {
                             systemImage: "gear"
                         )
                     }
+                    .accessibilityIdentifier("home.settings")
                 }
             }
             .navigationTitle("")
@@ -353,6 +357,7 @@ private struct HistoryView: View {
                         : L("history.empty"),
                     systemImage: favoritesOnly ? "star" : "text.bubble"
                 )
+                .accessibilityIdentifier(favoritesOnly ? "favorites.empty" : "history.empty")
             } else {
                 List(displayedConversations) { conversation in
                     NavigationLink(conversation.name) {
@@ -773,6 +778,7 @@ private struct SettingsView: View {
             text: $apiKey
         )
             .accessibilityLabel(L("settings.api_key"))
+            .accessibilityIdentifier("settings.api-key")
             .accessibilityHint(L("settings.api_key_hint"))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -785,6 +791,7 @@ private struct SettingsView: View {
             text: $apiKey
         )
             .accessibilityLabel(L("settings.api_key"))
+            .accessibilityIdentifier("settings.api-key")
             .accessibilityHint(L("settings.api_key_hint"))
             .focused($isAPIKeyFocused)
             .onSubmit { saveAPIKeyIfNeeded() }

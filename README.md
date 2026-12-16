@@ -9,7 +9,7 @@ Proactiview is an Android, Windows, iPhone, iPad, and Mac app for live voice con
 
 Install the APK on Android 8.0 or later. On Windows, extract the ZIP to a writable folder and run `Proactiview.exe`. The Windows package includes .NET.
 
-The Android and Windows GitHub builds check for updates at startup. They download a newer release in the background and verify the file against the SHA-256 digest published by GitHub. Open the downloaded update from the app. On Android, the system installer asks for confirmation. On Windows, close Proactiview and extract the ZIP into the existing app folder to keep your `settings.json` there.
+The Android update checker is currently disabled while its release source is corrected; it will not download updates. Windows update behavior is unchanged.
 
 ## Start a conversation
 
@@ -78,5 +78,5 @@ dotnet publish PC/Proactiview.csproj -c Release -r win-x64 --self-contained -p:P
 
 ### iPhone, iPad, and Mac
 
-The native SwiftUI implementation is maintained in [`Apple/`](Apple/). Follow the [Apple build and architecture guide](Apple/README.md) for requirements and build steps. The optional Meta glasses camera is available in the separate `Proactiview-iOS-Meta` scheme and requires iOS 17.2 or later. The 4.1.0 Meta IPA is a test build and is unsigned; it is not an App Store release.
+The native SwiftUI implementation is maintained in [`Apple/`](Apple/). Follow the [Apple build and architecture guide](Apple/README.md) for requirements and build steps. The optional Meta glasses camera is available in the separate `Proactiview-iOS-Meta` scheme and requires iOS 17.2 or later. The mobile apps now start at version 0.1.0 with an explicit build number recorded in [`version.properties`](version.properties). The Meta iOS test IPA is version 0.1.0, build 4; it is unsigned and is not an App Store release.
 

@@ -2,6 +2,28 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseProperties = new Properties()
+def releasePropertiesFile = rootProject.file('version.properties')
+if (!releasePropertiesFile.isFile()) {
+    throw new GradleException("Missing shared version file: ${releasePropertiesFile}")
+}
+releasePropertiesFile.withInputStream { releaseProperties.load(it) }
+def appVersion = releaseProperties.getProperty('appVersion', '').trim()
+def buildNumber = releaseProperties.getProperty('buildNumber', '').trim()
+def androidVersionCodeText = releaseProperties.getProperty('androidVersionCode', '').trim()
+def appVersionPattern = ~/0\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})/
+def positiveIntegerPattern = ~/[1-9][0-9]*/
+if (!(appVersion ==~ appVersionPattern) || !(buildNumber ==~ positiveIntegerPattern)
+        || !(androidVersionCodeText ==~ positiveIntegerPattern)) {
+    throw new GradleException('Invalid mobile version metadata in version.properties')
+}
+def androidVersionCode
+try {
+    androidVersionCode = Integer.parseInt(androidVersionCodeText)
+} catch (NumberFormatException error) {
+    throw new GradleException('Android versionCode must fit a positive 32-bit integer.', error)
+}
+
 def mwdatLocalProperties = new Properties()
 def mwdatLocalPropertiesFile = rootProject.file('local.properties')
 if (mwdatLocalPropertiesFile.exists()) {
@@ -16,8 +38,8 @@ android {
         applicationId 'pl.proactivelive.app'
         minSdk 26
         targetSdk 35
-        versionCode 24
-        versionName '4.1'
+        versionCode androidVersionCode
+        versionName "${appVersion}+build.${buildNumber}"
     }
 
     flavorDimensions 'wearables'

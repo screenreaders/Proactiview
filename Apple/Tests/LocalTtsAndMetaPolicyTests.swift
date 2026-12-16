@@ -63,6 +63,41 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertTrue(LocalTtsPlaybackPolicy.shouldPlayGeminiAudio(localTtsActive: false))
     }
 
+#if canImport(ProactiviewMeta)
+    @MainActor
+    func testMetaControllerConfigurationFailureDoesNotAccessWearablesShared() {
+        var sharedAccessCount = 0
+        let result = MetaWearablesControllerInitializationPolicy.resolve(
+            configure: { throw NSError(domain: "configuration-test", code: 1) },
+            shared: { sharedAccessCount += 1; return NSObject() }
+        )
+
+        guard case let .failure(error) = result else {
+            XCTFail("configuration failure must be returned without accessing Wearables.shared")
+            return
+        }
+        XCTAssertEqual((error as NSError).domain, "configuration-test")
+        XCTAssertEqual(sharedAccessCount, 0)
+    }
+
+    @MainActor
+    func testMetaControllerUsesWearablesSharedOnlyAfterSuccessfulConfiguration() {
+        let marker = NSObject()
+        var sharedAccessCount = 0
+        let result = MetaWearablesControllerInitializationPolicy.resolve(
+            configure: {},
+            shared: { sharedAccessCount += 1; return marker }
+        )
+
+        guard case let .success(interface) = result else {
+            XCTFail("successful configuration must access and return Wearables.shared")
+            return
+        }
+        XCTAssertTrue(interface === marker)
+        XCTAssertEqual(sharedAccessCount, 1)
+    }
+#endif
+
     func testMetaCallbackRequiresTheAppSchemeAndActionParameter() throws {
         let callback = try XCTUnwrap(URL(string: "proactiviewmeta://callback?metaWearablesAction=register"))
         let missingAction = try XCTUnwrap(URL(string: "proactiviewmeta://callback?source=other"))
