@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
 
 final class ActiveCall implements GeminiLive.Listener {
+    private static final String HISTORY_RECORDING_PREFERENCE = "history_recording_enabled";
     enum MediaState { OFF, STARTING, ON, ERROR }
 
     private static final int MAX_PENDING_LOCAL_TTS_AUDIO_BYTES = 512 * 1024;
@@ -58,12 +59,14 @@ final class ActiveCall implements GeminiLive.Listener {
     private final Context context;
     private final ExecutorService storage;
     private final Listener listener;
+    private final android.content.SharedPreferences preferences;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final GeminiLive gemini;
     private final CallSounds sounds;
     private final PhoneFlashlight flashlight;
     private final boolean echoProtection;
-    private final CameraFrameQuality cameraQuality;
+    private final CameraFrameQuality phoneCameraQuality;
+    private final CameraFrameQuality metaCameraQuality;
     private final boolean localTtsEnabled;
     private final List<HistoryStore.Entry> transcript;
     private final Map<Integer, HistoryStore.Entry> changes = new LinkedHashMap<>();
@@ -116,14 +119,17 @@ final class ActiveCall implements GeminiLive.Listener {
     private boolean savingPhoto;
 
     ActiveCall(Context context, ExecutorService storage, String instruction, String voiceName,
-               CameraFrameQuality cameraQuality, boolean localTtsEnabled, boolean echoProtection,
+               CameraFrameQuality phoneCameraQuality, CameraFrameQuality metaCameraQuality,
+               boolean localTtsEnabled, boolean echoProtection,
                boolean microphoneAllowed, boolean cameraAllowed, HistoryStore.Conversation conversation,
                List<HistoryStore.Entry> history, Listener listener) {
         this.context = context;
         this.storage = storage;
         this.listener = listener;
+        this.preferences = new ApiKeyStore(context).preferences();
         this.echoProtection = echoProtection;
-        this.cameraQuality = cameraQuality == null ? CameraFrameQuality.DEFAULT : cameraQuality;
+        this.phoneCameraQuality = phoneCameraQuality == null ? CameraFrameQuality.DEFAULT : phoneCameraQuality;
+        this.metaCameraQuality = metaCameraQuality == null ? CameraFrameQuality.DEFAULT : metaCameraQuality;
         this.localTtsEnabled = localTtsEnabled;
         localTtsResolved = !localTtsEnabled;
         id = conversation == null ? UUID.randomUUID().toString() : conversation.id();
@@ -352,6 +358,8 @@ final class ActiveCall implements GeminiLive.Listener {
         saveCapture(frame, screenshot, name, userNamed, complete);
     }
 
+    // Shared with standard (min API 26); this legacy permission path is needed there.
+    @android.annotation.SuppressLint("ObsoleteSdkInt")
     private void saveCapture(byte[] frame, boolean screenshot, String name, boolean userNamed, Consumer<CallPhoto.Result> complete) {
         var preferences = new ApiKeyStore(context).preferences();
         String folder = preferences.getString(CallPhoto.FOLDER_PREFERENCE, "");
@@ -631,7 +639,7 @@ final class ActiveCall implements GeminiLive.Listener {
                     listener.onStateChanged();
                 });
             }
-        }, cameraQuality);
+        }, metaCameraQuality);
     }
 
     private void startPhoneCamera(int token) {
@@ -658,7 +666,7 @@ final class ActiveCall implements GeminiLive.Listener {
                 setFlashlight(true);
             }
         } : null;
-        camera = new CameraFeed(context, frontCamera, cameraQuality, jpeg -> gemini.video(token, jpeg), () -> {
+        camera = new CameraFeed(context, frontCamera, phoneCameraQuality, jpeg -> gemini.video(token, jpeg), () -> {
             if (closed || token != cameraToken) return;
             cameraState = MediaState.ON;
             if (cameraEnableCue) sounds.play(CallSounds.Cue.ENABLE);
@@ -863,7 +871,8 @@ final class ActiveCall implements GeminiLive.Listener {
         }
         String body = builder.toString().trim();
         if (body.isEmpty()) return;
-
+        if (!HistoryRecordingPolicy.shouldRecord(preferences.getBoolean(HISTORY_RECORDING_PREFERENCE,
+                HistoryRecordingPolicy.enabledByDefault()))) return;
         int position = fromGemini ? geminiPosition : userPosition;
         boolean newEntry = position == -1;
         if (newEntry) {
@@ -906,6 +915,10 @@ final class ActiveCall implements GeminiLive.Listener {
         List<HistoryStore.Entry> result = new ArrayList<>(changes.values());
         changes.clear();
         return result;
+    }
+
+    void discardPendingHistoryChanges() {
+        changes.clear();
     }
 
     void close() {

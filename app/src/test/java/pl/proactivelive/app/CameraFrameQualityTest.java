@@ -1,10 +1,48 @@
 package pl.proactivelive.app;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public final class CameraFrameQualityTest {
+    @Test
+    public void recordingPreferenceDefaultsEnabledAndControlsHistoryNavigation() {
+        assertTrue(HistoryRecordingPolicy.enabledByDefault());
+        assertTrue(HistoryRecordingPolicy.showNavigation(true));
+        assertFalse(HistoryRecordingPolicy.showNavigation(false));
+        assertTrue(HistoryRecordingPolicy.persistConversation(true));
+        assertFalse(HistoryRecordingPolicy.persistConversation(false));
+        assertTrue(HistoryRecordingPolicy.shouldRecord(true));
+        assertFalse(HistoryRecordingPolicy.shouldRecord(false));
+        assertTrue(HistoryRecordingPolicy.acceptTranscript(true));
+        assertFalse(HistoryRecordingPolicy.acceptTranscript(false));
+        assertFalse(HistoryRecordingPolicy.discardPendingChanges(true));
+        assertTrue(HistoryRecordingPolicy.discardPendingChanges(false));
+        assertFalse(HistoryRecordingPolicy.canPersistQueuedChanges(true, 4L, 5L));
+        assertTrue(HistoryRecordingPolicy.canPersistQueuedChanges(true, 5L, 5L));
+        assertFalse(HistoryRecordingPolicy.canPersistQueuedChanges(false, 5L, 5L));
+    }
+
+    @Test
+    public void phoneAndMetaQualityPreferencesAreIndependentAndLegacyValueMigratesToBoth() {
+        assertEquals(CameraFrameQuality.MEDIUM,
+                CameraQualityPreferences.phone("medium", "high", "low"));
+        assertEquals(CameraFrameQuality.HIGH,
+                CameraQualityPreferences.meta("medium", "high", "low"));
+        assertEquals(CameraFrameQuality.LOW,
+                CameraQualityPreferences.phone("low", "high", "medium"));
+        assertEquals(CameraFrameQuality.MEDIUM,
+                CameraQualityPreferences.meta("low", null, "medium"));
+        assertEquals(CameraFrameQuality.MEDIUM,
+                CameraQualityPreferences.phone(null, null, "medium"));
+        assertEquals(CameraFrameQuality.MEDIUM,
+                CameraQualityPreferences.meta(null, null, "medium"));
+        assertEquals(CameraFrameQuality.HIGH, CameraQualityPreferences.phone(null, null, null));
+        assertEquals(CameraFrameQuality.HIGH, CameraQualityPreferences.meta(null, null, null));
+    }
+
     @Test
     public void missingOrUnknownPreferenceDefaultsToHighestQuality() {
         assertEquals(CameraFrameQuality.HIGH, CameraFrameQuality.fromPreference(null));

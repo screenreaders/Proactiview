@@ -10,4 +10,6 @@
     <item type="id" name="call_option_flashlight" />
     <item type="id" name="call_option_screen" />
     <item type="id" name="call_option_message" />
+    <item type="id" name="meta_glasses_register_action" />
+    <item type="id" name="meta_registration_status" />
 </resources>

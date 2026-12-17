@@ -5,6 +5,7 @@ import Foundation
 final class LocalTranscriptSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private var chunker = TranscriptTextChunker()
+    private var preferredVoiceIdentifier: String?
     private var selectedVoice: AVSpeechSynthesisVoice?
     private var lastReportedSpeakingState = false
 
@@ -16,24 +17,31 @@ final class LocalTranscriptSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.delegate = self
     }
 
-    func configure(languageCode: String) -> Bool {
+    func configure(languageCode: String, preferredVoiceIdentifier: String? = nil) -> Bool {
+        self.preferredVoiceIdentifier = preferredVoiceIdentifier
         let systemVoices = AVSpeechSynthesisVoice.speechVoices()
-        let candidates = systemVoices.map { voice in
-            // AVSpeechSynthesisVoice exposes available on-device voices, not a network flag.
-            LocalVoiceDescriptor(
-                identifier: voice.identifier,
-                language: voice.language,
-                quality: voice.quality.rawValue
-            )
+        let requestedVoice = preferredVoiceIdentifier.flatMap { identifier in
+            systemVoices.first { $0.identifier == identifier }
         }
-        guard let selected = LocalTtsVoicePolicy.selectAvailableVoice(
-            voices: candidates,
+        if let requestedVoice {
+            selectedVoice = requestedVoice
+            return true
+        }
+        guard let fallback = LocalTtsVoicePolicy.selectAvailableVoice(
+            voices: systemVoices.map { voice in
+                // AVSpeechSynthesisVoice exposes available on-device voices, not a network flag.
+                LocalVoiceDescriptor(
+                    identifier: voice.identifier,
+                    language: voice.language,
+                    quality: voice.quality.rawValue
+                )
+            },
             languageCode: languageCode
         ) else {
             selectedVoice = nil
             return false
         }
-        selectedVoice = systemVoices.first { $0.identifier == selected.identifier }
+        selectedVoice = systemVoices.first { $0.identifier == fallback.identifier }
         return selectedVoice != nil
     }
 

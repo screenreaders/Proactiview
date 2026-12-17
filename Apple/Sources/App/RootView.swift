@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import AVFoundation
 #if os(iOS)
 import UIKit
 #elseif os(macOS)
@@ -8,6 +9,7 @@ import AppKit
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var showsVoiceInvocationCall = false
 
     var body: some View {
         NavigationStack {
@@ -47,25 +49,27 @@ struct RootView: View {
                     .accessibilityIdentifier("home.start")
                     .accessibilityHint("Otwiera ekran rozmowy i prosi o wymagane uprawnienia dopiero po rozpoczęciu połączenia.")
 
-                    NavigationLink {
-                        HistoryView(favoritesOnly: false)
-                    } label: {
-                        HomeNavigationLabel(
-                            title: L("home.history"),
-                            systemImage: "clock"
-                        )
-                    }
-                    .accessibilityIdentifier("home.history")
+                    if model.settings.conversationTranscriptionEnabled {
+                        NavigationLink {
+                            HistoryView(favoritesOnly: false)
+                        } label: {
+                            HomeNavigationLabel(
+                                title: L("home.history"),
+                                systemImage: "clock"
+                            )
+                        }
+                        .accessibilityIdentifier("home.history")
 
-                    NavigationLink {
-                        HistoryView(favoritesOnly: true)
-                    } label: {
-                        HomeNavigationLabel(
-                            title: L("home.favorites"),
-                            systemImage: "star"
-                        )
+                        NavigationLink {
+                            HistoryView(favoritesOnly: true)
+                        } label: {
+                            HomeNavigationLabel(
+                                title: L("home.favorites"),
+                                systemImage: "star"
+                            )
+                        }
+                        .accessibilityIdentifier("home.favorites")
                     }
-                    .accessibilityIdentifier("home.favorites")
 
                     NavigationLink {
                         SettingsView()
@@ -79,6 +83,12 @@ struct RootView: View {
                 }
             }
             .navigationTitle("")
+            .navigationDestination(isPresented: $showsVoiceInvocationCall) {
+                CallView(startsAutomatically: true)
+            }
+            .onChange(of: model.voiceInvocationRequestID) { _, _ in
+                showsVoiceInvocationCall = true
+            }
             .alert(L("common.error"), isPresented: Binding(
                 get: { model.presentedError != nil },
                 set: { if !$0 { model.presentedError = nil } }
@@ -97,6 +107,7 @@ private struct HomeNavigationLabel: View {
 
     var body: some View {
         Text(title)
+            .font(.body)
             .lineLimit(nil)
             .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -357,7 +368,12 @@ private struct HistoryView: View {
                         : L("history.empty"),
                     systemImage: favoritesOnly ? "star" : "text.bubble"
                 )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(favoritesOnly
+                    ? L("favorites.empty")
+                    : L("history.empty"))
                 .accessibilityIdentifier(favoritesOnly ? "favorites.empty" : "history.empty")
+                .dynamicTypeSize(...DynamicTypeSize.accessibility5)
             } else {
                 List(displayedConversations) { conversation in
                     NavigationLink(conversation.name) {
@@ -594,22 +610,61 @@ private struct SettingsView: View {
                     ProgressView(L("settings.voice_catalog_loading"))
                 }
 
-                Toggle(L("settings.echo_protection"), isOn: $draft.echoProtection)
+                Toggle(L("settings.conversation_transcription"), isOn: $draft.conversationTranscriptionEnabled)
+                .accessibilityIdentifier("settings.conversation-transcription")
+                .accessibilityHint(L("settings.conversation_transcription_hint"))
+                Text(L("settings.conversation_transcription_info"))
+                    .font(.footnote)
+            Toggle(L("settings.echo_protection"), isOn: $draft.echoProtection)
                 Text(L("settings.echo_protection_info"))
                     .font(.footnote)
                 Toggle(L("settings.local_tts"), isOn: $draft.localTtsEnabled)
+                Picker(L("settings.local_tts_voice"), selection: Binding(
+                    get: { draft.localTtsVoiceIdentifier ?? "" },
+                    set: { draft.localTtsVoiceIdentifier = $0.isEmpty ? nil : $0 }
+                )) {
+                    Text(L("settings.voice_auto")).tag("")
+                    ForEach(localSystemTtsVoices, id: \.identifier) { voice in
+                        Text(voice.name).tag(voice.identifier)
+                    }
+                }
                 Text(L("settings.local_tts_info"))
                     .font(.footnote)
+                DisclosureGroup(L("settings.local_tts_catalog")) {
+                    Text(L("settings.local_tts_catalog_info"))
+                        .font(.footnote)
+                    if localSystemTtsVoices.isEmpty {
+                        Text(L("settings.local_tts_catalog_empty"))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(localSystemTtsVoices, id: \.identifier) { voice in
+                            let language = Locale(identifier: AppLocalization.languageCode)
+                                .localizedString(forIdentifier: voice.language) ?? voice.language
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(voice.name)
+                                Text("\(language) (\(voice.language))")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
             }
 
 #if os(iOS)
             Section(L("settings.camera_section")) {
-                Picker(L("settings.camera_quality"), selection: $draft.cameraFrameQuality) {
+                Picker(L("settings.phone_camera_quality"), selection: $draft.phoneCameraFrameQuality) {
                     Text(L("settings.camera_quality_low")).tag(CameraFrameQuality.low)
                     Text(L("settings.camera_quality_medium")).tag(CameraFrameQuality.medium)
                     Text(L("settings.camera_quality_high")).tag(CameraFrameQuality.high)
                 }
 #if canImport(MWDATCore)
+                Picker(L("settings.meta_camera_quality"), selection: $draft.metaCameraFrameQuality) {
+                    Text(L("settings.camera_quality_low")).tag(CameraFrameQuality.low)
+                    Text(L("settings.camera_quality_medium")).tag(CameraFrameQuality.medium)
+                    Text(L("settings.camera_quality_high")).tag(CameraFrameQuality.high)
+                }
                 Toggle(L("settings.camera_source_auto"), isOn: $draft.automaticCameraSource)
                 Text(L("settings.camera_source_auto_info"))
                     .font(.footnote)
@@ -672,6 +727,15 @@ private struct SettingsView: View {
                         .font(.headline)
                     Text("Paulina Gajoch")
                     Link("paulinagajoch@gmail.com", destination: URL(string: "mailto:paulinagajoch@gmail.com")!)
+                }
+                .padding(.vertical, 4)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("settings.meta_credit"))
+                        .font(.headline)
+                    Text("Tadeusz Rogowski")
+                    Text("Ray-Ban Meta")
+                    Link("screenreaders@gmail.com", destination: URL(string: "mailto:screenreaders@gmail.com")!)
                 }
                 .padding(.vertical, 4)
 
@@ -761,6 +825,14 @@ private struct SettingsView: View {
         }
     }
 
+    private var localSystemTtsVoices: [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().sorted {
+            if $0.language != $1.language { return $0.language.localizedCaseInsensitiveCompare($1.language) == .orderedAscending }
+            if $0.name != $1.name { return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            return $0.identifier < $1.identifier
+        }
+    }
+
     private var selectedVoiceName: String {
         guard !draft.voiceName.isEmpty else { return L("settings.voice_auto") }
         return model.assistantVoices.first(where: { $0.id == draft.voiceName })?.name ?? draft.voiceName
@@ -837,6 +909,8 @@ private struct SettingsView: View {
 private struct MetaWearablesSettingsSection: View {
     @ObservedObject var controller: MetaWearablesController
     let model: AppModel
+    @State private var showingMetaUnregistrationConfirmation = false
+    @State private var metaConnectionDiagnosticResult: MetaConnectionDiagnosticPolicy.Result?
 
     var body: some View {
         Section(L("settings.meta_section")) {
@@ -844,19 +918,55 @@ private struct MetaWearablesSettingsSection: View {
             Button(L("settings.meta_registration_start")) {
                 Task { await model.startMetaRegistration() }
             }
-            .disabled(controller.registrationState == .registered || controller.registrationState == .registering)
+            .accessibilityLabel(L("settings.meta_registration_start"))
+            .disabled(controller.registrationState == .registered || controller.registrationState == .registering || controller.isConnectionDiagnosticRunning)
             .frame(minHeight: 44)
             .accessibilityHint(L("settings.meta_registration_hint"))
+
+            if controller.registrationState == .registered {
+                Button(L("settings.meta_registration_unregister")) {
+                    showingMetaUnregistrationConfirmation = true
+                }
+                .disabled(controller.isConnectionDiagnosticRunning)
+                .frame(minHeight: 44)
+                .accessibilityHint(L("settings.meta_registration_unregister_hint"))
+            }
 
             LabeledContent(
                 L("settings.meta_connection"),
                 value: controller.isDeviceConnected ? L("meta.connected") : L("meta.not_connected")
             )
+            LabeledContent(
+                L("settings.meta_detected"),
+                value: availabilityStatusText
+            )
+            Button(L("settings.meta_connection_test")) {
+                metaConnectionDiagnosticResult = nil
+                Task {
+                    metaConnectionDiagnosticResult = await controller.runConnectionDiagnostic(
+                        quality: model.settings.metaCameraFrameQuality
+                    )
+                }
+            }
+            .disabled(controller.isConnectionDiagnosticRunning || isConversationActive)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("settings.meta.connection-test")
+            .accessibilityHint(L("settings.meta_connection_test_hint"))
+
+            if controller.isConnectionDiagnosticRunning {
+                Text(L("settings.meta_connection_test_running"))
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            if let result = metaConnectionDiagnosticResult {
+                Text(L(diagnosticMessageKey(for: result)))
+                    .accessibilityIdentifier("settings.meta.connection-test.status")
+            }
+
             LabeledContent(L("settings.meta_camera_permission"), value: cameraPermissionStatus)
             Button(L("settings.meta_camera_permission_request")) {
                 Task { await model.requestMetaCameraPermission() }
             }
-            .disabled(controller.registrationState != .registered)
+            .disabled(controller.registrationState != .registered || controller.isConnectionDiagnosticRunning)
             .frame(minHeight: 44)
             .accessibilityHint(L("settings.meta_camera_permission_hint"))
 
@@ -867,6 +977,60 @@ private struct MetaWearablesSettingsSection: View {
                     .font(.footnote)
                     .accessibilityLabel("\(L("settings.meta_error")): \(error)")
             }
+        }
+        .confirmationDialog(
+            L("settings.meta_registration_unregister_question"),
+            isPresented: $showingMetaUnregistrationConfirmation
+        ) {
+            Button(L("settings.meta_registration_unregister_confirm"), role: .destructive) {
+                Task { await model.startMetaUnregistration() }
+            }
+            Button(L("common.cancel"), role: .cancel) {}
+        }
+    }
+
+    private var isConversationActive: Bool {
+        switch model.callState {
+        case .connecting, .connected, .reconnecting:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private var availabilityStatusText: String {
+        switch controller.availabilityStatus {
+        case .unknown:
+            L("meta.detection_unknown")
+        case .notDetected:
+            L("common.no")
+        case .detected:
+            L("common.yes")
+        }
+    }
+
+    private func diagnosticMessageKey(for result: MetaConnectionDiagnosticPolicy.Result) -> String {
+        switch result {
+        case .unavailable:
+            return "settings.meta_connection_test_unavailable"
+        case .connectionUnknown:
+            return "settings.meta_connection_test_unknown"
+        case .appNotRegistered:
+            return "settings.meta_connection_test_unregistered"
+        case .glassesNotConnected:
+            return "settings.meta_connection_test_disconnected"
+        case .cameraPermissionRequired:
+            return "settings.meta_connection_test_permission"
+        case .cameraStreamOK:
+            return "settings.meta_connection_test_success"
+        case .cameraStreamFailed:
+            return "settings.meta_connection_test_failed"
+        case .cameraStreamTimeout:
+            return "settings.meta_connection_test_timeout"
+        case .cameraStopFailed:
+            return "settings.meta_connection_test_stop_failed"
+        case .cameraBusy:
+            return "settings.meta_connection_test_busy"
         }
     }
 

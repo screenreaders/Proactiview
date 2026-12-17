@@ -8,6 +8,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var liveTranscript: [TranscriptEntry] = []
     @Published var presentedError: String?
     @Published var homeNotice: String?
+    @Published private(set) var voiceInvocationRequestID = 0
     @Published private(set) var isMicrophoneEnabled = true
     @Published private(set) var isCameraEnabled = false
     @Published private(set) var isCameraRequestedEnabled = false
@@ -85,6 +86,17 @@ final class AppModel: ObservableObject {
                 await self?.handleMetaCameraFailure(message)
             }
         }
+        metaWearables.onVoiceInvocation = { [weak self] in
+            guard let self else { return false }
+            return self.requestVoiceConversation()
+        }
+        metaWearables.isConversationActive = { [weak self] in
+            guard let self else { return true }
+            return self.callState == .connecting || self.callState == .connected || self.callState == .reconnecting
+        }
+        metaWearables.onVoiceInvocationError = { [weak self] message in
+            self?.presentedError = message
+        }
 #endif
     }
 
@@ -108,6 +120,11 @@ final class AppModel: ObservableObject {
             try await settingsStore.save(newSettings)
             AppLocalization.setLanguage(newSettings.languageCode)
             settings = newSettings
+            if previousSettings.conversationTranscriptionEnabled != newSettings.conversationTranscriptionEnabled,
+               !newSettings.conversationTranscriptionEnabled {
+                liveTranscript.removeAll()
+                continuedConversationID = nil
+            }
             if previousSettings.localTtsEnabled != newSettings.localTtsEnabled
                 || (newSettings.localTtsEnabled && previousSettings.languageCode != newSettings.languageCode) {
                 if callState == .connecting || callState == .connected || callState == .reconnecting {
@@ -131,7 +148,8 @@ final class AppModel: ObservableObject {
             }
 #if canImport(MWDATCore) && canImport(MWDATCamera)
             if (previousSettings.automaticCameraSource != newSettings.automaticCameraSource
-                || previousSettings.cameraFrameQuality != newSettings.cameraFrameQuality),
+                || previousSettings.phoneCameraFrameQuality != newSettings.phoneCameraFrameQuality
+                || previousSettings.metaCameraFrameQuality != newSettings.metaCameraFrameQuality),
                isCameraEnabled,
                callState == .connecting || callState == .connected || callState == .reconnecting {
                 await applyCameraState(enabled: true)
@@ -145,6 +163,11 @@ final class AppModel: ObservableObject {
 #if canImport(MWDATCore) && canImport(MWDATCamera)
     func startMetaRegistration() async {
         do { try await metaWearables.startRegistration() }
+        catch { presentedError = error.localizedDescription }
+    }
+
+    func startMetaUnregistration() async {
+        do { try await metaWearables.startUnregistration() }
         catch { presentedError = error.localizedDescription }
     }
 
@@ -163,6 +186,20 @@ final class AppModel: ObservableObject {
     func handleMetaURL(_ url: URL) async {
         do { _ = try await metaWearables.handleURL(url) }
         catch { presentedError = error.localizedDescription }
+    }
+
+    private func requestVoiceConversation() -> Bool {
+        guard !metaWearables.isConnectionDiagnosticRunning else {
+            presentedError = L("settings.meta_connection_test_busy")
+            return false
+        }
+        guard callState == .idle || callState == .ended else {
+            presentedError = L("meta.voice_call_active")
+            return false
+        }
+        homeNotice = nil
+        voiceInvocationRequestID += 1
+        return true
     }
 #endif
 
@@ -347,8 +384,13 @@ final class AppModel: ObservableObject {
             return
         }
 
-        liveTranscript = conversation?.transcript ?? []
-        continuedConversationID = conversation?.id
+        if settings.conversationTranscriptionEnabled {
+            liveTranscript = conversation?.transcript ?? []
+            continuedConversationID = conversation?.id
+        } else {
+            liveTranscript = []
+            continuedConversationID = nil
+        }
 
         callState = .connecting
         geminiTechnicalState = "Łączenie i uwierzytelnianie"
@@ -567,7 +609,7 @@ final class AppModel: ObservableObject {
         }
         do {
             let position: LiveCameraController.CameraPosition = isUsingFrontCamera ? .front : .back
-            try await camera.start(position: position, quality: settings.cameraFrameQuality) { [transport] jpeg in
+            try await camera.start(position: position, quality: settings.phoneCameraFrameQuality) { [transport] jpeg in
                 Task { await transport.sendVideo(jpeg) }
             }
             isCameraEnabled = true
@@ -829,7 +871,7 @@ final class AppModel: ObservableObject {
     }
 
     private func appendTranscript(gemini: Bool, text: String) {
-        guard !text.isEmpty else { return }
+        guard TranscriptCapturePolicy.shouldCapture(enabled: settings.conversationTranscriptionEnabled, text: text) else { return }
         if activeTranscriptSpeaker == gemini, !liveTranscript.isEmpty {
             liveTranscript[liveTranscript.count - 1].text += text
         } else {
@@ -875,7 +917,7 @@ final class AppModel: ObservableObject {
     }
 
     private func saveLiveConversationIfNeeded() async {
-        guard !liveTranscript.isEmpty else { return }
+        guard settings.conversationTranscriptionEnabled, !liveTranscript.isEmpty else { return }
         if let continuedConversationID,
            let index = conversations.firstIndex(where: { $0.id == continuedConversationID }) {
             conversations[index].transcript = liveTranscript
@@ -947,7 +989,10 @@ final class AppModel: ObservableObject {
             localTtsActive = false
             return
         }
-        let voiceAvailable = localTranscriptSpeaker.configure(languageCode: settings.languageCode)
+        let voiceAvailable = localTranscriptSpeaker.configure(
+            languageCode: settings.languageCode,
+            preferredVoiceIdentifier: settings.localTtsVoiceIdentifier
+        )
         localTtsActive = LocalTtsPlaybackPolicy.shouldUseLocalTts(
             preferenceEnabled: settings.localTtsEnabled,
             voiceAvailable: voiceAvailable
@@ -984,7 +1029,7 @@ final class AppModel: ObservableObject {
         if isUsingMetaCamera,
            CameraSourcePolicy.canReuseActiveMetaCamera(
                activeQuality: activeMetaCameraQuality,
-               requestedQuality: settings.cameraFrameQuality
+               requestedQuality: settings.metaCameraFrameQuality
            ) {
             isCameraEnabled = true
             isCameraRequestedEnabled = true
@@ -1001,11 +1046,11 @@ final class AppModel: ObservableObject {
         }
         do {
             camera.stop()
-            try await metaWearables.startCamera(quality: settings.cameraFrameQuality) { [transport] jpeg in
+            try await metaWearables.startCamera(quality: settings.metaCameraFrameQuality) { [transport] jpeg in
                 Task { await transport.sendVideo(jpeg) }
             }
             isUsingMetaCamera = true
-            activeMetaCameraQuality = settings.cameraFrameQuality
+            activeMetaCameraQuality = settings.metaCameraFrameQuality
             isCameraEnabled = true
             isCameraRequestedEnabled = true
             isUsingFrontCamera = false
@@ -1032,7 +1077,7 @@ final class AppModel: ObservableObject {
 #endif
         let position: LiveCameraController.CameraPosition = camera.hasBackCamera ? .back : .front
         do {
-            try await camera.start(position: position, quality: settings.cameraFrameQuality) { [transport] jpeg in
+            try await camera.start(position: position, quality: settings.phoneCameraFrameQuality) { [transport] jpeg in
                 Task { await transport.sendVideo(jpeg) }
             }
             isUsingFrontCamera = position == .front

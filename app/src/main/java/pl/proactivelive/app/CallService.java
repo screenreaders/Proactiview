@@ -21,6 +21,9 @@ import java.util.List;
 public final class CallService extends Service implements ActiveCall.Listener {
     private static final String CHANNEL = "live_conversation";
     private static final String END_ACTION = "pl.proactivelive.app.END_CONVERSATION";
+    private static final String HISTORY_RECORDING_PREFERENCE = "history_recording_enabled";
+    private static final String PHONE_CAMERA_QUALITY_PREFERENCE = "phone_camera_frame_quality";
+    private static final String META_CAMERA_QUALITY_PREFERENCE = "meta_camera_frame_quality";
     private static final int NOTIFICATION = 1;
 
     final class Connection extends Binder {
@@ -28,19 +31,25 @@ public final class CallService extends Service implements ActiveCall.Listener {
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable saveTranscript = () -> {
-        saveScheduled = false;
-        persist(this.call);
-    };
+    private final Object historyWriteLock = new Object();
+    private long historyRecordingGeneration;
     private ActiveCall call;
+    private final Runnable saveTranscript = () -> {
+        synchronized (historyWriteLock) {
+            saveScheduled = false;
+            persist(this.call);
+        }
+    };
     private ActiveCall.Listener observer;
     private ShakeGesture shake;
     private boolean saveScheduled;
     private boolean projecting;
+    private android.content.SharedPreferences preferences;
 
     @Override
     public void onCreate() {
         super.onCreate();
+        preferences = new ApiKeyStore(this).preferences();
         shake = new ShakeGesture(this, () -> {
             if (call != null) call.toggleMediaPause();
         });
@@ -69,9 +78,9 @@ public final class CallService extends Service implements ActiveCall.Listener {
         if (observer == listener) observer = null;
     }
 
-    ActiveCall begin(String key, String instruction, String voice, CameraFrameQuality cameraQuality,
-                     boolean localTts, boolean echoProtection, HistoryStore.Conversation conversation,
-                     List<HistoryStore.Entry> entries) {
+    ActiveCall begin(String key, String instruction, String voice, CameraFrameQuality phoneCameraQuality,
+                     CameraFrameQuality metaCameraQuality, boolean localTts, boolean echoProtection,
+                     HistoryStore.Conversation conversation, List<HistoryStore.Entry> entries) {
         if (call != null) return call;
         boolean microphone = hasPermission(Manifest.permission.RECORD_AUDIO);
         boolean camera = hasPermission(Manifest.permission.CAMERA);
@@ -84,7 +93,7 @@ public final class CallService extends Service implements ActiveCall.Listener {
             return null;
         }
         call = new ActiveCall(this, ((ProactiviewApp) getApplication()).captures, instruction, voice,
-                cameraQuality, localTts, echoProtection, microphone, camera, conversation, entries, this);
+                phoneCameraQuality, metaCameraQuality, localTts, echoProtection, microphone, camera, conversation, entries, this);
         call.start(key);
         return call;
     }
@@ -155,6 +164,8 @@ public final class CallService extends Service implements ActiveCall.Listener {
         }
     }
 
+    // Shared with standard (min API 26); older Android versions use the two-argument overload.
+    @android.annotation.SuppressLint("ObsoleteSdkInt")
     private void promote(boolean microphone, boolean camera, boolean connectedDevice) {
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(new NotificationChannel(CHANNEL,
@@ -207,20 +218,46 @@ public final class CallService extends Service implements ActiveCall.Listener {
         if (observer != null) observer.onTranscriptChanged();
     }
 
+    void setHistoryRecordingEnabled(boolean enabled) {
+        synchronized (historyWriteLock) {
+            if (!HistoryRecordingPolicy.discardPendingChanges(enabled)) return;
+            historyRecordingGeneration++;
+            main.removeCallbacks(saveTranscript);
+            saveScheduled = false;
+            if (call != null) call.discardPendingHistoryChanges();
+        }
+    }
+
     private void persist(ActiveCall source) {
         if (source == null) return;
+        long scheduledGeneration;
+        synchronized (historyWriteLock) {
+            scheduledGeneration = historyRecordingGeneration;
+        }
+        boolean enabled = preferences.getBoolean(
+                HISTORY_RECORDING_PREFERENCE, HistoryRecordingPolicy.enabledByDefault());
+        if (!HistoryRecordingPolicy.persistConversation(enabled)) {
+            source.discardPendingHistoryChanges();
+            return;
+        }
         List<HistoryStore.Entry> changes = source.takeChanges();
         if (changes.isEmpty()) return;
         ProactiviewApp app = (ProactiviewApp) getApplication();
         app.storage.execute(() -> {
-            try {
-                app.history.save(source.id, source.startedAt, changes);
-            } catch (RuntimeException error) {
-                main.post(() -> {
-                    if (observer != null && (call == null || call == source)) {
-                        observer.onMediaNotice(R.string.history_error);
-                    }
-                });
+            synchronized (historyWriteLock) {
+                boolean recordingEnabled = preferences.getBoolean(
+                        HISTORY_RECORDING_PREFERENCE, HistoryRecordingPolicy.enabledByDefault());
+                if (!HistoryRecordingPolicy.canPersistQueuedChanges(
+                        recordingEnabled, scheduledGeneration, historyRecordingGeneration)) return;
+                try {
+                    app.history.save(source.id, source.startedAt, changes);
+                } catch (RuntimeException error) {
+                    main.post(() -> {
+                        if (observer != null && (call == null || call == source)) {
+                            observer.onMediaNotice(R.string.history_error);
+                        }
+                    });
+                }
             }
         });
     }

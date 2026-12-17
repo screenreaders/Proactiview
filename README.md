@@ -78,5 +78,5 @@ dotnet publish PC/Proactiview.csproj -c Release -r win-x64 --self-contained -p:P
 
 ### iPhone, iPad, and Mac
 
-The native SwiftUI implementation is maintained in [`Apple/`](Apple/). Follow the [Apple build and architecture guide](Apple/README.md) for requirements and build steps. The optional Meta glasses camera is available in the separate `Proactiview-iOS-Meta` scheme and requires iOS 17.2 or later. The mobile apps now start at version 0.1.0 with an explicit build number recorded in [`version.properties`](version.properties). The Meta iOS test IPA is version 0.1.0, build 4; it is unsigned and is not an App Store release.
+The native SwiftUI implementation is maintained in [`Apple/`](Apple/). Follow the [Apple build and architecture guide](Apple/README.md) for requirements and build steps. The optional Meta glasses camera is available in the separate `Proactiview-iOS-Meta` scheme and requires iOS 17.2 or later. The mobile apps now start at version 0.1.0 with an explicit build number recorded in [`version.properties`](version.properties). The Meta iOS test IPA is version 0.1.0, build 7; it is unsigned and is not an App Store release.
 

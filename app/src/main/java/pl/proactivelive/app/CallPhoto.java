@@ -98,6 +98,8 @@ final class CallPhoto {
         return (screenshot ? "screen" : "img") + date + (label.isEmpty() ? "" : " - " + label) + ".jpg";
     }
 
+    // Shared with standard (min API 26); keep the API 28-and-lower storage path.
+    @android.annotation.SuppressLint("ObsoleteSdkInt")
     static Result save(Context context, String folder, byte[] jpeg, boolean screenshot, String title,
                        boolean dateInName, Instant capturedAt) {
         String fileName = fileName(screenshot, dateInName, capturedAt, title);

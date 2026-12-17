@@ -36,6 +36,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var languageCode: String
     var systemInstruction: String
     var voiceName = ""
+    var localTtsVoiceIdentifier: String?
     var echoProtection = false
     var shakeEnabled = true
     var shakeSensitivity = 1
@@ -45,17 +46,21 @@ struct AppSettings: Codable, Equatable, Sendable {
     var globalHangUpShortcut = false
     var globalPhotoShortcut = false
     var cameraFrameQuality = CameraFrameQuality.default
+    var phoneCameraFrameQuality = CameraFrameQuality.default
+    var metaCameraFrameQuality = CameraFrameQuality.medium
     var automaticCameraSource = true
     var localTtsEnabled = false
+    var conversationTranscriptionEnabled = true
 
     static let availableVoices = [
         "", "Aoede", "Charon", "Fenrir", "Kore", "Leda", "Orus", "Puck", "Zephyr"
     ]
 
     private enum CodingKeys: String, CodingKey {
-        case languageCode, systemInstruction, voiceName, echoProtection, shakeEnabled, shakeSensitivity
+        case languageCode, systemInstruction, voiceName, localTtsVoiceIdentifier, echoProtection, shakeEnabled, shakeSensitivity
         case globalMicrophoneShortcut, globalCameraShortcut, globalScreenShortcut, globalHangUpShortcut
-        case globalPhotoShortcut, cameraFrameQuality, automaticCameraSource, localTtsEnabled
+        case globalPhotoShortcut, cameraFrameQuality, phoneCameraFrameQuality, metaCameraFrameQuality
+        case automaticCameraSource, localTtsEnabled, conversationTranscriptionEnabled
     }
 
     init() {
@@ -74,6 +79,7 @@ struct AppSettings: Codable, Equatable, Sendable {
             ? Self.defaultSystemInstruction(for: languageCode)
             : decodedInstruction
         voiceName = try values.decodeIfPresent(String.self, forKey: .voiceName) ?? ""
+        localTtsVoiceIdentifier = try values.decodeIfPresent(String.self, forKey: .localTtsVoiceIdentifier)
         echoProtection = try values.decodeIfPresent(Bool.self, forKey: .echoProtection) ?? false
         shakeEnabled = try values.decodeIfPresent(Bool.self, forKey: .shakeEnabled) ?? true
         shakeSensitivity = try values.decodeIfPresent(Int.self, forKey: .shakeSensitivity) ?? 1
@@ -83,8 +89,13 @@ struct AppSettings: Codable, Equatable, Sendable {
         globalHangUpShortcut = try values.decodeIfPresent(Bool.self, forKey: .globalHangUpShortcut) ?? false
         globalPhotoShortcut = try values.decodeIfPresent(Bool.self, forKey: .globalPhotoShortcut) ?? false
         cameraFrameQuality = try values.decodeIfPresent(CameraFrameQuality.self, forKey: .cameraFrameQuality) ?? .default
+        phoneCameraFrameQuality = try values.decodeIfPresent(CameraFrameQuality.self, forKey: .phoneCameraFrameQuality)
+            ?? values.decodeIfPresent(CameraFrameQuality.self, forKey: .cameraFrameQuality)
+            ?? .default
+        metaCameraFrameQuality = try values.decodeIfPresent(CameraFrameQuality.self, forKey: .metaCameraFrameQuality) ?? .medium
         automaticCameraSource = try values.decodeIfPresent(Bool.self, forKey: .automaticCameraSource) ?? true
         localTtsEnabled = try values.decodeIfPresent(Bool.self, forKey: .localTtsEnabled) ?? false
+        conversationTranscriptionEnabled = try values.decodeIfPresent(Bool.self, forKey: .conversationTranscriptionEnabled) ?? true
     }
 }
 

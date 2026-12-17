@@ -23,7 +23,7 @@ This directory contains the native SwiftUI implementation of Proactiview for iPh
 - Signing is required to install an app on a physical iPhone. The CI test IPA is intentionally unsigned.
 - A Gemini API key entered by the user at runtime; it is not included in the repository or IPA.
 
-The standard iOS and iPadOS target supports iOS 17.0 or later. The Meta Wearables variant requires iOS 17.2 or later. The macOS application supports macOS 14 or later. The mobile apps use marketing version 0.1.0 and explicit build number 4, recorded in the repository-level `version.properties`; Android uses monotonic versionCode 25.
+The standard iOS and iPadOS target supports iOS 17.0 or later. The Meta Wearables variant requires iOS 17.2 or later. The macOS application supports macOS 14 or later. The mobile apps use marketing version 0.1.0 and explicit build number 7, recorded in the repository-level `version.properties`; Android uses monotonic versionCode 28.
 
 ## Generate and open the project
 
@@ -59,7 +59,7 @@ Run the `Proactiview-iOS` test plan from Xcode to execute the portable archive t
 
 ## Meta glasses test build
 
-Use the separate `Proactiview-iOS-Meta` scheme. Its iPhone display name is `PROACTIVIEW META`, its bundle identifier is `pl.proactivelive.app.meta`, and it is a version 0.1.0, build 4 test build based on upstream 4.1, not an App Store release. The XcodeGen definition pins Meta Wearables DAT to 1.1.1. The workflow archives the app, runs the standard `Proactiview-iOS` and `Proactiview-iOS-Meta` XCTest schemes on an iOS simulator, then packages an unsigned `PROACTIVIEW-META-0.1.0-build-4-unsigned.ipa`; it does not use Apple signing certificates, provisioning profiles, or production Meta credentials. The workflow reads the shared mobile metadata and validates the archived app's version and build before packaging.
+Use the separate `Proactiview-iOS-Meta` scheme. Its iPhone display name is `Proactiview- meta glasses`, its bundle identifier is `pl.proactivelive.app.meta`, and it is a version 0.1.0, build 7 test build based on upstream 4.1, not an App Store release. The XcodeGen definition pins Meta Wearables DAT to 1.1.1. The workflow archives the app, runs the standard `Proactiview-iOS` and `Proactiview-iOS-Meta` XCTest schemes on an iOS simulator, then packages an unsigned `PROACTIVIEW-META-0.1.0-build-7-unsigned.ipa`; it does not use Apple signing certificates, provisioning profiles, or production Meta credentials. The workflow reads the shared mobile metadata and validates the archived app's version and build before packaging.
 
 For a device test, install the Meta AI companion app and pair the glasses. In Meta AI, open **Settings > Your glasses > Developer Mode** and enable Developer Mode for the glasses. Meta may also require the Meta AI account to be authorized as a test user for a verified Wearables Developer Center project. This variant uses Meta Developer Mode values (`MetaAppID=0`, `ClientToken=0`); do not replace them with real credentials in this public repository.
 

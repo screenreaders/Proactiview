@@ -3,6 +3,7 @@ package pl.screenreaders.metawearables
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.ImageFormat
 import android.graphics.Rect
@@ -18,10 +19,16 @@ import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.meta.wearable.dat.core.types.LinkState
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
+import com.meta.wearable.dat.core.voiceinvocations.VoiceInvocationsStream
+import com.meta.wearable.dat.core.voiceinvocations.isVoiceInvocationsIntent
+import com.meta.wearable.dat.core.voiceinvocations.startVoiceInvocationsStream
+import com.meta.wearable.dat.core.voiceinvocations.types.SessionState as VoiceInvocationSessionState
+import com.meta.wearable.dat.core.voiceinvocations.types.actions.LaunchApp
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,12 +42,31 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Reusable Android boundary over Meta Wearables DAT; contains no Proactiview dependencies. */
 class MetaWearablesController(context: Context) : AutoCloseable {
     enum class State { IDLE, CONNECTING, STREAMING, STOPPING, STOPPED, ERROR }
+    enum class RegistrationState { UNKNOWN, UNREGISTERED, REGISTERING, REGISTERED, UNREGISTERING }
+    enum class DiagnosticResult {
+        UNAVAILABLE,
+        CONNECTION_UNKNOWN,
+        APP_NOT_REGISTERED,
+        GLASSES_NOT_CONNECTED,
+        CAMERA_PERMISSION_REQUIRED,
+        CAMERA_STREAM_OK,
+        CAMERA_STREAM_FAILED,
+        CAMERA_STREAM_TIMEOUT,
+        CAMERA_STOP_FAILED,
+        CAMERA_BUSY,
+    }
+
+    fun interface DiagnosticCallback {
+        fun onComplete(result: DiagnosticResult)
+    }
 
     interface Listener {
         fun onStateChanged(state: State)
@@ -49,9 +75,17 @@ class MetaWearablesController(context: Context) : AutoCloseable {
         fun onError(message: String)
     }
 
+    interface VoiceInvocationListener {
+        fun onLaunchRequested(): Boolean
+        fun onError()
+    }
+
     companion object {
         private const val FRAME_INTERVAL_MS = 1_000L
         private const val SESSION_START_TIMEOUT_MS = 30_000L
+        private const val CAMERA_STOP_TIMEOUT_MS = 5_000L
+        private const val DIAGNOSTIC_CONNECTION_TIMEOUT_MS = 5_000L
+        private const val DIAGNOSTIC_FRAME_TIMEOUT_MS = 15_000L
         private val initialized = AtomicBoolean(false)
     }
 
@@ -61,10 +95,18 @@ class MetaWearablesController(context: Context) : AutoCloseable {
     @Volatile private var state = State.IDLE
     private var streamJob: Job? = null
     private var deviceMonitorJob: Job? = null
+    private var registrationJob: Job? = null
+    private var registrationMonitorGeneration = 0L
+    @Volatile private var registrationListener: ((RegistrationState) -> Unit)? = null
     private var session: DeviceSession? = null
     private var camera: java.io.Closeable? = null
+    private var voiceInvocationStream: VoiceInvocationsStream? = null
+    private var voiceInvocationJob: Job? = null
+    @Volatile private var voiceInvocationListener: VoiceInvocationListener? = null
+    private var voiceInvocationErrorReported = false
+    @Volatile private var diagnosticInProgress = false
     private var lastFrameAt = 0L
-    @Volatile private var availabilityListener: ((Boolean) -> Unit)? = null
+    private val deviceAvailabilityListeners = DeviceAvailabilityListeners()
     @Volatile private var deviceAvailabilityKnown = false
     @Volatile private var connectedDeviceAvailable = false
 
@@ -94,12 +136,171 @@ class MetaWearablesController(context: Context) : AutoCloseable {
         return true
     }
 
+    /** Publishes DAT registration state while the host screen is active. */
+    fun startRegistrationMonitoring(onRegistrationStateChanged: (RegistrationState) -> Unit): Boolean {
+        if (!initialize()) {
+            onRegistrationStateChanged(RegistrationState.UNKNOWN)
+            return false
+        }
+        registrationListener = onRegistrationStateChanged
+        if (registrationJob?.isActive == true) {
+            onRegistrationStateChanged(mapRegistrationState(Wearables.registrationState.value))
+            return true
+        }
+
+        val generation = ++registrationMonitorGeneration
+        registrationJob = scope.launch {
+            try {
+                Wearables.registrationState.collect { state ->
+                    if (generation == registrationMonitorGeneration) {
+                        registrationListener?.invoke(mapRegistrationState(state))
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (generation == registrationMonitorGeneration) {
+                    registrationListener?.invoke(RegistrationState.UNKNOWN)
+                }
+            }
+        }
+        return true
+    }
+
+    fun stopRegistrationMonitoring() {
+        registrationMonitorGeneration++
+        registrationJob?.cancel()
+        registrationJob = null
+        registrationListener = null
+    }
+
+    /** Stops any camera session before handing unregistration to Meta AI. */
+    fun startUnregistration(activity: Activity, onComplete: (Boolean) -> Unit) {
+        if (currentRegistrationState() != RegistrationState.REGISTERED) {
+            onComplete(false)
+            return
+        }
+        scope.launch {
+            val started = try {
+                val cameraJob = streamJob
+                runAfterCameraStop(
+                    stopCamera = {
+                        stopCamera()
+                        if (cameraJob != null) {
+                            val stopped = withTimeoutOrNull(CAMERA_STOP_TIMEOUT_MS) {
+                                cameraJob.join()
+                                true
+                            } ?: false
+                            if (!stopped) error("Meta camera session did not stop in time.")
+                        }
+                    },
+                    startUnregistration = { Wearables.startUnregistration(activity) },
+                )
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                notifyError(failure.message ?: "Meta unregistration failed.")
+                false
+            }
+            onComplete(started)
+        }
+    }
+
+    private fun currentRegistrationState(): RegistrationState {
+        if (!initialize()) return RegistrationState.UNKNOWN
+        return mapRegistrationState(Wearables.registrationState.value)
+    }
+
+    fun isVoiceInvocationIntent(intent: Intent): Boolean = isVoiceInvocationsIntent(intent)
+
+    /** Starts and retains one Wearables-level voice-invocation stream. */
+    fun startVoiceInvocations(listener: VoiceInvocationListener): Boolean {
+        voiceInvocationListener = listener
+        if (voiceInvocationStream != null) return true
+        if (!initialize()) {
+            reportVoiceInvocationError()
+            return false
+        }
+        val stream = try {
+            Wearables.startVoiceInvocationsStream(AutoDeviceSelector())
+        } catch (_: Exception) {
+            reportVoiceInvocationError()
+            return false
+        }
+        voiceInvocationStream = stream
+        voiceInvocationErrorReported = false
+        voiceInvocationJob = scope.launch {
+            try {
+                val invocationCollector = launch {
+                    stream.invocations.collect { invocation ->
+                        when (invocation) {
+                            is LaunchApp -> {
+                                val handler = VoiceInvocationActionHandler {
+                                    voiceInvocationListener?.onLaunchRequested() == true
+                                }
+                                if (!handler.handle(invocation)) reportVoiceInvocationError()
+                            }
+                        }
+                    }
+                }
+                val errorCollector = launch {
+                    stream.errors.collect { reportVoiceInvocationError() }
+                }
+                val stateCollector = launch {
+                    var wasStarted = false
+                    stream.state.collect { state ->
+                        when (state) {
+                            VoiceInvocationSessionState.STARTED -> wasStarted = true
+                            VoiceInvocationSessionState.STOPPED -> if (wasStarted) reportVoiceInvocationError()
+                            VoiceInvocationSessionState.STARTING -> Unit
+                        }
+                    }
+                }
+                joinAll(invocationCollector, errorCollector, stateCollector)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                reportVoiceInvocationError()
+            } finally {
+                if (voiceInvocationStream === stream) {
+                    voiceInvocationStream = null
+                    voiceInvocationJob = null
+                    stream.close()
+                }
+            }
+        }
+        return true
+    }
+
+    fun stopVoiceInvocations(listener: VoiceInvocationListener? = null) {
+        if (listener != null && voiceInvocationListener !== listener) return
+        voiceInvocationListener = null
+        voiceInvocationErrorReported = false
+        val job = voiceInvocationJob
+        voiceInvocationJob = null
+        val stream = voiceInvocationStream
+        voiceInvocationStream = null
+        job?.cancel()
+        stream?.close()
+    }
+
+    private fun reportVoiceInvocationError() {
+        if (voiceInvocationErrorReported) return
+        voiceInvocationErrorReported = true
+        voiceInvocationListener?.onError()
+    }
+
     /** Reports whether at least one wearable currently has a connected DAT link. */
     fun startDeviceMonitoring(onAvailabilityChanged: (Boolean) -> Unit): Boolean {
-        availabilityListener = onAvailabilityChanged
+        deviceAvailabilityListeners.setPrimary(onAvailabilityChanged)
+        return ensureDeviceMonitoring()
+    }
+
+    private fun ensureDeviceMonitoring(): Boolean {
         if (!initialize()) return false
         if (deviceMonitorJob?.isActive == true) {
-            if (deviceAvailabilityKnown) onAvailabilityChanged(connectedDeviceAvailable)
+            if (deviceAvailabilityKnown) deviceAvailabilityListeners.publish(connectedDeviceAvailable)
             return true
         }
 
@@ -132,9 +333,124 @@ class MetaWearablesController(context: Context) : AutoCloseable {
     fun stopDeviceMonitoring() {
         deviceMonitorJob?.cancel()
         deviceMonitorJob = null
-        availabilityListener = null
+        deviceAvailabilityListeners.clearPrimary()
         deviceAvailabilityKnown = false
         connectedDeviceAvailable = false
+    }
+
+    /** Verifies registration, DAT link, camera permission, and receipt of one local frame. */
+    fun isConnectionDiagnosticRunning(): Boolean = diagnosticInProgress
+
+    fun runConnectionDiagnostic(quality: CameraQuality, callback: DiagnosticCallback) {
+        if (diagnosticInProgress) {
+            callback.onComplete(DiagnosticResult.CAMERA_BUSY)
+            return
+        }
+        diagnosticInProgress = true
+        scope.launch {
+            val result = try {
+                if (!initialize()) {
+                    DiagnosticResult.UNAVAILABLE
+                } else if (streamJob?.isActive == true || session != null || camera != null) {
+                    DiagnosticResult.CAMERA_BUSY
+                } else {
+                    val registered = currentRegistrationState() == RegistrationState.REGISTERED
+                    val registrationGate = MetaConnectionDiagnosticPolicy.preflight(
+                        registered = registered,
+                        connectionKnown = false,
+                        glassesConnected = false,
+                        cameraPermissionGranted = false,
+                    )
+                    if (registrationGate == DiagnosticResult.APP_NOT_REGISTERED) {
+                        registrationGate
+                    } else {
+                        val availability = CompletableDeferred<Boolean>()
+                        deviceAvailabilityListeners.setDiagnostic { connected ->
+                            if (!availability.isCompleted) availability.complete(connected)
+                        }
+                        val monitoringStarted = ensureDeviceMonitoring()
+                        if (!monitoringStarted) {
+                            DiagnosticResult.UNAVAILABLE
+                        } else {
+                            val connected = withTimeoutOrNull(DIAGNOSTIC_CONNECTION_TIMEOUT_MS) {
+                                availability.await()
+                            }
+                            if (connected == null) {
+                                DiagnosticResult.CONNECTION_UNKNOWN
+                            } else {
+                                var permissionStatus: PermissionStatus? = null
+                                var permissionCheckFailed = false
+                                Wearables.checkPermissionStatus(Permission.CAMERA)
+                                    .onSuccess { permissionStatus = it }
+                                    .onFailure { _, _ -> permissionCheckFailed = true }
+                                if (permissionCheckFailed || permissionStatus == null) {
+                                    DiagnosticResult.UNAVAILABLE
+                                } else {
+                                    val gate = MetaConnectionDiagnosticPolicy.preflight(
+                                        registered = registered,
+                                        connectionKnown = true,
+                                        glassesConnected = connected,
+                                        cameraPermissionGranted = permissionStatus == PermissionStatus.Granted,
+                                    )
+                                    gate ?: verifyCameraFirstFrame(quality)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                DiagnosticResult.UNAVAILABLE
+            } finally {
+                deviceAvailabilityListeners.clearDiagnostic()
+                diagnosticInProgress = false
+            }
+            callback.onComplete(result)
+        }
+    }
+
+    private suspend fun verifyCameraFirstFrame(quality: CameraQuality): DiagnosticResult {
+        if (streamJob?.isActive == true || session != null || camera != null) {
+            return DiagnosticResult.CAMERA_BUSY
+        }
+        val firstFrame = CompletableDeferred<DiagnosticResult>()
+        val diagnosticListener = object : Listener {
+            override fun onStateChanged(state: State) = Unit
+
+            override fun onFrame(jpeg: ByteArray, width: Int, height: Int, presentationTimeUs: Long) {
+                firstFrame.complete(DiagnosticResult.CAMERA_STREAM_OK)
+            }
+
+            override fun onCameraPermissionRequired() {
+                firstFrame.complete(DiagnosticResult.CAMERA_PERMISSION_REQUIRED)
+            }
+
+            override fun onError(message: String) {
+                firstFrame.complete(DiagnosticResult.CAMERA_STREAM_FAILED)
+            }
+        }
+        var result = DiagnosticResult.CAMERA_STREAM_FAILED
+        startCamera(diagnosticListener, quality, isDiagnosticProbe = true)
+        val cameraJob = streamJob
+        if (cameraJob == null) {
+            if (listener === diagnosticListener) listener = null
+            return result
+        }
+        try {
+            result = withTimeoutOrNull(DIAGNOSTIC_FRAME_TIMEOUT_MS) {
+                firstFrame.await()
+            } ?: DiagnosticResult.CAMERA_STREAM_TIMEOUT
+        } finally {
+            stopCamera()
+            val stopped = withTimeoutOrNull(CAMERA_STOP_TIMEOUT_MS) {
+                cameraJob.join()
+                true
+            } ?: false
+            if (!stopped) result = DiagnosticResult.CAMERA_STOP_FAILED
+            if (listener === diagnosticListener) listener = null
+        }
+        return result
     }
 
     /** Starts with the default quality profile for existing consumers. */
@@ -142,6 +458,14 @@ class MetaWearablesController(context: Context) : AutoCloseable {
 
     /** Starts a decoded YUV camera stream at the requested quality tier. */
     fun startCamera(listener: Listener, quality: CameraQuality) {
+        startCamera(listener, quality, isDiagnosticProbe = false)
+    }
+
+    private fun startCamera(listener: Listener, quality: CameraQuality, isDiagnosticProbe: Boolean) {
+        if (!MetaConnectionDiagnosticPolicy.canStartCamera(diagnosticInProgress, isDiagnosticProbe)) {
+            listener.onError("The Meta camera is in use by a connection diagnostic.")
+            return
+        }
         this.listener = listener
         if (!initialize()) {
             setState(State.ERROR)
@@ -240,6 +564,8 @@ class MetaWearablesController(context: Context) : AutoCloseable {
 
     override fun close() {
         stopDeviceMonitoring()
+        stopRegistrationMonitoring()
+        stopVoiceInvocations()
         stopCamera()
         scope.cancel()
         listener = null
@@ -249,7 +575,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
         val changed = !deviceAvailabilityKnown || connectedDeviceAvailable != connected
         deviceAvailabilityKnown = true
         connectedDeviceAvailable = connected
-        if (changed) availabilityListener?.invoke(connected)
+        if (changed) deviceAvailabilityListeners.publish(connected)
     }
 
     private fun toJpeg(buffer: ByteBuffer, width: Int, height: Int): ByteArray? {

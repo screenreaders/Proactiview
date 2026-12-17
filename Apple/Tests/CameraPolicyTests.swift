@@ -121,6 +121,38 @@ final class CameraPolicyTests: XCTestCase {
         )
     }
 
+    func testLegacyCameraQualityMigratesToPhoneAndMetaUsesSafeDefault() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Proactiview-camera-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let settingsURL = directory.appendingPathComponent("settings.json")
+        try Data("{\"cameraFrameQuality\":\"low\"}".utf8).write(to: settingsURL)
+        let store = AppSettingsStore(fileURL: settingsURL)
+        let settings = try await store.load()
+
+        XCTAssertEqual(settings.phoneCameraFrameQuality, .low)
+        XCTAssertEqual(settings.metaCameraFrameQuality, .medium)
+    }
+
+    func testCameraQualitiesPersistIndependentlyThroughSettingsStore() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Proactiview-camera-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = AppSettingsStore(fileURL: directory.appendingPathComponent("settings.json"))
+        var settings = try await store.load()
+        settings.phoneCameraFrameQuality = .low
+        settings.metaCameraFrameQuality = .high
+        try await store.save(settings)
+
+        let restored = try await store.load()
+        XCTAssertEqual(restored.phoneCameraFrameQuality, .low)
+        XCTAssertEqual(restored.metaCameraFrameQuality, .high)
+    }
+
     func testStareUstawieniaDostajaBezpieczneDomyslneWartosciNowychOpcii() throws {
         let settings = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
 

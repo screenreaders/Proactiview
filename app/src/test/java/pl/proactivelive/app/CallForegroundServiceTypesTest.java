@@ -1,5 +1,6 @@
 package pl.proactivelive.app;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -23,6 +24,22 @@ public final class CallForegroundServiceTypesTest {
 
         assertTrue((types & ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) != 0);
         assertFalse((types & ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) != 0);
+    }
+
+    @Test
+    public void legacyApiDoesNotReceiveForegroundServiceTypes() {
+        assertEquals(0, CallForegroundServiceTypes.forApi(28, true, true, true, true));
+    }
+
+    @Test
+    public void api29ReceivesOnlyTypesAvailableOnApi29() {
+        int types = CallForegroundServiceTypes.forApi(29, true, true, true, true);
+
+        assertTrue((types & ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) != 0);
+        assertTrue((types & ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION) != 0);
+        assertTrue((types & ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) != 0);
+        assertFalse((types & ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) != 0);
+        assertFalse((types & ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) != 0);
     }
 
     @Test

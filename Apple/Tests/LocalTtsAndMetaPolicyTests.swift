@@ -34,6 +34,91 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertEqual(chunker.append("nowa odpowiedź."), ["nowa odpowiedź."])
     }
 
+    func testMetaRegistrationActionIsAnAccessibleButtonWithAccurateLabel() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Sources/App/RootView.swift"),
+            encoding: .utf8
+        )
+        let action = try XCTUnwrap(source.range(of: "Button(L(\"settings.meta_registration_start\"))"))
+        let actionBody = source[action.lowerBound...].prefix(500)
+        XCTAssertTrue(actionBody.contains("settings.meta_registration_start"))
+        XCTAssertTrue(actionBody.contains("model.startMetaRegistration()"))
+        XCTAssertTrue(actionBody.contains("accessibilityLabel"))
+    }
+
+    func testMetaAuthorCreditUsesAccessibleExactMailtoAndKeepsOriginalAuthor() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Sources/App/RootView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(source.contains("Link(\"screenreaders@gmail.com\", destination: URL(string: \"mailto:screenreaders@gmail.com\")!)"))
+        XCTAssertTrue(source.contains("Text(\"Tadeusz Rogowski\")"))
+        XCTAssertTrue(source.contains("Text(\"Ray-Ban Meta\")"))
+        XCTAssertTrue(source.contains("Text(\"Paulina Gajoch\")"))
+    }
+
+    func testAppendingTranscriptWhenDisabledIsIgnoredAndReenabledCapturesNewText() {
+        XCTAssertFalse(TranscriptCapturePolicy.shouldCapture(enabled: false, text: "private text"))
+        XCTAssertTrue(TranscriptCapturePolicy.shouldCapture(enabled: true, text: "new reply"))
+        XCTAssertFalse(TranscriptCapturePolicy.shouldCapture(enabled: true, text: ""))
+    }
+
+    func testLegacySettingsDefaultConversationTranscriptionToEnabled() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Proactiview-transcript-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let settingsURL = directory.appendingPathComponent("settings.json")
+        try Data("{}".utf8).write(to: settingsURL)
+        let store = AppSettingsStore(fileURL: settingsURL)
+        let legacy = try await store.load()
+        XCTAssertTrue(legacy.conversationTranscriptionEnabled)
+    }
+
+    func testConversationTranscriptionPersistsAcrossStoreReloadAndCanBeReenabled() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Proactiview-transcript-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = AppSettingsStore(fileURL: directory.appendingPathComponent("settings.json"))
+        var settings = try await store.load()
+        XCTAssertTrue(settings.conversationTranscriptionEnabled)
+
+        settings.conversationTranscriptionEnabled = false
+        try await store.save(settings)
+        let disabled = try await store.load()
+        XCTAssertFalse(disabled.conversationTranscriptionEnabled)
+
+        var reenabledSettings = disabled
+        reenabledSettings.conversationTranscriptionEnabled = true
+        try await store.save(reenabledSettings)
+        let reenabled = try await store.load()
+        XCTAssertTrue(reenabled.conversationTranscriptionEnabled)
+    }
+
+    func testLocalSystemVoiceSelectionPersistsThroughSettingsStore() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Proactiview-tts-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = AppSettingsStore(fileURL: directory.appendingPathComponent("settings.json"))
+        var settings = try await store.load()
+        settings.localTtsVoiceIdentifier = "com.apple.voice.premium.en-US.Samantha"
+        try await store.save(settings)
+
+        let restored = try await store.load()
+        XCTAssertEqual(restored.localTtsVoiceIdentifier, "com.apple.voice.premium.en-US.Samantha")
+    }
+
     func testVoicePolicySelectsBestAvailableVoiceForConversationLanguage() {
         let voices = [
             LocalVoiceDescriptor(identifier: "en-US", language: "en-US", quality: 5),
@@ -61,6 +146,107 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertFalse(LocalTtsPlaybackPolicy.shouldUseLocalTts(preferenceEnabled: false, voiceAvailable: true))
         XCTAssertFalse(LocalTtsPlaybackPolicy.shouldPlayGeminiAudio(localTtsActive: true))
         XCTAssertTrue(LocalTtsPlaybackPolicy.shouldPlayGeminiAudio(localTtsActive: false))
+    }
+
+    func testMetaDeviceAvailabilityDistinguishesUnknownFromNotDetected() {
+        XCTAssertEqual(MetaConnectionDiagnosticPolicy.availabilityStatus(deviceCount: nil), .unknown)
+        XCTAssertEqual(MetaConnectionDiagnosticPolicy.availabilityStatus(deviceCount: 0), .notDetected)
+        XCTAssertEqual(MetaConnectionDiagnosticPolicy.availabilityStatus(deviceCount: 1), .detected)
+        XCTAssertEqual(MetaConnectionDiagnosticPolicy.availabilityStatus(deviceCount: 2), .detected)
+    }
+    func testMetaDiagnosticOnlyTreatsAnUncancelledDeadlineAsTimeout() {
+        XCTAssertEqual(MetaConnectionDiagnosticPolicy.timeoutResult(sleepCompleted: true), .cameraStreamTimeout)
+        XCTAssertEqual(MetaConnectionDiagnosticPolicy.timeoutResult(sleepCompleted: false), .cameraStreamFailed)
+    }
+
+    func testMetaDiagnosticRequiresRegistrationBeforeInspectingTheConnection() {
+        XCTAssertEqual(
+            MetaConnectionDiagnosticPolicy.preflight(
+                registered: false,
+                connectionKnown: true,
+                glassesConnected: true,
+                cameraPermissionGranted: true
+            ),
+            .appNotRegistered
+        )
+    }
+
+    func testMetaDiagnosticKeepsUnknownConnectionDistinctFromDisconnected() {
+        XCTAssertEqual(
+            MetaConnectionDiagnosticPolicy.preflight(
+                registered: true,
+                connectionKnown: false,
+                glassesConnected: false,
+                cameraPermissionGranted: true
+            ),
+            .connectionUnknown
+        )
+    }
+
+    func testMetaDiagnosticReportsGlassesDisconnectedBeforePermission() {
+        XCTAssertEqual(
+            MetaConnectionDiagnosticPolicy.preflight(
+                registered: true,
+                connectionKnown: true,
+                glassesConnected: false,
+                cameraPermissionGranted: false
+            ),
+            .glassesNotConnected
+        )
+    }
+
+    func testMetaDiagnosticRequiresGlassesCameraPermission() {
+        XCTAssertEqual(
+            MetaConnectionDiagnosticPolicy.preflight(
+                registered: true,
+                connectionKnown: true,
+                glassesConnected: true,
+                cameraPermissionGranted: false
+            ),
+            .cameraPermissionRequired
+        )
+    }
+
+    func testMetaDiagnosticAllowsFirstFrameProbeWhenAllGatesPass() {
+        XCTAssertNil(
+            MetaConnectionDiagnosticPolicy.preflight(
+                registered: true,
+                connectionKnown: true,
+                glassesConnected: true,
+                cameraPermissionGranted: true
+            )
+        )
+    }
+
+    func testMetaDiagnosticAllowsPermissionLookupAfterRegistrationAndConnectionAreKnown() {
+        XCTAssertNil(
+            MetaConnectionDiagnosticPolicy.preflight(
+                registered: true,
+                connectionKnown: true,
+                glassesConnected: true,
+                cameraPermissionGranted: nil
+            )
+        )
+    }
+
+    func testMetaDiagnosticPermissionQueryFailureIsUnavailable() {
+        XCTAssertEqual(
+            MetaConnectionDiagnosticPolicy.cameraPermissionResult(querySucceeded: false, granted: false),
+            .unavailable
+        )
+    }
+
+    func testMetaDiagnosticDeniedCameraPermissionRequiresApproval() {
+        XCTAssertEqual(
+            MetaConnectionDiagnosticPolicy.cameraPermissionResult(querySucceeded: true, granted: false),
+            .cameraPermissionRequired
+        )
+    }
+
+    func testMetaDiagnosticGrantedCameraPermissionAllowsStreamProbe() {
+        XCTAssertNil(
+            MetaConnectionDiagnosticPolicy.cameraPermissionResult(querySucceeded: true, granted: true)
+        )
     }
 
 #if canImport(ProactiviewMeta)

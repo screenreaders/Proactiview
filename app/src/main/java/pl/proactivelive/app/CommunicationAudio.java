@@ -65,6 +65,8 @@ final class CommunicationAudio extends AudioDeviceCallback {
         }
     }
 
+    // Shared with standard (min API 26); retain the API 28 hearing-aid branch.
+    @android.annotation.SuppressLint("ObsoleteSdkInt")
     private boolean isExternal(AudioDeviceInfo device) {
         int type = device.getType();
         if (Build.VERSION.SDK_INT >= 31 && (type == AudioDeviceInfo.TYPE_BLE_HEADSET

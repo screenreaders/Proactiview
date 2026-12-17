@@ -163,7 +163,7 @@ jobs:
           MINIMUM_IOS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$INFO")
           PLATFORM=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$INFO")
           test "$BUNDLE_ID" = 'pl.proactivelive.app.meta'
-          test "$DISPLAY_NAME" = 'PROACTIVIEW META'
+          test "$DISPLAY_NAME" = 'Proactiview- meta glasses'
           test "$APP_VERSION_ACTUAL" = "$APP_VERSION"
           test "$BUILD_NUMBER_ACTUAL" = "$BUILD_NUMBER"
           test "$EXECUTABLE" = 'ProactiviewMeta'
@@ -193,7 +193,7 @@ jobs:
           shasum -a 256 "$IPA" | tee "$RUNNER_TEMP/ipa-sha256.txt"
 
           {
-            echo 'Product: PROACTIVIEW META iOS test build'
+            echo 'Product: Proactiview- meta glasses iOS test build'
             echo "App display name: $DISPLAY_NAME"
             echo "Version: $APP_VERSION_ACTUAL (build $BUILD_NUMBER_ACTUAL)"
             printf 'Source commit: %s\n' "$GITHUB_SHA"
@@ -224,6 +224,22 @@ jobs:
           if-no-files-found: warn
           retention-days: 1
 
+      - name: Export XCTest result details after failure
+        if: failure()
+        run: |
+          set -euo pipefail
+          for SCHEME in Proactiview-iOS Proactiview-iOS-Meta; do
+            RESULT="$RUNNER_TEMP/${SCHEME}-tests.xcresult"
+            if [ -d "$RESULT" ]; then
+              xcrun xcresulttool get test-results tests --path "$RESULT" --format json \
+                > "$RUNNER_TEMP/${SCHEME}-tests-results.json" \
+                2> "$RUNNER_TEMP/${SCHEME}-tests-results-export.log" || true
+              xcrun xcresulttool get test-results summary --path "$RESULT" --format json \
+                > "$RUNNER_TEMP/${SCHEME}-tests-summary.json" \
+                2>> "$RUNNER_TEMP/${SCHEME}-tests-results-export.log" || true
+            fi
+          done
+
       - name: Upload XCTest logs after failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -232,5 +248,12 @@ jobs:
           path: |
             ${{ runner.temp }}/Proactiview-iOS-tests.log
             ${{ runner.temp }}/Proactiview-iOS-Meta-tests.log
+            ${{ runner.temp }}/Proactiview-iOS-tests.xcresult
+            ${{ runner.temp }}/Proactiview-iOS-Meta-tests.xcresult
+            ${{ runner.temp }}/Proactiview-iOS-tests-results.json
+            ${{ runner.temp }}/Proactiview-iOS-tests-summary.json
+            ${{ runner.temp }}/Proactiview-iOS-Meta-tests-results.json
+            ${{ runner.temp }}/Proactiview-iOS-Meta-tests-summary.json
+            ${{ runner.temp }}/*-tests-results-export.log
           if-no-files-found: ignore
           retention-days: 1

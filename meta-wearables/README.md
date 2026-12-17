@@ -12,7 +12,7 @@ This Android library is the reusable DAT integration boundary for host applicati
 
 ## Public API
 
-`MetaWearablesController` accepts an Android `Context`, initializes DAT once, starts registration from an `Activity`, and starts/stops the Meta camera stream. It reports state changes, JPEG frames, recoverable permission requirements, and errors through `MetaWearablesController.Listener`. The listener frame includes JPEG bytes, dimensions, and the DAT presentation timestamp in microseconds.
+`MetaWearablesController` accepts an Android `Context`, initializes DAT once, starts registration and unregistration from an `Activity`, and starts/stops the Meta camera stream. It reports camera state changes, JPEG frames, recoverable permission requirements, and errors through `MetaWearablesController.Listener`. The listener frame includes JPEG bytes, dimensions, and the DAT presentation timestamp in microseconds. `startRegistrationMonitoring(listener)` reports DAT registration state separately from device connectivity and camera permission.
 
 `startCamera(listener, quality)` accepts `CameraQuality.LOW`, `MEDIUM`, or `HIGH`; the one-argument overload preserves the existing `MEDIUM` default. DAT presets are 360×640, 504×896, and 720×1280 respectively. Meta can lower delivered quality when the Bluetooth link is constrained.
 
