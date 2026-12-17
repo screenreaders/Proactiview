@@ -20,4 +20,25 @@
     <string name="settings_author">Автор: %1$s</string>
     <string name="settings_email_label">Электронная почта:</string>
     <string name="settings_email_error">Не удалось открыть почтовое приложение.</string>
+    <string name="authors">Авторы</string>
+    <string name="diagnostics">Диагностика</string>
+    <string name="diagnostics_permissions_heading">Разрешения и доступ</string>
+    <string name="diagnostics_permission_granted">предоставлено</string>
+    <string name="diagnostics_permission_missing">не предоставлено</string>
+    <string name="diagnostics_permission_not_confirmed">не подтверждено</string>
+    <string name="diagnostics_phone_camera_permission">Разрешение на использование камеры телефона: %1$s</string>
+    <string name="diagnostics_microphone_permission">Разрешение на использование микрофона: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Проверка камеры телефона: не проводилась. Изображение не было снято.</string>
+    <string name="diagnostics_microphone_test_not_run">Проверка микрофона: не проводилась. Аудио не записывалось.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Ключ API Gemini сохранен: %1$s</string>
+    <string name="diagnostics_key_configured">настроен</string>
+    <string name="diagnostics_key_missing">не настроен</string>
+    <string name="diagnostics_connection_not_run">Подключение к Gemini: не проверялось. С этого экрана сетевой запрос не выполнялся.</string>
+    <string name="diagnostics_meta_heading">Очки Meta</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT недоступен в этой сборке.</string>
+    <string name="diagnostics_meta_registration">Состояние регистрации: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Согласие на использование камеры очков Meta: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Разрешение на поиск устройств поблизости: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Проверка видеопотока камеры очков Meta: не проводилась.</string>
 </resources>

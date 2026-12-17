@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">无法启动 Meta 语音激活。请检查眼镜连接，并确认已允许访问附近设备。</string>
     <string name="meta_voice_invocation_permission_denied">允许访问附近设备后，才能通过 Meta 眼镜启动 Proactiview。</string>
 
+    <string name="key_show">显示 API 密钥</string>
+    <string name="key_hide">隐藏 API 密钥</string>
 </resources>

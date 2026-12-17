@@ -20,4 +20,25 @@
     <string name="settings_author">作成者：%1$s</string>
     <string name="settings_email_label">メール：</string>
     <string name="settings_email_error">メールアプリを開けませんでした。</string>
+    <string name="authors">作者</string>
+    <string name="diagnostics">診断</string>
+    <string name="diagnostics_permissions_heading">権限とアクセス</string>
+    <string name="diagnostics_permission_granted">許可済み</string>
+    <string name="diagnostics_permission_missing">未許可</string>
+    <string name="diagnostics_permission_not_confirmed">未確認</string>
+    <string name="diagnostics_phone_camera_permission">スマートフォンのカメラ権限: %1$s</string>
+    <string name="diagnostics_microphone_permission">マイクの権限: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">スマートフォンのカメラテスト: 未実施。画像は撮影されていません。</string>
+    <string name="diagnostics_microphone_test_not_run">マイクテスト: 未実施。音声は録音されていません。</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Gemini API キーの保存状態: %1$s</string>
+    <string name="diagnostics_key_configured">設定済み</string>
+    <string name="diagnostics_key_missing">未設定</string>
+    <string name="diagnostics_connection_not_run">Gemini 接続: 未テスト。この画面からネットワークリクエストは行われていません。</string>
+    <string name="diagnostics_meta_heading">Meta グラス</string>
+    <string name="diagnostics_meta_unavailable">このビルドでは Meta DAT を利用できません。</string>
+    <string name="diagnostics_meta_registration">登録状態: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Meta グラスのカメラ使用への同意: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">付近のデバイスの権限: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Meta グラスのカメラストリームテスト: 未実施。</string>
 </resources>

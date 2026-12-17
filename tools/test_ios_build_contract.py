@@ -53,7 +53,7 @@ class MetaSimulatorSigningTests(unittest.TestCase):
         self.assertIn("Proactiview-iOS-tests.log", failure_upload_step)
         self.assertIn("Proactiview-iOS-Meta-tests.log", failure_upload_step)
         self.assertIn("test -s \"$IPA\"", package_step)
-        self.assertIn("test \"$DISPLAY_NAME\" = 'Proactiview- meta glasses'", package_step)
+        self.assertIn("test \"$DISPLAY_NAME\" = 'Vena AI'", package_step)
         self.assertIn("Proactiview-iOS-tests.xcresult", failure_upload_step)
         self.assertIn("Proactiview-iOS-Meta-tests.xcresult", failure_upload_step)
 
@@ -78,9 +78,9 @@ class MobileVersionContractTests(unittest.TestCase):
         android_strings = (ROOT / "app/src/meta/res/values/strings.xml").read_text(encoding="utf-8")
         apple_meta_target = apple_project.split("  Proactiview-iOS-Meta:\n", 1)[1].split("\n  Proactiview-macOS:", 1)[0]
 
-        self.assertIn("CFBundleDisplayName: Proactiview- meta glasses", apple_meta_target)
+        self.assertIn("CFBundleDisplayName: Vena AI", apple_meta_target)
         self.assertIn(
-            '<string name="app_name" translatable="false">Proactiview- meta glasses</string>',
+            '<string name="app_name" translatable="false">Vena AI</string>',
             android_strings,
         )
 
@@ -139,8 +139,8 @@ class MobileVersionContractTests(unittest.TestCase):
         self.assertIn("MARKETING_VERSION: 4.1.0", macos_target, "Mobile versioning must not change macOS.")
         self.assertIn("CURRENT_PROJECT_VERSION: 3", macos_target, "Mobile versioning must not change macOS build number.")
         self.assertTrue("rootProject.file('version.properties')" in gradle, "Gradle must load the shared version file.")
-        self.assertTrue("versionCode androidVersionCode" in gradle, "Android must use the monotonic versionCode.")
-        self.assertTrue('versionName "${appVersion}+build.${buildNumber}"' in gradle, "Android versionName must expose its build number.")
+        self.assertTrue("versionCode = androidVersionCode" in gradle, "Android must use the monotonic versionCode.")
+        self.assertTrue('versionName = "${appVersion}+build.${buildNumber}"' in gradle, "Android versionName must expose its build number.")
         self.assertTrue('VERSION_FILE="$GITHUB_WORKSPACE/version.properties"' in workflow, "Apple CI must load the shared version file.")
         self.assertTrue("MARKETING_VERSION=\"$APP_VERSION\"" in workflow, "Apple CI must build with the shared marketing version.")
         self.assertTrue("CURRENT_PROJECT_VERSION=\"$BUILD_NUMBER\"" in workflow, "Apple CI must build with the shared build number.")
@@ -321,7 +321,7 @@ class GeminiTranscriptPreferenceContractTests(unittest.TestCase):
         gate_start = root_view.index("if model.settings.conversationTranscriptionEnabled {")
         history = root_view.index("HistoryView(favoritesOnly: false)", gate_start)
         favorites = root_view.index("HistoryView(favoritesOnly: true)", history)
-        gate_end = root_view.index("\n                    }\n\n                    NavigationLink {", favorites)
+        gate_end = root_view.index("\n                }\n\n#if os(iOS)", favorites)
         gated_navigation = root_view[gate_start:gate_end]
 
         self.assertIn('"home.history"', gated_navigation)

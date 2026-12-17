@@ -56,6 +56,8 @@
     <string name="key_pasted">Key pasted. Select Save key to keep it.</string>
     <string name="key_clipboard_error">There is no API key in the clipboard. Copy the key from Google AI Studio and try again.</string>
     <string name="key_remove">Remove saved key</string>
+    <string name="key_show">Show API key</string>
+    <string name="key_hide">Hide API key</string>
     <string name="key_invalid">Enter a valid Gemini API key without spaces.</string>
     <string name="key_error">The app could not access the saved API key. Enter it again.</string>
     <string name="get_api_key">Get an API key</string>

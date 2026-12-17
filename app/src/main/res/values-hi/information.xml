@@ -20,4 +20,25 @@
     <string name="settings_author">निर्माता: %1$s</string>
     <string name="settings_email_label">ईमेल:</string>
     <string name="settings_email_error">ईमेल ऐप नहीं खुल सका।</string>
+    <string name="authors">लेखक</string>
+    <string name="diagnostics">निदान</string>
+    <string name="diagnostics_permissions_heading">अनुमतियाँ और पहुँच</string>
+    <string name="diagnostics_permission_granted">अनुमति दी गई</string>
+    <string name="diagnostics_permission_missing">अनुमति नहीं दी गई</string>
+    <string name="diagnostics_permission_not_confirmed">पुष्टि नहीं की गई</string>
+    <string name="diagnostics_phone_camera_permission">फ़ोन कैमरा अनुमति: %1$s</string>
+    <string name="diagnostics_microphone_permission">माइक्रोफ़ोन अनुमति: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">फ़ोन कैमरा परीक्षण: नहीं किया गया। कोई छवि कैप्चर नहीं की गई।</string>
+    <string name="diagnostics_microphone_test_not_run">माइक्रोफ़ोन परीक्षण: नहीं किया गया। कोई ऑडियो रिकॉर्ड नहीं किया गया।</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Gemini API कुंजी सहेजी गई: %1$s</string>
+    <string name="diagnostics_key_configured">कॉन्फ़िगर की गई</string>
+    <string name="diagnostics_key_missing">कॉन्फ़िगर नहीं की गई</string>
+    <string name="diagnostics_connection_not_run">Gemini कनेक्शन: परीक्षण नहीं किया गया। इस स्क्रीन से कोई नेटवर्क अनुरोध नहीं किया गया।</string>
+    <string name="diagnostics_meta_heading">Meta चश्मा</string>
+    <string name="diagnostics_meta_unavailable">इस बिल्ड में Meta DAT उपलब्ध नहीं है।</string>
+    <string name="diagnostics_meta_registration">पंजीकरण स्थिति: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Meta चश्मे के कैमरे की सहमति: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">आस-पास के उपकरणों की अनुमति: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Meta चश्मे के कैमरा स्ट्रीम का परीक्षण: नहीं किया गया।</string>
 </resources>

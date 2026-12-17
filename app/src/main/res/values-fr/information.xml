@@ -20,4 +20,25 @@
     <string name="settings_author">Créé par : %1$s</string>
     <string name="settings_email_label">E-mail :</string>
     <string name="settings_email_error">Impossible d’ouvrir une application de messagerie.</string>
+    <string name="authors">Auteurs</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="diagnostics_permissions_heading">Autorisations et accès</string>
+    <string name="diagnostics_permission_granted">accordée</string>
+    <string name="diagnostics_permission_missing">non accordée</string>
+    <string name="diagnostics_permission_not_confirmed">non confirmée</string>
+    <string name="diagnostics_phone_camera_permission">Autorisation de la caméra du téléphone : %1$s</string>
+    <string name="diagnostics_microphone_permission">Autorisation du microphone : %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Test de la caméra du téléphone : non effectué. Aucune image n’a été capturée.</string>
+    <string name="diagnostics_microphone_test_not_run">Test du microphone : non effectué. Aucun audio n’a été enregistré.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Clé API Gemini enregistrée : %1$s</string>
+    <string name="diagnostics_key_configured">configurée</string>
+    <string name="diagnostics_key_missing">non configurée</string>
+    <string name="diagnostics_connection_not_run">Connexion Gemini : non testée. Aucune requête réseau n’a été effectuée depuis cet écran.</string>
+    <string name="diagnostics_meta_heading">Lunettes Meta</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT n’est pas disponible dans cette version.</string>
+    <string name="diagnostics_meta_registration">État de l’inscription : %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Consentement pour la caméra des lunettes Meta : %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Autorisation des appareils à proximité : %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Test du flux de la caméra des lunettes Meta : non effectué.</string>
 </resources>

@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Meta の音声起動を開始できませんでした。グラスの接続と付近のデバイスへのアクセス権を確認してください。</string>
     <string name="meta_voice_invocation_permission_denied">Meta グラスから Proactiview を起動するには、付近のデバイスへのアクセスを許可してください。</string>
 
+    <string name="key_show">API キーを表示</string>
+    <string name="key_hide">API キーを非表示</string>
 </resources>

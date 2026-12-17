@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">تعذر بدء التنشيط الصوتي من Meta. تحقق من اتصال النظارات والسماح بالوصول إلى الأجهزة القريبة.</string>
     <string name="meta_voice_invocation_permission_denied">اسمح بالوصول إلى الأجهزة القريبة لبدء Proactiview من نظارات Meta.</string>
 
+    <string name="key_show">إظهار مفتاح API</string>
+    <string name="key_hide">إخفاء مفتاح API</string>
 </resources>

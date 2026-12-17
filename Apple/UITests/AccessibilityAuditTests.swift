@@ -43,7 +43,8 @@ final class AccessibilityAuditTests: XCTestCase {
         let emptyHistory = element(identifier: "history.empty")
         XCTAssertTrue(emptyHistory.waitForExistence(timeout: 3))
         XCTAssertEqual(emptyHistory.label, "Nie masz jeszcze zapisanych rozmów.")
-        XCTAssertEqual(emptyHistory.value as? String, "Nie masz jeszcze zapisanych rozmów.")
+        XCTAssertTrue(emptyHistory.isHittable)
+        XCTAssertTrue(emptyHistory.frame.height >= 44)
     }
 
     @available(iOS 17.0, *)

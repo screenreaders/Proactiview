@@ -20,4 +20,25 @@
     <string name="settings_author">Erstellt von: %1$s</string>
     <string name="settings_email_label">E-Mail:</string>
     <string name="settings_email_error">Eine E-Mail-App konnte nicht geöffnet werden.</string>
+    <string name="authors">Autorinnen und Autoren</string>
+    <string name="diagnostics">Diagnose</string>
+    <string name="diagnostics_permissions_heading">Berechtigungen und Zugriff</string>
+    <string name="diagnostics_permission_granted">erteilt</string>
+    <string name="diagnostics_permission_missing">nicht erteilt</string>
+    <string name="diagnostics_permission_not_confirmed">nicht bestätigt</string>
+    <string name="diagnostics_phone_camera_permission">Berechtigung für die Handykamera: %1$s</string>
+    <string name="diagnostics_microphone_permission">Mikrofonberechtigung: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Handykamera-Test: nicht ausgeführt. Es wurde kein Bild aufgenommen.</string>
+    <string name="diagnostics_microphone_test_not_run">Mikrofontest: nicht ausgeführt. Es wurde kein Audio aufgenommen.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Gemini-API-Schlüssel gespeichert: %1$s</string>
+    <string name="diagnostics_key_configured">konfiguriert</string>
+    <string name="diagnostics_key_missing">nicht konfiguriert</string>
+    <string name="diagnostics_connection_not_run">Gemini-Verbindung: nicht getestet. Von diesem Bildschirm wurde keine Netzwerkanfrage gesendet.</string>
+    <string name="diagnostics_meta_heading">Meta-Brille</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT ist in diesem Build nicht verfügbar.</string>
+    <string name="diagnostics_meta_registration">Registrierungsstatus: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Kamerazustimmung für die Meta-Brille: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Berechtigung für Geräte in der Nähe: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Test des Kamerastreams der Meta-Brille: nicht ausgeführt.</string>
 </resources>

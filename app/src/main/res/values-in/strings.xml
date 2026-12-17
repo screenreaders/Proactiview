@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Aktivasi suara Meta tidak dapat dimulai. Periksa koneksi kacamata dan izin akses perangkat di sekitar.</string>
     <string name="meta_voice_invocation_permission_denied">Izinkan akses perangkat di sekitar untuk memulai Proactiview dari kacamata Meta.</string>
 
+    <string name="key_show">Tampilkan kunci API</string>
+    <string name="key_hide">Sembunyikan kunci API</string>
 </resources>

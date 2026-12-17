@@ -10,95 +10,158 @@ import AppKit
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
     @State private var showsVoiceInvocationCall = false
+#if os(iOS)
+    @State private var selectedMetaTab = MetaTab.venaAI
+#endif
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(L("app.name"))
-                            .font(.largeTitle.bold())
-                        Text(L("home.subtitle"))
-                            .font(.title2.bold())
-                        Text(L("home.description"))
-                            .foregroundStyle(.primary)
-                    }
-                    .padding(.vertical, 8)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        "\(L("app.name")). " +
-                        "\(L("home.subtitle")). " +
-                        L("home.description")
-                    )
-                    .accessibilityAddTraits(.isHeader)
+        Group {
+#if os(iOS)
+            if isMetaVariant {
+                metaTabs
+            } else {
+                standardNavigation
+            }
+#else
+            standardNavigation
+#endif
+        }
+        .onChange(of: model.voiceInvocationRequestID) { _, _ in
+#if os(iOS)
+            if isMetaVariant { selectedMetaTab = .venaAI }
+#endif
+            showsVoiceInvocationCall = true
+        }
+        .alert(L("common.error"), isPresented: Binding(
+            get: { model.presentedError != nil },
+            set: { if !$0 { model.presentedError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.presentedError ?? "")
+        }
+    }
 
-                    if let notice = model.homeNotice, !notice.isEmpty {
-                        Text(notice)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(notice)
+    private var standardNavigation: some View {
+        NavigationStack { homeList }
+    }
+
+    private var homeList: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(isMetaVariant ? "Vena AI" : L("app.name"))
+                        .font(.largeTitle.bold())
+                    Text(L("home.subtitle"))
+                        .font(.title2.bold())
+                    Text(L("home.description"))
+                        .foregroundStyle(.primary)
+                }
+                .padding(.vertical, 8)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    "\(isMetaVariant ? "Vena AI" : L("app.name")). " +
+                    "\(L("home.subtitle")). " +
+                    L("home.description")
+                )
+                .accessibilityAddTraits(.isHeader)
+
+                if let notice = model.homeNotice, !notice.isEmpty {
+                    Text(notice)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(notice)
+                }
+
+                NavigationLink {
+                    CallView(startsAutomatically: true)
+                } label: {
+                    HomeNavigationLabel(title: L("home.start"), systemImage: "waveform")
+                }
+                .accessibilityIdentifier("home.start")
+                .accessibilityHint("Otwiera ekran rozmowy i prosi o wymagane uprawnienia dopiero po rozpoczęciu połączenia.")
+
+                if model.settings.conversationTranscriptionEnabled {
+                    NavigationLink {
+                        HistoryView(favoritesOnly: false)
+                    } label: {
+                        HomeNavigationLabel(title: L("home.history"), systemImage: "clock")
                     }
+                    .accessibilityIdentifier("home.history")
 
                     NavigationLink {
-                        CallView(startsAutomatically: true)
+                        HistoryView(favoritesOnly: true)
                     } label: {
-                        HomeNavigationLabel(
-                            title: L("home.start"),
-                            systemImage: "waveform"
-                        )
+                        HomeNavigationLabel(title: L("home.favorites"), systemImage: "star")
                     }
-                    .accessibilityIdentifier("home.start")
-                    .accessibilityHint("Otwiera ekran rozmowy i prosi o wymagane uprawnienia dopiero po rozpoczęciu połączenia.")
+                    .accessibilityIdentifier("home.favorites")
+                }
 
-                    if model.settings.conversationTranscriptionEnabled {
-                        NavigationLink {
-                            HistoryView(favoritesOnly: false)
-                        } label: {
-                            HomeNavigationLabel(
-                                title: L("home.history"),
-                                systemImage: "clock"
-                            )
-                        }
-                        .accessibilityIdentifier("home.history")
-
-                        NavigationLink {
-                            HistoryView(favoritesOnly: true)
-                        } label: {
-                            HomeNavigationLabel(
-                                title: L("home.favorites"),
-                                systemImage: "star"
-                            )
-                        }
-                        .accessibilityIdentifier("home.favorites")
+#if os(iOS)
+                if isMetaVariant {
+                    NavigationLink { HelpView() } label: {
+                        HomeNavigationLabel(title: L("home.help"), systemImage: "questionmark.circle")
                     }
+                    .accessibilityIdentifier("home.help")
 
+                    NavigationLink { AuthorsView() } label: {
+                        HomeNavigationLabel(title: L("home.authors"), systemImage: "person.2")
+                    }
+                    .accessibilityIdentifier("home.authors")
+
+                    NavigationLink { DiagnosticsView() } label: {
+                        HomeNavigationLabel(title: L("home.diagnostics"), systemImage: "stethoscope")
+                    }
+                    .accessibilityIdentifier("home.diagnostics")
+                } else {
                     NavigationLink {
                         SettingsView()
                     } label: {
-                        HomeNavigationLabel(
-                            title: L("home.settings"),
-                            systemImage: "gear"
-                        )
+                        HomeNavigationLabel(title: L("home.settings"), systemImage: "gear")
                     }
                     .accessibilityIdentifier("home.settings")
                 }
-            }
-            .navigationTitle("")
-            .navigationDestination(isPresented: $showsVoiceInvocationCall) {
-                CallView(startsAutomatically: true)
-            }
-            .onChange(of: model.voiceInvocationRequestID) { _, _ in
-                showsVoiceInvocationCall = true
-            }
-            .alert(L("common.error"), isPresented: Binding(
-                get: { model.presentedError != nil },
-                set: { if !$0 { model.presentedError = nil } }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(model.presentedError ?? "")
+#else
+                NavigationLink {
+                    SettingsView()
+                } label: {
+                    HomeNavigationLabel(title: L("home.settings"), systemImage: "gear")
+                }
+                .accessibilityIdentifier("home.settings")
+#endif
             }
         }
+        .navigationTitle("")
+        .navigationDestination(isPresented: $showsVoiceInvocationCall) {
+            CallView(startsAutomatically: true)
+        }
     }
+
+#if os(iOS)
+    private var metaTabs: some View {
+        TabView(selection: $selectedMetaTab) {
+            NavigationStack { homeList }
+                .tabItem { Label("Vena AI", systemImage: "eye").accessibilityIdentifier("tab.vena-ai") }
+                .tag(MetaTab.venaAI)
+                .accessibilityIdentifier("tab.vena-ai")
+
+            NavigationStack { SettingsView() }
+                .tabItem { Label(L("home.settings"), systemImage: "gear").accessibilityIdentifier("tab.settings") }
+                .tag(MetaTab.settings)
+                .accessibilityIdentifier("tab.settings")
+        }
+    }
+
+    private var isMetaVariant: Bool {
+        (Bundle.main.bundleIdentifier ?? "").contains(".meta")
+    }
+
+    private enum MetaTab: Hashable {
+        case venaAI
+        case settings
+    }
+#else
+    private var isMetaVariant: Bool { false }
+#endif
 }
 
 private struct HomeNavigationLabel: View {
@@ -114,6 +177,243 @@ private struct HomeNavigationLabel: View {
         .padding(.vertical, 4)
     }
 }
+
+#if os(iOS)
+private struct HelpView: View {
+    var body: some View {
+        List {
+            Section(L("help.title_mobile")) {
+                Text(L("help.shake"))
+                Text(L("help.history_mobile"))
+                Text(L("help.controls_mobile"))
+            }
+            Section(L("help.voice")) {
+                Text(L("help.voice_examples"))
+                Text(L("help.voice_light"))
+            }
+        }
+        .navigationTitle(L("home.help"))
+    }
+}
+
+private struct AuthorsView: View {
+    var body: some View {
+        List {
+            Section(L("settings.original_author")) {
+                Text("Paulina Gajoch")
+                Link("paulinagajoch@gmail.com", destination: URL(string: "mailto:paulinagajoch@gmail.com")!)
+            }
+            Section(L("settings.meta_credit")) {
+                Text("Tadeusz Rogowski")
+                Text("Ray-Ban Meta")
+                Link("screenreaders@gmail.com", destination: URL(string: "mailto:screenreaders@gmail.com")!)
+            }
+            Section(L("settings.apple_version")) {
+                Text("Kazimierz Parzych")
+                Link("kazek5p@gmail.com", destination: URL(string: "mailto:kazek5p@gmail.com")!)
+            }
+        }
+        .navigationTitle(L("home.authors"))
+    }
+}
+
+private struct DiagnosticsView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var apiKeyConfigured: Bool? = nil
+    @State private var reportCopied = false
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    @State private var metaDiagnosticResult: MetaConnectionDiagnosticPolicy.Result?
+#endif
+
+    var body: some View {
+        List {
+            Section(L("diagnostics.permissions")) {
+                LabeledContent(L("call.camera"), value: cameraPermissionStatus)
+                LabeledContent(L("call.microphone"), value: microphonePermissionStatus)
+                Text(L("diagnostics.phone_camera_not_run"))
+                    .font(.footnote)
+                Text(L("diagnostics.microphone_not_run"))
+                    .font(.footnote)
+            }
+
+            Section(L("diagnostics.gemini")) {
+                LabeledContent(L("diagnostics.api_key"), value: apiKeyStatus)
+                Text(L("diagnostics.gemini_not_tested"))
+                    .font(.footnote)
+                NavigationLink(L("diagnostics.open_call")) {
+                    CallView(startsAutomatically: false)
+                }
+            }
+
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            metaDiagnostics
+#else
+            Section(L("diagnostics.meta")) {
+                Text(L("diagnostics.meta_unavailable"))
+            }
+#endif
+
+            Section {
+                Button(L("diagnostics.copy_report")) {
+                    copyDiagnosticReport()
+                }
+                .accessibilityIdentifier("diagnostics.copy-report")
+                if reportCopied {
+                    Text(L("diagnostics.report_copied"))
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+            }
+        }
+        .navigationTitle(L("diagnostics.title"))
+        .onAppear { apiKeyConfigured = model.hasAPIKey() }
+    }
+
+    private var apiKeyStatus: String {
+        guard let apiKeyConfigured else { return L("diagnostics.not_checked") }
+        return L(apiKeyConfigured ? "diagnostics.key_configured" : "diagnostics.key_missing")
+    }
+
+    private var cameraPermissionStatus: String {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: L("diagnostics.permission_granted")
+        case .denied, .restricted: L("diagnostics.permission_denied")
+        case .notDetermined: L("diagnostics.permission_not_requested")
+        @unknown default: L("diagnostics.not_checked")
+        }
+    }
+
+    private var microphonePermissionStatus: String {
+        switch AVAudioSession.sharedInstance().recordPermission {
+        case .granted: L("diagnostics.permission_granted")
+        case .denied: L("diagnostics.permission_denied")
+        case .undetermined: L("diagnostics.permission_not_requested")
+        @unknown default: L("diagnostics.not_checked")
+        }
+    }
+
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    private var metaDiagnostics: some View {
+        let controller = model.metaWearables
+        return Section(L("diagnostics.meta")) {
+            LabeledContent(L("settings.meta_registration"), value: metaRegistrationStatus(controller))
+            LabeledContent(L("settings.meta_connection"), value: metaConnectionStatus(controller))
+            LabeledContent(L("settings.meta_detected"), value: metaAvailabilityStatus(controller))
+            LabeledContent(L("settings.meta_camera_permission"), value: metaCameraPermissionStatus(controller))
+            Button(L("settings.meta_connection_test")) {
+                metaDiagnosticResult = nil
+                Task {
+                    metaDiagnosticResult = await controller.runConnectionDiagnostic(
+                        quality: model.settings.metaCameraFrameQuality
+                    )
+                }
+            }
+            .disabled(controller.isConnectionDiagnosticRunning || isConversationActive)
+            .accessibilityIdentifier("diagnostics.meta.connection-test")
+            if controller.isConnectionDiagnosticRunning {
+                Text(L("settings.meta_connection_test_running"))
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            if let metaDiagnosticResult {
+                Text(L(metaDiagnosticMessageKey(metaDiagnosticResult)))
+                    .accessibilityIdentifier("diagnostics.meta.connection-test.status")
+            } else {
+                Text(L("diagnostics.meta_test_not_run"))
+                    .font(.footnote)
+            }
+        }
+    }
+
+    private func metaRegistrationStatus(_ controller: MetaWearablesController) -> String {
+        switch controller.registrationState {
+        case .unavailable: L("meta.registration_unavailable")
+        case .available: L("meta.registration_available")
+        case .registering: L("meta.registration_registering")
+        case .registered: L("meta.registration_registered")
+        }
+    }
+
+    private func metaConnectionStatus(_ controller: MetaWearablesController) -> String {
+        guard controller.hasCheckedConnectionStatus else { return L("diagnostics.not_checked") }
+        return L(controller.isDeviceConnected ? "meta.connected" : "meta.not_connected")
+    }
+
+    private func metaAvailabilityStatus(_ controller: MetaWearablesController) -> String {
+        switch controller.availabilityStatus {
+        case .unknown: L("meta.detection_unknown")
+        case .notDetected: L("common.no")
+        case .detected: L("common.yes")
+        }
+    }
+
+    private func metaCameraPermissionStatus(_ controller: MetaWearablesController) -> String {
+        guard controller.hasCheckedCameraPermission else { return L("meta.permission_not_checked") }
+        return L(controller.hasCameraPermission ? "meta.permission_granted" : "meta.permission_denied")
+    }
+
+    private func metaDiagnosticMessageKey(_ result: MetaConnectionDiagnosticPolicy.Result) -> String {
+        switch result {
+        case .unavailable: "settings.meta_connection_test_unavailable"
+        case .connectionUnknown: "settings.meta_connection_test_unknown"
+        case .appNotRegistered: "settings.meta_connection_test_unregistered"
+        case .glassesNotConnected: "settings.meta_connection_test_disconnected"
+        case .cameraPermissionRequired: "settings.meta_connection_test_permission"
+        case .cameraStreamOK: "settings.meta_connection_test_success"
+        case .cameraStreamFailed: "settings.meta_connection_test_failed"
+        case .cameraStreamTimeout: "settings.meta_connection_test_timeout"
+        case .cameraStopFailed: "settings.meta_connection_test_stop_failed"
+        case .cameraBusy: "settings.meta_connection_test_busy"
+        }
+    }
+
+    private var metaDiagnosticStatusForReport: String {
+        metaDiagnosticResult.map { L(metaDiagnosticMessageKey($0)) } ?? L("diagnostics.meta_test_not_run")
+    }
+
+    private var metaRegistrationStatusForReport: String { metaRegistrationStatus(model.metaWearables) }
+    private var metaConnectionStatusForReport: String { metaConnectionStatus(model.metaWearables) }
+    private var metaAvailabilityStatusForReport: String { metaAvailabilityStatus(model.metaWearables) }
+    private var metaCameraPermissionStatusForReport: String { metaCameraPermissionStatus(model.metaWearables) }
+#else
+    private var metaDiagnosticStatusForReport: String { L("diagnostics.meta_unavailable") }
+    private var metaRegistrationStatusForReport: String { L("diagnostics.not_applicable") }
+    private var metaConnectionStatusForReport: String { L("diagnostics.not_applicable") }
+    private var metaAvailabilityStatusForReport: String { L("diagnostics.not_applicable") }
+    private var metaCameraPermissionStatusForReport: String { L("diagnostics.not_applicable") }
+#endif
+
+    private var isConversationActive: Bool {
+        switch model.callState {
+        case .connecting, .connected, .reconnecting: true
+        default: false
+        }
+    }
+
+    private func copyDiagnosticReport() {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        let keyStatus = apiKeyConfigured.map {
+            L($0 ? "diagnostics.key_configured" : "diagnostics.key_missing")
+        } ?? L("diagnostics.not_checked")
+        let lines = [
+            "Vena AI — \(L("diagnostics.title"))",
+            "\(L("diagnostics.platform")): iOS",
+            "\(L("diagnostics.version")): \(version)",
+            "\(L("diagnostics.time")): \(timestamp)",
+            "\(L("call.camera")): \(cameraPermissionStatus)",
+            "\(L("call.microphone")): \(microphonePermissionStatus)",
+            "\(L("settings.api_key")): \(keyStatus)",
+            "\(L("diagnostics.gemini")): \(L("diagnostics.gemini_not_tested"))",
+            "\(L("settings.meta_registration")): \(metaRegistrationStatusForReport)",
+            "\(L("settings.meta_connection")): \(metaConnectionStatusForReport)",
+            "\(L("settings.meta_detected")): \(metaAvailabilityStatusForReport)",
+            "\(L("settings.meta_camera_permission")): \(metaCameraPermissionStatusForReport)",
+            "\(L("diagnostics.meta_camera_test")): \(metaDiagnosticStatusForReport)"
+        ]
+        UIPasteboard.general.string = lines.joined(separator: "\n")
+        reportCopied = true
+    }
+}
+#endif
 
 private struct CallView: View {
     @EnvironmentObject private var model: AppModel
@@ -362,18 +662,22 @@ private struct HistoryView: View {
     var body: some View {
         Group {
             if displayedConversations.isEmpty {
-                ContentUnavailableView(
+            VStack(alignment: .leading, spacing: 4) {
+                Text(
                     favoritesOnly
                         ? L("favorites.empty")
-                        : L("history.empty"),
-                    systemImage: favoritesOnly ? "star" : "text.bubble"
+                        : L("history.empty")
                 )
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(favoritesOnly
-                    ? L("favorites.empty")
-                    : L("history.empty"))
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(favoritesOnly ? "favorites.empty" : "history.empty")
-                .dynamicTypeSize(...DynamicTypeSize.accessibility5)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(favoritesOnly
+                ? L("favorites.empty")
+                : L("history.empty"))
+            .accessibilityIdentifier(favoritesOnly ? "favorites.empty.container" : "history.empty.container")
             } else {
                 List(displayedConversations) { conversation in
                     NavigationLink(conversation.name) {
@@ -540,6 +844,7 @@ private struct SettingsView: View {
     @State private var showsVoicePicker = false
     @State private var showsLanguagePicker = false
     @State private var localizationRevision = 0
+    @State private var isAPIKeyVisible = false
     @FocusState private var isAPIKeyFocused: Bool
 
 
@@ -786,6 +1091,7 @@ private struct SettingsView: View {
             settingsSaveTask?.cancel()
             Task { await model.saveSettings(draft) }
             saveAPIKeyIfNeeded()
+            isAPIKeyVisible = false
         }
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.json]) { result in
             do {
@@ -843,12 +1149,38 @@ private struct SettingsView: View {
         return locale.localizedString(forIdentifier: code)?.capitalized(with: locale) ?? code
     }
 
+    @ViewBuilder
     private var apiKeyField: some View {
+        if shouldMaskAPIKey {
+            VStack(alignment: .leading, spacing: 8) {
+                if isAPIKeyVisible {
+                    configuredAPIKeyField(TextField(L("settings.api_key"), text: $apiKey))
+                } else {
+                    configuredAPIKeyField(SecureField(L("settings.api_key"), text: $apiKey))
+                }
+                Button(L(isAPIKeyVisible ? "settings.api_key_hide" : "settings.api_key_show")) {
+                    isAPIKeyVisible.toggle()
+                }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("settings.api-key-reveal")
+                .accessibilityHint(L(isAPIKeyVisible ? "settings.api_key_hide_hint" : "settings.api_key_show_hint"))
+            }
+        } else {
+            configuredAPIKeyField(TextField(L("settings.api_key"), text: $apiKey))
+        }
+    }
+
+    private var shouldMaskAPIKey: Bool {
 #if os(iOS)
-        TextField(
-            L("settings.api_key"),
-            text: $apiKey
-        )
+        (Bundle.main.bundleIdentifier ?? "").contains(".meta")
+#else
+        false
+#endif
+    }
+
+    private func configuredAPIKeyField<Field: View>(_ field: Field) -> some View {
+#if os(iOS)
+        field
             .accessibilityLabel(L("settings.api_key"))
             .accessibilityIdentifier("settings.api-key")
             .accessibilityHint(L("settings.api_key_hint"))
@@ -858,10 +1190,7 @@ private struct SettingsView: View {
             .submitLabel(.done)
             .onSubmit { saveAPIKeyIfNeeded() }
 #else
-        TextField(
-            L("settings.api_key"),
-            text: $apiKey
-        )
+        field
             .accessibilityLabel(L("settings.api_key"))
             .accessibilityIdentifier("settings.api-key")
             .accessibilityHint(L("settings.api_key_hint"))

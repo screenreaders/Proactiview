@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Impossible de démarrer l’activation vocale Meta. Vérifiez que les lunettes sont connectées et que l’accès aux appareils à proximité est autorisé.</string>
     <string name="meta_voice_invocation_permission_denied">Autorisez l’accès aux appareils à proximité pour démarrer Proactiview depuis les lunettes Meta.</string>
 
+    <string name="key_show">Afficher la clé API</string>
+    <string name="key_hide">Masquer la clé API</string>
 </resources>

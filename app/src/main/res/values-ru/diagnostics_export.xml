@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">Скопировать отчет диагностики</string>
+    <string name="diagnostics_report_copied">Отчет диагностики скопирован. Он не содержит ключ API или текст беседы.</string>
+    <string name="diagnostics_platform">Платформа</string>
+    <string name="diagnostics_version">Версия</string>
+    <string name="diagnostics_time">Время</string>
+</resources>

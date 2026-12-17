@@ -20,4 +20,25 @@
     <string name="settings_author">Dibuat oleh: %1$s</string>
     <string name="settings_email_label">Email:</string>
     <string name="settings_email_error">Aplikasi email tidak dapat dibuka.</string>
+    <string name="authors">Penulis</string>
+    <string name="diagnostics">Diagnostik</string>
+    <string name="diagnostics_permissions_heading">Izin dan akses</string>
+    <string name="diagnostics_permission_granted">diberikan</string>
+    <string name="diagnostics_permission_missing">tidak diberikan</string>
+    <string name="diagnostics_permission_not_confirmed">belum dikonfirmasi</string>
+    <string name="diagnostics_phone_camera_permission">Izin kamera ponsel: %1$s</string>
+    <string name="diagnostics_microphone_permission">Izin mikrofon: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Tes kamera ponsel: tidak dilakukan. Tidak ada gambar yang diambil.</string>
+    <string name="diagnostics_microphone_test_not_run">Tes mikrofon: tidak dilakukan. Tidak ada audio yang direkam.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Kunci API Gemini tersimpan: %1$s</string>
+    <string name="diagnostics_key_configured">dikonfigurasi</string>
+    <string name="diagnostics_key_missing">tidak dikonfigurasi</string>
+    <string name="diagnostics_connection_not_run">Koneksi Gemini: belum diuji. Tidak ada permintaan jaringan yang dibuat dari layar ini.</string>
+    <string name="diagnostics_meta_heading">Kacamata Meta</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT tidak tersedia dalam build ini.</string>
+    <string name="diagnostics_meta_registration">Status pendaftaran: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Persetujuan kamera kacamata Meta: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Izin perangkat di sekitar: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Tes streaming kamera kacamata Meta: tidak dilakukan.</string>
 </resources>

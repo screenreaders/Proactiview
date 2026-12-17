@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">复制诊断报告</string>
+    <string name="diagnostics_report_copied">诊断报告已复制。报告不包含 API 密钥或对话文本。</string>
+    <string name="diagnostics_platform">平台</string>
+    <string name="diagnostics_version">版本</string>
+    <string name="diagnostics_time">时间</string>
+</resources>

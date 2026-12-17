@@ -20,4 +20,25 @@
     <string name="settings_author">Creado por: %1$s</string>
     <string name="settings_email_label">Correo electrónico:</string>
     <string name="settings_email_error">No se pudo abrir una aplicación de correo.</string>
+    <string name="authors">Autores</string>
+    <string name="diagnostics">Diagnóstico</string>
+    <string name="diagnostics_permissions_heading">Permisos y acceso</string>
+    <string name="diagnostics_permission_granted">concedido</string>
+    <string name="diagnostics_permission_missing">no concedido</string>
+    <string name="diagnostics_permission_not_confirmed">no confirmado</string>
+    <string name="diagnostics_phone_camera_permission">Permiso de cámara del teléfono: %1$s</string>
+    <string name="diagnostics_microphone_permission">Permiso de micrófono: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Prueba de la cámara del teléfono: no realizada. No se capturó ninguna imagen.</string>
+    <string name="diagnostics_microphone_test_not_run">Prueba del micrófono: no realizada. No se grabó audio.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Clave de API de Gemini guardada: %1$s</string>
+    <string name="diagnostics_key_configured">configurada</string>
+    <string name="diagnostics_key_missing">no configurada</string>
+    <string name="diagnostics_connection_not_run">Conexión de Gemini: no probada. Esta pantalla no realizó ninguna solicitud de red.</string>
+    <string name="diagnostics_meta_heading">Gafas Meta</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT no está disponible en esta compilación.</string>
+    <string name="diagnostics_meta_registration">Estado del registro: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Consentimiento para la cámara de las gafas Meta: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Permiso de dispositivos cercanos: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Prueba de transmisión de la cámara de las gafas Meta: no realizada.</string>
 </resources>

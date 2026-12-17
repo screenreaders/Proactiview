@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Meta-র ভয়েস সক্রিয়করণ শুরু করা যায়নি। চশমার সংযোগ ও কাছাকাছি ডিভাইসের অনুমতি পরীক্ষা করুন।</string>
     <string name="meta_voice_invocation_permission_denied">Meta চশমা থেকে Proactiview শুরু করতে কাছাকাছি ডিভাইসের অনুমতি দিন।</string>
 
+    <string name="key_show">API কী দেখান</string>
+    <string name="key_hide">API কী লুকান</string>
 </resources>

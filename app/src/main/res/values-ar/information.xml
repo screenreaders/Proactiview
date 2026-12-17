@@ -20,4 +20,25 @@
     <string name="settings_author">من تطوير: %1$s</string>
     <string name="settings_email_label">البريد الإلكتروني:</string>
     <string name="settings_email_error">تعذّر فتح تطبيق البريد الإلكتروني.</string>
+    <string name="authors">المؤلفون</string>
+    <string name="diagnostics">التشخيص</string>
+    <string name="diagnostics_permissions_heading">الأذونات وإمكانية الوصول</string>
+    <string name="diagnostics_permission_granted">ممنوح</string>
+    <string name="diagnostics_permission_missing">غير ممنوح</string>
+    <string name="diagnostics_permission_not_confirmed">لم يتم التأكد</string>
+    <string name="diagnostics_phone_camera_permission">إذن كاميرا الهاتف: %1$s</string>
+    <string name="diagnostics_microphone_permission">إذن الميكروفون: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">اختبار كاميرا الهاتف: لم يُجرَ. لم تُلتقط أي صورة.</string>
+    <string name="diagnostics_microphone_test_not_run">اختبار الميكروفون: لم يُجرَ. لم يُسجَّل أي صوت.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">مفتاح Gemini API محفوظ: %1$s</string>
+    <string name="diagnostics_key_configured">تم الإعداد</string>
+    <string name="diagnostics_key_missing">لم يتم الإعداد</string>
+    <string name="diagnostics_connection_not_run">اتصال Gemini: لم يُختبر. لم يُجرِ هذا التطبيق طلبًا عبر الشبكة.</string>
+    <string name="diagnostics_meta_heading">نظارات Meta</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT غير متاح في هذا الإصدار.</string>
+    <string name="diagnostics_meta_registration">حالة التسجيل: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">موافقة كاميرا نظارات Meta: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">إذن الأجهزة القريبة: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">اختبار بث كاميرا نظارات Meta: لم يُجرَ.</string>
 </resources>

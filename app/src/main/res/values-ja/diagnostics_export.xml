@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">診断レポートをコピー</string>
+    <string name="diagnostics_report_copied">診断レポートをコピーしました。API キーや会話のテキストは含まれていません。</string>
+    <string name="diagnostics_platform">プラットフォーム</string>
+    <string name="diagnostics_version">バージョン</string>
+    <string name="diagnostics_time">時刻</string>
+</resources>

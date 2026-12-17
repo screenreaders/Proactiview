@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Die Meta-Sprachaktivierung konnte nicht gestartet werden. Prüfe die Verbindung der Brille und den Zugriff auf Geräte in der Nähe.</string>
     <string name="meta_voice_invocation_permission_denied">Erlaube den Zugriff auf Geräte in der Nähe, um Proactiview über die Meta-Brille zu starten.</string>
 
+    <string name="key_show">API-Schlüssel anzeigen</string>
+    <string name="key_hide">API-Schlüssel ausblenden</string>
 </resources>

@@ -20,4 +20,25 @@
     <string name="settings_author">Stworzone przez: %1$s</string>
     <string name="settings_email_label">E-mail:</string>
     <string name="settings_email_error">Nie udało się otworzyć aplikacji pocztowej.</string>
+    <string name="authors">Autorzy</string>
+    <string name="diagnostics">Diagnostyka</string>
+    <string name="diagnostics_permissions_heading">Uprawnienia i dostęp</string>
+    <string name="diagnostics_permission_granted">przyznane</string>
+    <string name="diagnostics_permission_missing">nieprzyznane</string>
+    <string name="diagnostics_permission_not_confirmed">niepotwierdzone</string>
+    <string name="diagnostics_phone_camera_permission">Uprawnienie do kamery telefonu: %1$s</string>
+    <string name="diagnostics_microphone_permission">Uprawnienie do mikrofonu: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Test kamery telefonu: nieuruchomiony. Nie zrobiono zdjęcia.</string>
+    <string name="diagnostics_microphone_test_not_run">Test mikrofonu: nieuruchomiony. Nie nagrano dźwięku.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Zapis klucza API: %1$s</string>
+    <string name="diagnostics_key_configured">skonfigurowany</string>
+    <string name="diagnostics_key_missing">nieskonfigurowany</string>
+    <string name="diagnostics_connection_not_run">Połączenie z Gemini: nieprzetestowane. Ten ekran nie wysłał żądania sieciowego.</string>
+    <string name="diagnostics_meta_heading">Okulary Meta</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT jest niedostępny w tej wersji aplikacji.</string>
+    <string name="diagnostics_meta_registration">Stan rejestracji: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Zgoda na kamerę okularów Meta: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Uprawnienie do urządzeń w pobliżu: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Test strumienia kamery okularów Meta: nieuruchomiony.</string>
 </resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">Copy diagnostic report</string>
+    <string name="diagnostics_report_copied">Diagnostic report copied. It contains no API key or conversation text.</string>
+    <string name="diagnostics_platform">Platform</string>
+    <string name="diagnostics_version">Version</string>
+    <string name="diagnostics_time">Time</string>
+</resources>

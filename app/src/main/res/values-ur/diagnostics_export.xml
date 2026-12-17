@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">تشخیصی رپورٹ کاپی کریں</string>
+    <string name="diagnostics_report_copied">تشخیصی رپورٹ کاپی ہو گئی۔ اس میں کوئی API کلید یا گفتگو کا متن شامل نہیں ہے۔</string>
+    <string name="diagnostics_platform">پلیٹ فارم</string>
+    <string name="diagnostics_version">ورژن</string>
+    <string name="diagnostics_time">وقت</string>
+</resources>

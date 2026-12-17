@@ -20,4 +20,25 @@
     <string name="settings_author">Criado por: %1$s</string>
     <string name="settings_email_label">E-mail:</string>
     <string name="settings_email_error">Não foi possível abrir um aplicativo de e-mail.</string>
+    <string name="authors">Autores</string>
+    <string name="diagnostics">Diagnóstico</string>
+    <string name="diagnostics_permissions_heading">Permissões e acesso</string>
+    <string name="diagnostics_permission_granted">concedida</string>
+    <string name="diagnostics_permission_missing">não concedida</string>
+    <string name="diagnostics_permission_not_confirmed">não confirmada</string>
+    <string name="diagnostics_phone_camera_permission">Permissão da câmera do telefone: %1$s</string>
+    <string name="diagnostics_microphone_permission">Permissão do microfone: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Teste da câmera do telefone: não realizado. Nenhuma imagem foi capturada.</string>
+    <string name="diagnostics_microphone_test_not_run">Teste do microfone: não realizado. Nenhum áudio foi gravado.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Chave de API do Gemini armazenada: %1$s</string>
+    <string name="diagnostics_key_configured">configurada</string>
+    <string name="diagnostics_key_missing">não configurada</string>
+    <string name="diagnostics_connection_not_run">Conexão do Gemini: não testada. Nenhuma solicitação de rede foi feita nesta tela.</string>
+    <string name="diagnostics_meta_heading">Óculos Meta</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT não está disponível nesta versão.</string>
+    <string name="diagnostics_meta_registration">Estado do registro: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Consentimento da câmera dos óculos Meta: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Permissão de dispositivos próximos: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Teste do fluxo da câmera dos óculos Meta: não realizado.</string>
 </resources>

@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Meta वॉइस सक्रियण शुरू नहीं हो सका। चश्मे का कनेक्शन और आस-पास के डिवाइस की अनुमति जाँचें।</string>
     <string name="meta_voice_invocation_permission_denied">Meta चश्मे से Proactiview शुरू करने के लिए आस-पास के डिवाइस का एक्सेस दें।</string>
 
+    <string name="key_show">API कुंजी दिखाएँ</string>
+    <string name="key_hide">API कुंजी छिपाएँ</string>
 </resources>

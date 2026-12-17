@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">डायग्नोस्टिक रिपोर्ट कॉपी करें</string>
+    <string name="diagnostics_report_copied">डायग्नोस्टिक रिपोर्ट कॉपी की गई। इसमें कोई API कुंजी या बातचीत का पाठ नहीं है।</string>
+    <string name="diagnostics_platform">प्लेटफ़ॉर्म</string>
+    <string name="diagnostics_version">संस्करण</string>
+    <string name="diagnostics_time">समय</string>
+</resources>

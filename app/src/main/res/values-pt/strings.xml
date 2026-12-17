@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Não foi possível iniciar a ativação por voz da Meta. Confira a conexão dos óculos e a permissão para dispositivos próximos.</string>
     <string name="meta_voice_invocation_permission_denied">Permita o acesso a dispositivos próximos para iniciar o Proactiview pelos óculos Meta.</string>
 
+    <string name="key_show">Mostrar chave de API</string>
+    <string name="key_hide">Ocultar chave de API</string>
 </resources>

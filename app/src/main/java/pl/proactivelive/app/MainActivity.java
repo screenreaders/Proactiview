@@ -35,6 +35,7 @@ import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.method.LinkMovementMethod;
 import android.text.style.URLSpan;
@@ -86,6 +87,7 @@ import java.util.regex.Pattern;
 public final class MainActivity extends Activity implements ActiveCall.Listener, WearablesIntegration.VoiceInvocationListener {
     private static final String AUTHOR_EMAIL = "screenreaders@gmail.com";
     private static final String PAULINA_EMAIL = "paulinagajoch@gmail.com";
+    private static final String KAZIMIERZ_EMAIL = "kazek5p@gmail.com";
     private static final String SHORTCUT_EXTRA = "pl.proactivelive.app.shortcut";
     private static final String SHORTCUT_TOKEN = UUID.randomUUID().toString();
     private static final String VOICE_PREFERENCE = "voice";
@@ -123,7 +125,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final int SUBTLE = 0xffe6efe9;
     private static final int DANGER = 0xff952c36;
 
-    private enum Screen { HOME, WELCOME, SETTINGS, CALL, HISTORY, CONVERSATION, HELP, WHATS_NEW }
+    private enum Screen { HOME, WELCOME, SETTINGS, CALL, HISTORY, CONVERSATION, HELP, AUTHORS, DIAGNOSTICS, WHATS_NEW }
     private enum ButtonStyle { PRIMARY, SECONDARY, DANGER }
 
     private record SettingsValues(String voice, String instruction, boolean echoProtection,
@@ -165,6 +167,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private long checkedForUpdateAt = -1;
     private Button updateButton;
     private String installedVersion = "";
+    private int metaDiagnosticResult = R.string.diagnostics_meta_test_not_run;
     private boolean releaseNotesPending;
     private boolean automaticReleaseNotes;
     private AlertDialog callControlsMenu;
@@ -301,6 +304,14 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             }
             if (Screen.HELP.name().equals(savedScreen)) {
                 showHelp();
+                return;
+            }
+            if (Screen.AUTHORS.name().equals(savedScreen)) {
+                showAuthors();
+                return;
+            }
+            if (Screen.DIAGNOSTICS.name().equals(savedScreen)) {
+                showDiagnostics();
                 return;
             }
             if (Screen.WHATS_NEW.name().equals(savedScreen)) {
@@ -467,7 +478,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             }
             case CONVERSATION -> showHistory(favoritesOnly, 0);
             case CALL -> finishCall(R.string.call_ended);
-            case HELP -> showHome(0);
+            case HELP, AUTHORS, DIAGNOSTICS -> showHome(0);
             case WHATS_NEW -> leaveWhatsNew();
         }
     }
@@ -513,6 +524,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         add(content, label(R.string.welcome_description, 17), 0);
         EditText key = keyEditor();
         add(content, key, 18);
+        addKeyVisibilityControl(content, key);
         addKeyActions(button(R.string.key_paste, ButtonStyle.SECONDARY, () -> pasteKey(key)));
         Button save = button(R.string.save, ButtonStyle.PRIMARY, null);
         save.setOnClickListener(view -> {
@@ -577,6 +589,130 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         return preferences.getBoolean(HISTORY_RECORDING_PREFERENCE, HistoryRecordingPolicy.enabledByDefault());
     }
 
+    private boolean isMetaVariant() {
+        return getResources().getBoolean(R.bool.is_meta_variant);
+    }
+
+    private void showAuthors() {
+        screen(Screen.AUTHORS, R.string.authors, true);
+        add(content, authorContact(), 4);
+    }
+
+    private void showDiagnostics() {
+        screen(Screen.DIAGNOSTICS, R.string.diagnostics, true);
+        add(content, heading(R.string.diagnostics_permissions_heading, 20), 8);
+        String permissionGranted = getString(R.string.diagnostics_permission_granted);
+        String permissionMissing = getString(R.string.diagnostics_permission_missing);
+        add(content, label(getString(R.string.diagnostics_phone_camera_permission,
+                hasPermission(Manifest.permission.CAMERA) ? permissionGranted : permissionMissing), 16), 4);
+        add(content, label(getString(R.string.diagnostics_microphone_permission,
+                hasPermission(Manifest.permission.RECORD_AUDIO) ? permissionGranted : permissionMissing), 16), 4);
+        add(content, label(R.string.diagnostics_phone_camera_test_not_run, 15), 4);
+        add(content, label(R.string.diagnostics_microphone_test_not_run, 15), 4);
+
+        add(content, heading(R.string.diagnostics_gemini_heading, 20), 20);
+        add(content, label(getString(R.string.diagnostics_api_key,
+                keys.hasKey() ? getString(R.string.diagnostics_key_configured)
+                        : getString(R.string.diagnostics_key_missing)), 16), 4);
+        add(content, label(R.string.diagnostics_connection_not_run, 15), 4);
+
+        add(content, heading(R.string.diagnostics_meta_heading, 20), 20);
+        WearablesIntegration integration = ((ProactiviewApp) getApplication()).wearables();
+        if (!integration.isAvailable()) {
+            add(content, label(R.string.diagnostics_meta_unavailable, 16), 4);
+            add(content, button(R.string.diagnostics_copy_report, ButtonStyle.SECONDARY,
+                    this::copyDiagnosticsReport), 8);
+            return;
+        }
+        add(content, label(getString(R.string.diagnostics_meta_registration,
+                getString(registrationStateText(metaRegistrationState))), 16), 4);
+        String metaConsent = preferences.getBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, false)
+                ? permissionGranted : getString(R.string.diagnostics_permission_not_confirmed);
+        add(content, label(getString(R.string.diagnostics_meta_camera_consent, metaConsent), 16), 4);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            add(content, label(getString(R.string.diagnostics_nearby_devices_permission,
+                    hasPermission(Manifest.permission.BLUETOOTH_CONNECT) ? permissionGranted : permissionMissing), 16), 4);
+        }
+        TextView result = label(metaDiagnosticResult, 15);
+        add(content, result, 4);
+        Button test = button(R.string.meta_glasses_diagnostic, ButtonStyle.SECONDARY, null);
+        test.setOnClickListener(view -> runMetaConnectionDiagnostic(test, result));
+        add(content, test, 8);
+        add(content, button(R.string.diagnostics_copy_report, ButtonStyle.SECONDARY,
+                this::copyDiagnosticsReport), 8);
+    }
+
+    private void copyDiagnosticsReport() {
+        ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+        if (clipboard == null) return;
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.diagnostics), buildDiagnosticsReport()));
+        setNotice(R.string.diagnostics_report_copied);
+    }
+
+    private String buildDiagnosticsReport() {
+        String granted = getString(R.string.diagnostics_permission_granted);
+        String missing = getString(R.string.diagnostics_permission_missing);
+        StringBuilder report = new StringBuilder(getString(R.string.diagnostics))
+                .append("\n").append(getString(R.string.diagnostics_platform)).append(": Android")
+                .append("\n").append(getString(R.string.diagnostics_version)).append(": ")
+                .append(installedVersion.isEmpty() ? "unknown" : installedVersion)
+                .append("\n").append(getString(R.string.diagnostics_time)).append(" (UTC epoch ms): ")
+                .append(System.currentTimeMillis())
+                .append("\n\n").append(getString(R.string.diagnostics_permissions_heading))
+                .append("\n").append(getString(R.string.diagnostics_phone_camera_permission,
+                        hasPermission(Manifest.permission.CAMERA) ? granted : missing))
+                .append("\n").append(getString(R.string.diagnostics_microphone_permission,
+                        hasPermission(Manifest.permission.RECORD_AUDIO) ? granted : missing))
+                .append("\n").append(getString(R.string.diagnostics_phone_camera_test_not_run))
+                .append("\n").append(getString(R.string.diagnostics_microphone_test_not_run))
+                .append("\n\n").append(getString(R.string.diagnostics_gemini_heading))
+                .append("\n").append(getString(R.string.diagnostics_api_key,
+                        getString(keys.hasKey() ? R.string.diagnostics_key_configured
+                                : R.string.diagnostics_key_missing)))
+                .append("\n").append(getString(R.string.diagnostics_connection_not_run));
+
+        WearablesIntegration integration = ((ProactiviewApp) getApplication()).wearables();
+        report.append("\n\n").append(getString(R.string.diagnostics_meta_heading));
+        if (!integration.isAvailable()) {
+            report.append("\n").append(getString(R.string.diagnostics_meta_unavailable));
+        } else {
+            report.append("\n").append(getString(R.string.diagnostics_meta_registration,
+                            getString(registrationStateText(metaRegistrationState))))
+                    .append("\n").append(getString(R.string.diagnostics_meta_camera_consent,
+                            preferences.getBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, false)
+                                    ? granted : getString(R.string.diagnostics_permission_not_confirmed)));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                report.append("\n").append(getString(R.string.diagnostics_nearby_devices_permission,
+                        hasPermission(Manifest.permission.BLUETOOTH_CONNECT) ? granted : missing));
+            }
+            report.append("\n").append(getString(metaDiagnosticResult));
+        }
+        return report.toString();
+    }
+
+    private void addMetaPrimaryNavigation() {
+        if (!isMetaVariant() || (screen != Screen.HOME && screen != Screen.SETTINGS)) return;
+        LinearLayout navigation = new LinearLayout(this);
+        navigation.setOrientation(LinearLayout.HORIZONTAL);
+        navigation.setPadding(dp(8), dp(6), dp(8), dp(6));
+        Button assistant = button(R.string.app_name,
+                screen == Screen.HOME ? ButtonStyle.PRIMARY : ButtonStyle.SECONDARY,
+                () -> {
+                    if (screen == Screen.SETTINGS) leaveSettings(false);
+                    else showHome(0);
+                });
+        assistant.setSelected(screen == Screen.HOME);
+        Button settings = button(R.string.settings,
+                screen == Screen.SETTINGS ? ButtonStyle.PRIMARY : ButtonStyle.SECONDARY,
+                () -> {
+                    if (screen == Screen.HOME) showSettings(false, 0);
+                });
+        settings.setSelected(screen == Screen.SETTINGS);
+        navigation.addView(assistant, new LinearLayout.LayoutParams(0, -2, 1));
+        navigation.addView(settings, new LinearLayout.LayoutParams(0, -2, 1));
+        page.addView(navigation, new LinearLayout.LayoutParams(-1, -2));
+    }
+
     private void showHome(int message) {
         pendingConversation = null;
         homeNotice = message;
@@ -587,9 +723,15 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             add(content, button(R.string.history, ButtonStyle.SECONDARY, () -> showHistory(false, 0)), 10);
             add(content, button(R.string.favorites, ButtonStyle.SECONDARY, () -> showHistory(true, 0)), 10);
         }
-        add(content, button(R.string.settings, ButtonStyle.SECONDARY, () -> showSettings(false, 0)), 10);
+        if (!isMetaVariant()) {
+            add(content, button(R.string.settings, ButtonStyle.SECONDARY, () -> showSettings(false, 0)), 10);
+        }
         addUpdateButton();
         add(content, button(R.string.help, ButtonStyle.SECONDARY, this::showHelp), 10);
+        if (isMetaVariant()) {
+            add(content, button(R.string.authors, ButtonStyle.SECONDARY, this::showAuthors), 10);
+            add(content, button(R.string.diagnostics, ButtonStyle.SECONDARY, this::showDiagnostics), 10);
+        }
         if (!pendingShortcut && releaseNotesPending) showWhatsNew(true);
     }
 
@@ -646,22 +788,35 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     }
 
     private void runMetaConnectionDiagnostic(Button button) {
+        runMetaConnectionDiagnostic(button, null);
+    }
+
+    private void runMetaConnectionDiagnostic(Button button, TextView resultView) {
         if (call != null || starting) {
+            metaDiagnosticResult = R.string.meta_glasses_diagnostic_busy;
             setNotice(R.string.meta_glasses_diagnostic_busy);
+            if (resultView != null) resultView.setText(R.string.meta_glasses_diagnostic_busy);
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+            metaDiagnosticResult = R.string.meta_glasses_bluetooth_denied;
             setNotice(R.string.meta_glasses_bluetooth_denied);
+            if (resultView != null) resultView.setText(R.string.meta_glasses_bluetooth_denied);
             return;
         }
         ProactiviewApp app = (ProactiviewApp) getApplication();
+        metaDiagnosticResult = R.string.meta_glasses_diagnostic_running;
         button.setEnabled(false);
         setNotice(R.string.meta_glasses_diagnostic_running);
+        if (resultView != null) resultView.setText(R.string.meta_glasses_diagnostic_running);
         app.wearables().runConnectionDiagnostic(CameraFrameQuality.LOW, result -> main.post(() -> {
             if (destroyed) return;
             button.setEnabled(true);
-            setNotice(metaConnectionDiagnosticNotice(result));
+            int message = metaConnectionDiagnosticNotice(result);
+            metaDiagnosticResult = message;
+            if (resultView != null && screen == Screen.DIAGNOSTICS) resultView.setText(message);
+            setNotice(message);
         }));
     }
 
@@ -830,6 +985,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         add(content, heading(R.string.api_settings, 20), 8);
         EditText key = keyEditor();
         add(content, key, 4);
+        addKeyVisibilityControl(content, key);
         Button paste = button(R.string.key_paste, ButtonStyle.SECONDARY, () -> pasteKey(key));
         addKeyActions(paste);
         Button remove = button(R.string.key_remove, ButtonStyle.SECONDARY, null);
@@ -1229,7 +1385,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         EditText key = new EditText(this);
         key.setId(View.generateViewId());
         key.setSingleLine(true);
-        key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        int inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        if (isMetaVariant()) inputType |= InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        key.setInputType(inputType);
         key.setTextDirection(View.TEXT_DIRECTION_LTR);
         key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         key.setSaveEnabled(false);
@@ -1239,6 +1397,24 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         key.setHintTextColor(SECONDARY_INK);
         key.setHint(R.string.key_field);
         return key;
+    }
+
+    private void addKeyVisibilityControl(LinearLayout parent, EditText key) {
+        if (!isMetaVariant()) return;
+        Button visibility = button(R.string.key_show, ButtonStyle.SECONDARY, null);
+        visibility.setTag(false);
+        visibility.setOnClickListener(view -> {
+            boolean show = !Boolean.TRUE.equals(visibility.getTag());
+            int selection = Math.max(0, key.getSelectionStart());
+            int inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+            if (!show) inputType |= InputType.TYPE_TEXT_VARIATION_PASSWORD;
+            key.setInputType(inputType);
+            key.setSelection(Math.min(selection, key.length()));
+            visibility.setTag(show);
+            visibility.setText(show ? R.string.key_hide : R.string.key_show);
+            visibility.setContentDescription(getString(show ? R.string.key_hide : R.string.key_show));
+        });
+        add(parent, visibility, 4);
     }
 
     private void pinConversationShortcut() {
@@ -1292,25 +1468,33 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     }
 
     private TextView authorContact() {
-        String credit = getString(R.string.settings_author, "Paulina Gajoch") + " (" + PAULINA_EMAIL + ")\n"
-                + getString(R.string.settings_author, "Tadeusz Rogowski") + " — Ray-Ban Meta\n"
-                + getString(R.string.settings_email_label) + " ";
-        SpannableString text = new SpannableString(credit + "screenreaders@gmail.com");
-        text.setSpan(new URLSpan("mailto:screenreaders@gmail.com") {
-            @Override
-            public void onClick(View view) {
-                try {
-                    startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse(getURL())));
-                } catch (ActivityNotFoundException | SecurityException error) {
-                    setNotice(R.string.settings_email_error);
-                }
-            }
-        }, credit.length(), text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        appendAuthor(text, "Paulina Gajoch", PAULINA_EMAIL);
+        appendAuthor(text, "Tadeusz Rogowski — Ray-Ban Meta", AUTHOR_EMAIL);
+        appendAuthor(text, "Kazimierz Parzych", KAZIMIERZ_EMAIL);
         TextView contact = label(0, 15);
         contact.setText(text);
         contact.setLinkTextColor(PRIMARY);
         contact.setMovementMethod(LinkMovementMethod.getInstance());
         return contact;
+    }
+
+    private void appendAuthor(SpannableStringBuilder text, String name, String email) {
+        if (text.length() > 0) text.append("\n\n");
+        text.append(getString(R.string.settings_author, name)).append('\n')
+                .append(getString(R.string.settings_email_label)).append(' ');
+        int start = text.length();
+        text.append(email);
+        text.setSpan(new URLSpan("mailto:" + email) {
+            @Override
+            public void onClick(View view) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)));
+                } catch (ActivityNotFoundException | SecurityException error) {
+                    setNotice(R.string.settings_email_error);
+                }
+            }
+        }, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     private void updateCaptureFolderPath() {
@@ -2455,6 +2639,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
         applyInsets(page);
         setContentView(page);
+        addMetaPrimaryNavigation();
         if (destination != Screen.CALL) {
             View heading = destination == Screen.HOME ? homeHeading() : heading(title, 30);
             LinearLayout.LayoutParams titleLayout = new LinearLayout.LayoutParams(-1, -2);
@@ -2557,6 +2742,12 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         label.setTextSize(size);
         label.setTextColor(INK);
         if (text != 0) label.setText(text);
+        return label;
+    }
+
+    private TextView label(CharSequence text, int size) {
+        TextView label = label(0, size);
+        label.setText(text);
         return label;
     }
 

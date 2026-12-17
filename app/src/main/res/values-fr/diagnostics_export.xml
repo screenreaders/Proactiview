@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">Copier le rapport de diagnostic</string>
+    <string name="diagnostics_report_copied">Rapport de diagnostic copié. Il ne contient ni clé API ni texte de conversation.</string>
+    <string name="diagnostics_platform">Plateforme</string>
+    <string name="diagnostics_version">Version</string>
+    <string name="diagnostics_time">Heure</string>
+</resources>

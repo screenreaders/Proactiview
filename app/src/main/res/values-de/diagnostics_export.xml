@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">Diagnosebericht kopieren</string>
+    <string name="diagnostics_report_copied">Diagnosebericht kopiert. Er enthält weder einen API-Schlüssel noch Konversationstext.</string>
+    <string name="diagnostics_platform">Plattform</string>
+    <string name="diagnostics_version">Version</string>
+    <string name="diagnostics_time">Zeit</string>
+</resources>

@@ -20,4 +20,25 @@
     <string name="settings_author">Created by: %1$s</string>
     <string name="settings_email_label">Email:</string>
     <string name="settings_email_error">Could not open an email app.</string>
+    <string name="authors">Authors</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="diagnostics_permissions_heading">Permissions and access</string>
+    <string name="diagnostics_permission_granted">granted</string>
+    <string name="diagnostics_permission_missing">not granted</string>
+    <string name="diagnostics_permission_not_confirmed">not confirmed</string>
+    <string name="diagnostics_phone_camera_permission">Phone camera permission: %1$s</string>
+    <string name="diagnostics_microphone_permission">Microphone permission: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">Phone camera test: not run. No image was captured.</string>
+    <string name="diagnostics_microphone_test_not_run">Microphone test: not run. No audio was recorded.</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">API key stored: %1$s</string>
+    <string name="diagnostics_key_configured">configured</string>
+    <string name="diagnostics_key_missing">not configured</string>
+    <string name="diagnostics_connection_not_run">Gemini connection: not tested. This screen did not make a network request.</string>
+    <string name="diagnostics_meta_heading">Meta glasses</string>
+    <string name="diagnostics_meta_unavailable">Meta DAT is unavailable in this build.</string>
+    <string name="diagnostics_meta_registration">Registration state: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Meta glasses camera consent: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">Nearby devices permission: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Meta glasses camera stream test: not run.</string>
 </resources>

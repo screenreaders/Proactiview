@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Не удалось запустить голосовую активацию Meta. Проверьте подключение очков и разрешение на доступ к устройствам поблизости.</string>
     <string name="meta_voice_invocation_permission_denied">Разрешите доступ к устройствам поблизости, чтобы запускать Proactiview с очков Meta.</string>
 
+    <string name="key_show">Показать ключ API</string>
+    <string name="key_hide">Скрыть ключ API</string>
 </resources>

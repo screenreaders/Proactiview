@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">نسخ تقرير التشخيص</string>
+    <string name="diagnostics_report_copied">تم نسخ تقرير التشخيص. لا يحتوي على مفتاح API أو نص المحادثة.</string>
+    <string name="diagnostics_platform">النظام الأساسي</string>
+    <string name="diagnostics_version">الإصدار</string>
+    <string name="diagnostics_time">الوقت</string>
+</resources>

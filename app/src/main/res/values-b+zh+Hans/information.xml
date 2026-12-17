@@ -20,4 +20,25 @@
     <string name="settings_author">作者：%1$s</string>
     <string name="settings_email_label">电子邮件：</string>
     <string name="settings_email_error">无法打开电子邮件应用。</string>
+    <string name="authors">作者</string>
+    <string name="diagnostics">诊断</string>
+    <string name="diagnostics_permissions_heading">权限和访问</string>
+    <string name="diagnostics_permission_granted">已授予</string>
+    <string name="diagnostics_permission_missing">未授予</string>
+    <string name="diagnostics_permission_not_confirmed">未确认</string>
+    <string name="diagnostics_phone_camera_permission">手机摄像头权限：%1$s</string>
+    <string name="diagnostics_microphone_permission">麦克风权限：%1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">手机摄像头测试：未运行。未拍摄任何图像。</string>
+    <string name="diagnostics_microphone_test_not_run">麦克风测试：未运行。未录制任何音频。</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Gemini API 密钥已保存：%1$s</string>
+    <string name="diagnostics_key_configured">已配置</string>
+    <string name="diagnostics_key_missing">未配置</string>
+    <string name="diagnostics_connection_not_run">Gemini 连接：未测试。此屏幕未发出任何网络请求。</string>
+    <string name="diagnostics_meta_heading">Meta 眼镜</string>
+    <string name="diagnostics_meta_unavailable">此版本中无法使用 Meta DAT。</string>
+    <string name="diagnostics_meta_registration">注册状态：%1$s</string>
+    <string name="diagnostics_meta_camera_consent">Meta 眼镜摄像头使用许可：%1$s</string>
+    <string name="diagnostics_nearby_devices_permission">附近设备权限：%1$s</string>
+    <string name="diagnostics_meta_test_not_run">Meta 眼镜摄像头流测试：未运行。</string>
 </resources>

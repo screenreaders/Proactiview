@@ -54,6 +54,8 @@
     <string name="key_pasted">Klucz został wklejony. Wybierz Zapisz klucz, aby go zachować.</string>
     <string name="key_clipboard_error">W schowku nie ma klucza API. Skopiuj klucz z Google AI Studio i spróbuj ponownie.</string>
     <string name="key_remove">Usuń zapisany klucz</string>
+    <string name="key_show">Pokaż klucz API</string>
+    <string name="key_hide">Ukryj klucz API</string>
     <string name="key_invalid">Wprowadź prawidłowy klucz API Gemini, bez spacji.</string>
     <string name="key_error">Nie udało się odczytać zapisanego klucza API. Wprowadź go ponownie.</string>
     <string name="get_api_key">Uzyskaj klucz API</string>

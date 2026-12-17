@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostics_copy_report">ডায়াগনস্টিক রিপোর্ট কপি করুন</string>
+    <string name="diagnostics_report_copied">ডায়াগনস্টিক রিপোর্ট কপি করা হয়েছে। এতে কোনো API কী বা কথোপকথনের লেখা নেই।</string>
+    <string name="diagnostics_platform">প্ল্যাটফর্ম</string>
+    <string name="diagnostics_version">সংস্করণ</string>
+    <string name="diagnostics_time">সময়</string>
+</resources>

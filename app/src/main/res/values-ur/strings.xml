@@ -197,4 +197,6 @@
     <string name="meta_voice_invocation_error">Meta کی آواز سے فعالیت شروع نہیں ہو سکی۔ چشمے کا کنکشن اور قریبی آلات تک رسائی کی اجازت دیکھیں۔</string>
     <string name="meta_voice_invocation_permission_denied">Meta چشمے سے Proactiview شروع کرنے کے لیے قریبی آلات تک رسائی کی اجازت دیں۔</string>
 
+    <string name="key_show">API کلید دکھائیں</string>
+    <string name="key_hide">API کلید چھپائیں</string>
 </resources>

@@ -163,7 +163,7 @@ jobs:
           MINIMUM_IOS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$INFO")
           PLATFORM=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$INFO")
           test "$BUNDLE_ID" = 'pl.proactivelive.app.meta'
-          test "$DISPLAY_NAME" = 'Proactiview- meta glasses'
+          test "$DISPLAY_NAME" = 'Vena AI'
           test "$APP_VERSION_ACTUAL" = "$APP_VERSION"
           test "$BUILD_NUMBER_ACTUAL" = "$BUILD_NUMBER"
           test "$EXECUTABLE" = 'ProactiviewMeta'

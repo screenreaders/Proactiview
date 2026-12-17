@@ -31,27 +31,29 @@ if (mwdatLocalPropertiesFile.exists()) {
 }
 
 android {
-    namespace 'pl.proactivelive.app'
-    compileSdk 35
+    namespace = 'pl.proactivelive.app'
+    compileSdk = 35
 
     defaultConfig {
-        applicationId 'pl.proactivelive.app'
-        minSdk 26
-        targetSdk 35
-        versionCode androidVersionCode
-        versionName "${appVersion}+build.${buildNumber}"
+        applicationId = 'pl.proactivelive.app'
+        resValue('bool', 'is_meta_variant', 'false')
+        minSdk = 26
+        targetSdk = 35
+        versionName = "${appVersion}+build.${buildNumber}"
+        versionCode = androidVersionCode
     }
 
-    flavorDimensions 'wearables'
+    flavorDimensions = ['wearables']
     productFlavors {
         standard {
-            dimension 'wearables'
+            dimension = 'wearables'
         }
         meta {
-            dimension 'wearables'
-            minSdk 29
-            applicationIdSuffix '.metatest'
-            versionNameSuffix '-meta-test'
+            dimension = 'wearables'
+            resValue('bool', 'is_meta_variant', 'true')
+            minSdk = 29
+            applicationIdSuffix = '.metatest'
+            versionNameSuffix = '-meta-test'
             manifestPlaceholders = [
                     mwdat_application_id: mwdatLocalProperties.getProperty('mwdat_application_id', '0'),
                     mwdat_client_token: mwdatLocalProperties.getProperty('mwdat_client_token', '0'),

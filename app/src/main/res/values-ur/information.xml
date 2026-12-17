@@ -20,4 +20,25 @@
     <string name="settings_author">تخلیق کار: %1$s</string>
     <string name="settings_email_label">ای میل:</string>
     <string name="settings_email_error">ای میل ایپ نہیں کھل سکی۔</string>
+    <string name="authors">مصنفین</string>
+    <string name="diagnostics">تشخیص</string>
+    <string name="diagnostics_permissions_heading">اجازتیں اور رسائی</string>
+    <string name="diagnostics_permission_granted">اجازت دی گئی</string>
+    <string name="diagnostics_permission_missing">اجازت نہیں دی گئی</string>
+    <string name="diagnostics_permission_not_confirmed">تصدیق نہیں ہوئی</string>
+    <string name="diagnostics_phone_camera_permission">فون کیمرے کی اجازت: %1$s</string>
+    <string name="diagnostics_microphone_permission">مائیکروفون کی اجازت: %1$s</string>
+    <string name="diagnostics_phone_camera_test_not_run">فون کیمرے کا ٹیسٹ: نہیں کیا گیا۔ کوئی تصویر نہیں لی گئی۔</string>
+    <string name="diagnostics_microphone_test_not_run">مائیکروفون کا ٹیسٹ: نہیں کیا گیا۔ کوئی آڈیو ریکارڈ نہیں ہوئی۔</string>
+    <string name="diagnostics_gemini_heading">Gemini</string>
+    <string name="diagnostics_api_key">Gemini API کلید محفوظ ہے: %1$s</string>
+    <string name="diagnostics_key_configured">ترتیب دی گئی</string>
+    <string name="diagnostics_key_missing">ترتیب نہیں دی گئی</string>
+    <string name="diagnostics_connection_not_run">Gemini کنکشن: ٹیسٹ نہیں کیا گیا۔ اس اسکرین سے کوئی نیٹ ورک درخواست نہیں کی گئی۔</string>
+    <string name="diagnostics_meta_heading">Meta چشمہ</string>
+    <string name="diagnostics_meta_unavailable">اس بلڈ میں Meta DAT دستیاب نہیں ہے۔</string>
+    <string name="diagnostics_meta_registration">رجسٹریشن کی حالت: %1$s</string>
+    <string name="diagnostics_meta_camera_consent">Meta چشمے کے کیمرے کے لیے رضامندی: %1$s</string>
+    <string name="diagnostics_nearby_devices_permission">قریبی آلات کی اجازت: %1$s</string>
+    <string name="diagnostics_meta_test_not_run">Meta چشمے کے کیمرہ اسٹریم کا ٹیسٹ: نہیں کیا گیا۔</string>
 </resources>

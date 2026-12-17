@@ -78,16 +78,16 @@ targets:
     info:
       path: Supporting/iOS-Meta-Info.plist
       properties:
-        CFBundleDisplayName: Proactiview- meta glasses
+        CFBundleDisplayName: Vena AI
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
-        NSMicrophoneUsageDescription: Proactiview używa mikrofonu do prowadzenia rozmowy głosowej z Gemini.
-        NSCameraUsageDescription: Proactiview używa kamery iPhone’a lub okularów Meta, aby Gemini mogło opisywać otoczenie.
-        NSPhotoLibraryAddUsageDescription: Proactiview zapisuje zdjęcia wykonane podczas rozmowy w albumie Proactiview.
-        NSBluetoothAlwaysUsageDescription: Proactiview używa Bluetooth do wykrywania i łączenia okularów Meta.
-        NSLocalNetworkUsageDescription: Proactiview łączy się z okularami Meta przez lokalną sieć, aby odbierać obraz z kamery.
+        NSMicrophoneUsageDescription: Vena AI używa mikrofonu do prowadzenia rozmowy głosowej z Gemini.
+        NSCameraUsageDescription: Vena AI używa kamery iPhone’a lub okularów Meta, aby Gemini mogło opisywać otoczenie.
+        NSPhotoLibraryAddUsageDescription: Vena AI zapisuje zdjęcia wykonane podczas rozmowy w albumie Vena AI.
+        NSBluetoothAlwaysUsageDescription: Vena AI używa Bluetooth do wykrywania i łączenia okularów Meta.
+        NSLocalNetworkUsageDescription: Vena AI łączy się z okularami Meta przez lokalną sieć, aby odbierać obraz z kamery.
         NSBonjourServices:
           - _bonjour._tcp
         UIBackgroundModes:
