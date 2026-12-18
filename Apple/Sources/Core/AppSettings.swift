@@ -22,8 +22,11 @@ struct AppSettings: Codable, Equatable, Sendable {
     }
 
     private static var sharedPolishSystemInstruction: String? {
-        guard let url = Bundle(for: AppSettingsBundleToken.self)
-            .url(forResource: "gemini_system_instruction_pl", withExtension: "txt"),
+        let resourceURL = [Bundle.main, Bundle(for: AppSettingsBundleToken.self)]
+            .lazy
+            .compactMap { $0.url(forResource: "gemini_system_instruction_pl", withExtension: "txt") }
+            .first
+        guard let url = resourceURL,
               let prompt = try? String(contentsOf: url, encoding: .utf8) else {
             return nil
         }

@@ -760,6 +760,7 @@ private struct HistoryView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(favoritesOnly ? "favorites.empty" : "history.empty")
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(favoritesOnly
                 ? L("favorites.empty")

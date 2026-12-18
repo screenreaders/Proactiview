@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 final class AccessibilityAuditTests: XCTestCase {
     private var app: XCUIApplication!
@@ -52,6 +53,9 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @available(iOS 17.0, *)
     func testSystemowyAudytDostepnosci() throws {
+        XCTAssertTrue(element(identifier: "home.start").waitForExistence(timeout: 60))
+        XCTAssertTrue(element(identifier: "home.title").exists)
+
         var findings: [String] = []
         try app.performAccessibilityAudit { issue in
             let elementDetails: String
@@ -75,7 +79,7 @@ final class AccessibilityAuditTests: XCTestCase {
         app.terminate()
         app.launchArguments += [
             "-UIPreferredContentSizeCategoryName",
-            "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge"
+            UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue
         ]
         app.launch()
 
