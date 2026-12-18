@@ -79,23 +79,21 @@ struct TranscriptTextChunker {
 }
 
 enum LocalTtsVoicePolicy {
+    static func matchesLanguage(_ voiceLanguage: String, languageCode: String) -> Bool {
+        let requestedLanguage = languageIdentifier(languageCode)
+        guard !requestedLanguage.isEmpty else { return false }
+        return languageIdentifier(voiceLanguage).caseInsensitiveCompare(requestedLanguage) == .orderedSame
+    }
+
     static func selectAvailableVoice(
         voices: [LocalVoiceDescriptor],
         languageCode: String
     ) -> LocalVoiceDescriptor? {
         let requestedLocale = normalizedLocale(languageCode)
-        let requestedLanguage = Locale(identifier: languageCode).language.languageCode?.identifier
-            ?? languageCode.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init)
-            ?? ""
-        guard !requestedLanguage.isEmpty else { return nil }
+        guard !languageIdentifier(languageCode).isEmpty else { return nil }
 
         return voices
-            .filter { voice in
-                let candidateLanguage = Locale(identifier: voice.language).language.languageCode?.identifier
-                    ?? voice.language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init)
-                    ?? ""
-                return candidateLanguage.caseInsensitiveCompare(requestedLanguage) == .orderedSame
-            }
+            .filter { matchesLanguage($0.language, languageCode: languageCode) }
             .sorted { left, right in
                 let leftExact = normalizedLocale(left.language) == requestedLocale
                 let rightExact = normalizedLocale(right.language) == requestedLocale
@@ -104,6 +102,12 @@ enum LocalTtsVoicePolicy {
                 return left.identifier < right.identifier
             }
             .first
+    }
+
+    private static func languageIdentifier(_ value: String) -> String {
+        Locale(identifier: value).language.languageCode?.identifier
+            ?? value.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init)
+            ?? ""
     }
 
     private static func normalizedLocale(_ value: String) -> String {

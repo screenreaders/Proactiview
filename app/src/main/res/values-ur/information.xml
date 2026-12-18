@@ -17,9 +17,8 @@
     <string name="call_message_send">بھیجیں</string>
     <string name="call_message_error">پیغام نہیں بھیجا جا سکا۔</string>
     <string name="settings_version">آپ ورژن %1$s استعمال کر رہے ہیں۔</string>
-    <string name="settings_author">تخلیق کار: %1$s</string>
-    <string name="settings_email_label">ای میل:</string>
-    <string name="settings_email_error">ای میل ایپ نہیں کھل سکی۔</string>
+
+
     <string name="authors">مصنفین</string>
     <string name="diagnostics">تشخیص</string>
     <string name="diagnostics_permissions_heading">اجازتیں اور رسائی</string>
@@ -35,10 +34,36 @@
     <string name="diagnostics_key_configured">ترتیب دی گئی</string>
     <string name="diagnostics_key_missing">ترتیب نہیں دی گئی</string>
     <string name="diagnostics_connection_not_run">Gemini کنکشن: ٹیسٹ نہیں کیا گیا۔ اس اسکرین سے کوئی نیٹ ورک درخواست نہیں کی گئی۔</string>
+    <string name="diagnostics_report_heading">تشخیصی لاگ — پڑھنے اور منتخب کرنے کے قابل</string>
+    <string name="diagnostics_run_gemini_test">Gemini کنکشن ٹیسٹ کریں</string>
+    <string name="diagnostics_gemini_test_running">Gemini کنکشن چیک ہو رہا ہے اور آوازوں کی فہرست ڈاؤن لوڈ ہو رہی ہے…</string>
+    <string name="diagnostics_gemini_test_no_key">Gemini API کی محفوظ نہیں ہے۔ ٹیسٹ نہیں بھیجا گیا۔</string>
+    <plurals name="diagnostics_gemini_test_success"><item quantity="one">Gemini کنکشن کام کر رہا ہے۔ %1$d دستیاب آواز ڈاؤن لوڈ ہوئی۔</item><item quantity="other">Gemini کنکشن کام کر رہا ہے۔ %1$d دستیاب آوازیں ڈاؤن لوڈ ہوئیں۔</item></plurals>
+    <string name="diagnostics_gemini_test_failed">Gemini ٹیسٹ ناکام ہوا۔ API کی اور انٹرنیٹ کنکشن چیک کریں۔</string>
     <string name="diagnostics_meta_heading">Meta چشمہ</string>
     <string name="diagnostics_meta_unavailable">اس بلڈ میں Meta DAT دستیاب نہیں ہے۔</string>
     <string name="diagnostics_meta_registration">رجسٹریشن کی حالت: %1$s</string>
     <string name="diagnostics_meta_camera_consent">Meta چشمے کے کیمرے کے لیے رضامندی: %1$s</string>
     <string name="diagnostics_nearby_devices_permission">قریبی آلات کی اجازت: %1$s</string>
     <string name="diagnostics_meta_test_not_run">Meta چشمے کے کیمرہ اسٹریم کا ٹیسٹ: نہیں کیا گیا۔</string>
+    <string name="diagnostics_run_phone_camera_test">Run phone camera test</string>
+    <string name="diagnostics_run_microphone_test">Run microphone test</string>
+    <string name="diagnostics_local_test_notice">Local tests only: camera images and microphone audio are not saved or sent.</string>
+    <string name="diagnostics_test_permission_required">Grant the requested Android permission to run this test. No test result has been recorded.</string>
+    <string name="diagnostics_phone_camera_test_running">Phone camera test is running…</string>
+    <string name="diagnostics_phone_camera_local_test_success">Local phone-camera test passed: captured a JPEG of %1$d bytes. It was not saved or sent.</string>
+    <string name="diagnostics_phone_camera_local_test_failed">Local phone-camera test failed. No image was saved or sent.</string>
+    <string name="diagnostics_phone_camera_live_queue">Latest conversation: %1$d JPEG frames (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_phone_camera_live_no_frames">Latest conversation: no phone-camera JPEG frame was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_microphone_test_running">Microphone test is running. Speak briefly; audio is not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_success">Local microphone test passed: captured %1$d audio bytes. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_failed">Local microphone test failed. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_live_queue">Latest conversation: %1$d audio chunks (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_microphone_live_no_audio">Latest conversation: no microphone audio chunk was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_live_call_not_run">No conversation has been recorded by this diagnostic screen yet.</string>
+    <string name="diagnostics_local_test_interrupted">The local test was interrupted before completion; no test result was recorded.</string>
+    <string name="diagnostics_local_test_call_active">End the live conversation before running a separate local test. The live queue result is shown above.</string>
+    <string name="author_vena_story_heading">VENA کے بارے میں</string>
+    <string name="author_vena_story">VENA کی بنیاد Tadeusz Rogowski کے نابینا فرد کی حیثیت سے ذاتی تجربے اور خودمختاری اور معلومات تک رسائی کو سہارا دینے کی خواہش پر ہے۔ اس منصوبے کی تحریک Wena تھی، جو سفید سوئس شیفرڈ نسل کی رہنما کتیا تھی اور 15 سال تک ان کے ساتھ رہی۔ VENA کا مقصد دنیا کو جاننے میں مدد دینا ہے، نہ کہ انسان اور رہنما کتے کے تعلق کی جگہ لینا۔</string>
+
 </resources>

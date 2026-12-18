@@ -2,7 +2,7 @@
     <shortcut
         android:shortcutId="start_call"
         android:enabled="true"
-        android:icon="@drawable/ic_app"
+        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/shortcut_short"
         android:shortcutLongLabel="@string/start_call">
         <intent

@@ -104,6 +104,11 @@
 "settings.echo_protection" = "Additional echo protection";
 "settings.echo_protection_info" = "When enabled, microphone audio is not sent while Gemini is playing. Natural voice interruption is then unavailable.";
 "settings.local_tts" = "Read responses with a local voice";
+"settings.local_tts_speed" = "Local voice speed";
+"settings.local_tts_speed_value" = "Speech speed: %d percent";
+"settings.local_tts_volume" = "Local voice volume";
+"settings.local_tts_volume_value" = "Speech volume: %d percent";
+"settings.local_tts_adjustment_hint" = "Adjusts only the local spoken response, not device volume or Gemini audio.";
 "settings.local_tts_voice" = "System voice";
 "settings.local_tts_info" = "Reads Gemini transcripts using a system voice available on the device. If no voice for the conversation language is available, Gemini audio playback remains enabled.";
 "settings.local_tts_unavailable" = "No matching system voice is available. The app will play Gemini audio.";
@@ -217,6 +222,9 @@
 "home.authors" = "Authors";
 "home.diagnostics" = "Diagnostics";
 "home.help" = "Help";
+"home.whats_new" = "What’s new";
+"whats_new.version" = "What’s new in %@";
+"whats_new.content" = "Vena AI now has two main sections: Vena AI and Settings. Help, Authors, and Diagnostics are available from the home screen. The Meta camera diagnostic checks one frame on the device and does not send the image to Gemini.";
 "help.title_mobile" = "Mobile tips";
 "help.shake" = "Shake during a call to pause the microphone, camera and flashlight. Shake again to restore the previous state. You can turn the gesture off or change its sensitivity in Settings. Shaking also pauses screen sharing.";
 "help.history_mobile" = "In History or Favorites, use the screen reader actions on a conversation or touch and hold it. You can continue, rename, share, add or remove a favorite, delete, or select several conversations.";

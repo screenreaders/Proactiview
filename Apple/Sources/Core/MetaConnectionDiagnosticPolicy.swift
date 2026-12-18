@@ -1,5 +1,30 @@
 import Foundation
 
+enum CameraDiagnosticStage: String, CaseIterable {
+    case notRun = "not_run"
+    case sdkInitialization = "sdk_initialization"
+    case appRegistration = "app_registration"
+    case deviceMonitoring = "device_monitoring"
+    case deviceConnection = "device_connection"
+    case cameraPermissionCheck = "camera_permission_check"
+    case cameraPermissionDenied = "camera_permission_denied"
+    case sessionCreate = "session_create"
+    case sessionStart = "session_start"
+    case sessionPaused = "session_paused"
+    case cameraCapability = "camera_capability"
+    case streamStart = "stream_start"
+    case streamPaused = "stream_paused"
+    case streamFailure = "stream_failure"
+    case firstFrame = "first_frame"
+    case frameDecode = "frame_decode"
+    case sessionStop = "session_stop"
+    case complete = "complete"
+    case busy = "busy"
+    case unavailable = "unavailable"
+
+    var code: String { rawValue }
+}
+
 enum MetaConnectionDiagnosticPolicy {
     enum AvailabilityStatus: Equatable {
         case unknown

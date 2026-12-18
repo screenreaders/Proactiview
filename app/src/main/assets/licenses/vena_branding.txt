@@ -1,0 +1,48 @@
+VENA — FOTOGRAFIA REFERENCYJNA DO LOGO
+
+Wybrany materiał przedstawia białego owczarka szwajcarskiego Djinna.
+Nie przedstawia Veny, psa przewodnika Waldka. Ma reprezentować rasę jako
+materiał do identyfikacji wizualnej aplikacji „Vena - Virtual Eyes, Narrating Assistant”.
+
+Autor fotografii: Durdur31.
+Źródło oryginału: https://commons.wikimedia.org/wiki/File:Djinn.JPG
+Źródło wykorzystanego wcześniejszego kadru:
+https://commons.wikimedia.org/wiki/File:White_Swiss_Shepherd_Dog_Djinn_(cropped).JPG
+Autor kadrowania opublikowanego w Commons: Justlettersandnumbers.
+
+Status praw na obu stronach Commons: PD-self — autor deklaruje przekazanie
+utworu do domeny publicznej. Gdy takie przekazanie nie jest możliwe w danym
+kraju, udziela każdemu prawa do użycia w dowolnym celu bez warunków,
+z wyjątkiem warunków wymaganych prawem. Pozwala to oprzeć na fotografii
+opracowanie, kadr i grafikę aplikacji, także komercyjnej, zgodnie z tym
+zezwoleniem. Zachowujemy informację o autorze i źródle. Nie jest to
+licencja na wyłączność ani dowód, że autor popiera aplikację.
+
+Brzmienie deklaracji autora widoczne w źródle:
+“I, the copyright holder of this work, release this work into the public
+domain. This applies worldwide. In some countries this may not be legally
+possible; if so: I grant anyone the right to use this work for any purpose,
+without any conditions, unless such conditions are required by law.”
+
+Pliki:
+1. owczarek-szwajcarski-djinn-1920.jpg — pobrana wersja 1920 × 1440 pikseli
+   kadru z Commons. Nie jest pełnym oryginałem aparatu. Strona oryginalnego
+   Djinn.JPG podaje 3072 × 2304 piksele; bezpośredni serwer oryginałów
+   zwracał HTTP 429, dlatego użyto dostępnej wersji 1920 pikseli.
+2. owczarek-portret-kadr.png — wykonany lokalnie kwadratowy kadr głowy,
+   690 × 690 pikseli, bez sztucznego powiększania. Obszar źródłowy:
+   x=938, y=158, prawa krawędź=1628, dolna krawędź=848.
+   Zmiana: kadrowanie i zapis PNG. Nie wykonano retuszu ani generowania psa.
+
+Adres pobranej wersji:
+https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/White_Swiss_Shepherd_Dog_Djinn_%28cropped%29.JPG/1920px-White_Swiss_Shepherd_Dog_Djinn_%28cropped%29.JPG
+
+Opis: biały, długowłosy owczarek ze stojącymi uszami, czarnym nosem,
+ciemnymi oczami i wysuniętym językiem. Głowa zwrócona w prawo,
+w ujęciu trzy czwarte. Tło: niebieskie niebo i śnieg.
+Oba uszy, nos i język mieszczą się w kadrze.
+
+Ocena: wystarczająco szczegółowy materiał do projektu fotograficznej ikony
+lub autorskiego uproszczenia. Nie jest jeszcze gotową ikoną adaptacyjną;
+małe rozmiary, maski i kontrast wymagają oddzielnych testów. W tej operacji
+nie podmieniono zasobów aplikacji i nie przebudowano APK.

@@ -30,6 +30,7 @@ final class MetaWearablesController: ObservableObject {
     @Published private(set) var availabilityStatus = MetaConnectionDiagnosticPolicy.AvailabilityStatus.unknown
     @Published private(set) var isConnectionDiagnosticRunning = false
     @Published private(set) var lastError: String?
+    private(set) var lastConnectionDiagnosticStage = CameraDiagnosticStage.notRun
 
     private let wearables: (any WearablesInterface)?
     private var selector: AutoDeviceSelector?
@@ -37,9 +38,11 @@ final class MetaWearablesController: ObservableObject {
     private var deviceTask: Task<Void, Never>?
     private var availabilityTask: Task<Void, Never>?
     private var sessionTask: Task<Void, Never>?
+    private var sessionErrorTask: Task<Void, Never>?
     private var deviceSession: DeviceSession?
     private var cameraCapability: Camera?
     private var frameToken: (any AnyListenerToken)?
+    private var stateToken: (any AnyListenerToken)?
     private var errorToken: (any AnyListenerToken)?
     private var voiceInvocationStream: VoiceInvocationsStream?
     private var voiceInvocationToken: (any AnyListenerToken)?
@@ -49,6 +52,7 @@ final class MetaWearablesController: ObservableObject {
     private var lastFrameTime = Date.distantPast
     private var latestFrame: Data?
     private var diagnosticFrameContinuation: AsyncStream<DiagnosticFrameEvent>.Continuation?
+    private var cameraPermissionCheckGeneration: UInt64 = 0
 
     var onConnectionChange: (@MainActor (Bool) -> Void)?
     var onUnexpectedSessionStop: (@MainActor () -> Void)?
@@ -60,7 +64,10 @@ final class MetaWearablesController: ObservableObject {
     private enum DiagnosticFrameEvent {
         case frame(Data)
         case failed
+        case frameDecodeFailed
     }
+
+    var lastConnectionDiagnosticStageCode: String { lastConnectionDiagnosticStage.code }
 
     init() {
         let initialization = MetaWearablesControllerInitializationPolicy.resolve(
@@ -137,37 +144,53 @@ final class MetaWearablesController: ObservableObject {
 
     func checkCameraPermission() async -> Bool {
         guard let wearables, registrationState == .registered else {
+            cameraPermissionCheckGeneration &+= 1
             hasCameraPermission = false
             hasCheckedCameraPermission = false
             return false
         }
+        cameraPermissionCheckGeneration &+= 1
+        let generation = cameraPermissionCheckGeneration
+        hasCameraPermission = false
+        hasCheckedCameraPermission = false
         do {
-            hasCameraPermission = try await wearables.checkPermissionStatus(.camera) == .granted
+            let granted = try await wearables.checkPermissionStatus(.camera) == .granted
+            guard generation == cameraPermissionCheckGeneration else { return false }
+            hasCameraPermission = granted
             hasCheckedCameraPermission = true
         } catch {
+            guard generation == cameraPermissionCheckGeneration else { return false }
             lastError = error.localizedDescription
             hasCameraPermission = false
-            hasCheckedCameraPermission = true
+            hasCheckedCameraPermission = false
         }
         return hasCameraPermission
     }
 
     private func checkCameraPermissionForDiagnostic() async -> MetaConnectionDiagnosticPolicy.Result? {
         guard let wearables, registrationState == .registered else {
+            cameraPermissionCheckGeneration &+= 1
             hasCameraPermission = false
             hasCheckedCameraPermission = false
             return .appNotRegistered
         }
+        cameraPermissionCheckGeneration &+= 1
+        let generation = cameraPermissionCheckGeneration
+        hasCameraPermission = false
+        hasCheckedCameraPermission = false
         do {
-            hasCameraPermission = try await wearables.checkPermissionStatus(.camera) == .granted
+            let granted = try await wearables.checkPermissionStatus(.camera) == .granted
+            guard generation == cameraPermissionCheckGeneration else { return .unavailable }
+            hasCameraPermission = granted
             hasCheckedCameraPermission = true
             return MetaConnectionDiagnosticPolicy.cameraPermissionResult(
                 querySucceeded: true,
-                granted: hasCameraPermission
+                granted: granted
             )
         } catch {
+            guard generation == cameraPermissionCheckGeneration else { return .unavailable }
             hasCameraPermission = false
-            hasCheckedCameraPermission = true
+            hasCheckedCameraPermission = false
             return MetaConnectionDiagnosticPolicy.cameraPermissionResult(
                 querySucceeded: false,
                 granted: false
@@ -179,24 +202,43 @@ final class MetaWearablesController: ObservableObject {
         guard let wearables, registrationState == .registered else {
             throw MetaWearablesError.appNotRegistered
         }
+        cameraPermissionCheckGeneration &+= 1
+        let generation = cameraPermissionCheckGeneration
+        hasCameraPermission = false
+        hasCheckedCameraPermission = false
         let status = try await wearables.requestPermission(.camera)
+        guard generation == cameraPermissionCheckGeneration else { return hasCameraPermission }
         hasCameraPermission = status == .granted
         hasCheckedCameraPermission = true
         return hasCameraPermission
     }
 
     func runConnectionDiagnostic(quality: CameraFrameQuality) async -> MetaConnectionDiagnosticPolicy.Result {
-        guard !isConnectionDiagnosticRunning else { return .cameraBusy }
-        guard wearables != nil else { return .unavailable }
-        guard isConversationActive?() != true else { return .cameraBusy }
-        guard deviceSession == nil, cameraCapability == nil else { return .cameraBusy }
+        guard !isConnectionDiagnosticRunning else {
+            lastConnectionDiagnosticStage = .busy
+            return .cameraBusy
+        }
+        guard wearables != nil else {
+            lastConnectionDiagnosticStage = .sdkInitialization
+            return .unavailable
+        }
+        guard isConversationActive?() != true else {
+            lastConnectionDiagnosticStage = .busy
+            return .cameraBusy
+        }
+        guard deviceSession == nil, cameraCapability == nil else {
+            lastConnectionDiagnosticStage = .busy
+            return .cameraBusy
+        }
 
+        lastConnectionDiagnosticStage = .appRegistration
         if let preflight = MetaConnectionDiagnosticPolicy.preflight(
             registered: registrationState == .registered,
             connectionKnown: hasCheckedConnectionStatus,
             glassesConnected: isDeviceConnected,
             cameraPermissionGranted: nil
         ) {
+            lastConnectionDiagnosticStage = diagnosticStage(for: preflight)
             return preflight
         }
 
@@ -212,10 +254,15 @@ final class MetaWearablesController: ObservableObject {
         diagnosticFrameContinuation = continuation
 
         do {
+            lastConnectionDiagnosticStage = .cameraPermissionCheck
             if let permissionGate = await checkCameraPermissionForDiagnostic() {
+                lastConnectionDiagnosticStage = permissionGate == .cameraPermissionRequired
+                    ? .cameraPermissionDenied
+                    : .cameraPermissionCheck
                 continuation.finish()
                 return permissionGate
             }
+            lastConnectionDiagnosticStage = .sessionCreate
             try await startCamera(
                 quality: quality,
                 frameHandler: { frame in
@@ -224,13 +271,22 @@ final class MetaWearablesController: ObservableObject {
                 },
                 allowDuringDiagnostic: true
             )
+            if lastConnectionDiagnosticStage == .streamStart {
+                lastConnectionDiagnosticStage = .firstFrame
+            }
             let result = await waitForDiagnosticFrame(events)
             continuation.finish()
+            let stageBeforeStop = lastConnectionDiagnosticStage
+            lastConnectionDiagnosticStage = .sessionStop
             guard await stopCamera() else { return .cameraStopFailed }
+            lastConnectionDiagnosticStage = result == .cameraStreamOK ? .complete : stageBeforeStop
             return result
         } catch {
             continuation.finish()
+            let stageBeforeStop = lastConnectionDiagnosticStage
+            lastConnectionDiagnosticStage = .sessionStop
             guard await stopCamera() else { return .cameraStopFailed }
+            lastConnectionDiagnosticStage = stageBeforeStop
             return diagnosticResult(for: error)
         }
     }
@@ -252,23 +308,63 @@ final class MetaWearablesController: ObservableObject {
         allowDuringDiagnostic: Bool
     ) async throws {
         guard allowDuringDiagnostic || !isConnectionDiagnosticRunning else {
+            if isConnectionDiagnosticRunning { lastConnectionDiagnosticStage = .busy }
             throw MetaWearablesError.cameraBusy
         }
-        guard let wearables, isDeviceConnected else { throw MetaWearablesError.noConnectedGlasses }
+        guard let wearables, isDeviceConnected else {
+            if isConnectionDiagnosticRunning { lastConnectionDiagnosticStage = .deviceConnection }
+            throw MetaWearablesError.noConnectedGlasses
+        }
         if allowDuringDiagnostic {
-            guard hasCameraPermission else { throw MetaWearablesError.cameraPermissionRequired }
+            guard hasCameraPermission else {
+                lastConnectionDiagnosticStage = .cameraPermissionDenied
+                throw MetaWearablesError.cameraPermissionRequired
+            }
         } else {
             guard await checkCameraPermission() else { throw MetaWearablesError.cameraPermissionRequired }
         }
+        if allowDuringDiagnostic { lastConnectionDiagnosticStage = .sessionStop }
         guard await stopCamera() else { throw MetaWearablesError.sessionStopTimeout }
 
         let selector = self.selector ?? AutoDeviceSelector(wearables: wearables)
         self.selector = selector
+        if allowDuringDiagnostic { lastConnectionDiagnosticStage = .sessionCreate }
         let session = try wearables.createSession(deviceSelector: selector)
         deviceSession = session
-        let states = session.stateStream()
+        let startStates = session.stateStream()
+        let startErrors = session.errorStream()
+        let lifetimeStates = session.stateStream()
+        let lifetimeErrors = session.errorStream()
+        sessionTask = Task { [weak self] in
+            for await state in lifetimeStates {
+                guard !Task.isCancelled else { return }
+                if state == .paused,
+                   self?.isConnectionDiagnosticRunning == true,
+                   self?.lastConnectionDiagnosticStage != .sessionStop,
+                   self?.lastConnectionDiagnosticStage != .complete,
+                   self?.lastConnectionDiagnosticStage != .notRun {
+                    self?.lastConnectionDiagnosticStage = .sessionPaused
+                }
+                if state == .started, self?.isConnectionDiagnosticRunning == true,
+                   self?.lastConnectionDiagnosticStage == .sessionPaused {
+                    self?.lastConnectionDiagnosticStage = .streamStart
+                }
+                if state == .stopped {
+                    await self?.handleUnexpectedSessionStop()
+                    return
+                }
+            }
+        }
+        sessionErrorTask = Task { [weak self] in
+            for await error in lifetimeErrors {
+                guard !Task.isCancelled else { return }
+                self?.handleUnexpectedSessionError(error)
+                return
+            }
+        }
+        if allowDuringDiagnostic { lastConnectionDiagnosticStage = .sessionStart }
         try session.start()
-        guard await waitForSessionStart(states) else {
+        guard await waitForSessionStart(startStates, errors: startErrors) else {
             await stopCamera()
             throw MetaWearablesError.sessionStartTimeout
         }
@@ -278,6 +374,7 @@ final class MetaWearablesController: ObservableObject {
             resolution: quality.metaResolution,
             frameRate: 2
         )
+        if allowDuringDiagnostic { lastConnectionDiagnosticStage = .cameraCapability }
         guard let camera = try session.addCamera(config: configuration) else {
             await stopCamera()
             throw MetaWearablesError.cameraUnavailable
@@ -288,42 +385,87 @@ final class MetaWearablesController: ObservableObject {
         lastFrameTime = .distantPast
         frameToken = camera.stream.videoFramePublisher.listen { [weak self] frame in
             guard let image = frame.makeUIImage(),
-                  let jpeg = image.jpegData(compressionQuality: 0.62) else { return }
+                  let jpeg = image.jpegData(compressionQuality: 0.62) else {
+                Task { @MainActor [weak self] in
+                    guard let self, self.isConnectionDiagnosticRunning else { return }
+                    self.lastConnectionDiagnosticStage = .frameDecode
+                    self.diagnosticFrameContinuation?.yield(.frameDecodeFailed)
+                }
+                return
+            }
             Task { @MainActor [weak self] in
                 self?.publishFrame(jpeg)
+            }
+        }
+        stateToken = camera.stream.statePublisher.listen { [weak self] state in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                switch state {
+                case .streaming:
+                    if self.isConnectionDiagnosticRunning,
+                       self.lastConnectionDiagnosticStage == .streamStart
+                        || self.lastConnectionDiagnosticStage == .sessionPaused
+                        || self.lastConnectionDiagnosticStage == .streamPaused {
+                        self.lastConnectionDiagnosticStage = .firstFrame
+                    }
+                case .paused:
+                    if self.isConnectionDiagnosticRunning,
+                       self.lastConnectionDiagnosticStage != .sessionStop,
+                       self.lastConnectionDiagnosticStage != .complete,
+                       self.lastConnectionDiagnosticStage != .notRun {
+                        self.lastConnectionDiagnosticStage = .streamPaused
+                    }
+                case .stopped:
+                    guard self.isConnectionDiagnosticRunning,
+                          self.lastConnectionDiagnosticStage != .sessionStop,
+                          self.lastConnectionDiagnosticStage != .complete else { return }
+                    if self.lastConnectionDiagnosticStage == .firstFrame
+                        || self.lastConnectionDiagnosticStage == .frameDecode
+                        || self.lastConnectionDiagnosticStage == .sessionPaused
+                        || self.lastConnectionDiagnosticStage == .streamPaused {
+                        self.lastConnectionDiagnosticStage = .streamFailure
+                    }
+                    self.diagnosticFrameContinuation?.yield(.failed)
+                default:
+                    break
+                }
             }
         }
         errorToken = camera.stream.errorPublisher.listen { [weak self] error in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.diagnosticFrameContinuation?.yield(.failed)
-                guard !self.isConnectionDiagnosticRunning else { return }
+                if self.isConnectionDiagnosticRunning {
+                    if self.lastConnectionDiagnosticStage == .firstFrame
+                        || self.lastConnectionDiagnosticStage == .frameDecode
+                        || self.lastConnectionDiagnosticStage == .sessionPaused
+                        || self.lastConnectionDiagnosticStage == .streamPaused {
+                        self.lastConnectionDiagnosticStage = .streamFailure
+                    }
+                    self.diagnosticFrameContinuation?.yield(.failed)
+                    return
+                }
                 self.lastError = error.localizedDescription
                 self.onCameraStreamFailure?(error.localizedDescription)
             }
         }
+        if allowDuringDiagnostic { lastConnectionDiagnosticStage = .streamStart }
         camera.stream.start()
-        sessionTask = Task { [weak self, session] in
-            for await state in session.stateStream() {
-                guard !Task.isCancelled else { return }
-                if state == .stopped {
-                    await self?.handleUnexpectedSessionStop()
-                    return
-                }
-            }
-        }
     }
 
     @discardableResult
     func stopCamera() async -> Bool {
         sessionTask?.cancel()
         sessionTask = nil
+        sessionErrorTask?.cancel()
+        sessionErrorTask = nil
         frameHandler = nil
         latestFrame = nil
         lastFrameTime = .distantPast
         await frameToken?.cancel()
+        await stateToken?.cancel()
         await errorToken?.cancel()
         frameToken = nil
+        stateToken = nil
         errorToken = nil
 
         guard let session = deviceSession else {
@@ -366,6 +508,8 @@ final class MetaWearablesController: ObservableObject {
                         return .cameraStreamOK
                     case .failed:
                         return .cameraStreamFailed
+                    case .frameDecodeFailed:
+                        return .cameraStreamFailed
                     case .frame:
                         continue
                     }
@@ -406,13 +550,33 @@ final class MetaWearablesController: ObservableObject {
         }
     }
 
-    private func waitForSessionStart(_ states: AsyncStream<DeviceSessionState>) async -> Bool {
+    private func diagnosticStage(for result: MetaConnectionDiagnosticPolicy.Result) -> CameraDiagnosticStage {
+        switch result {
+        case .unavailable: .unavailable
+        case .connectionUnknown, .glassesNotConnected: .deviceConnection
+        case .appNotRegistered: .appRegistration
+        case .cameraPermissionRequired: .cameraPermissionDenied
+        case .cameraStreamOK: .complete
+        case .cameraStreamFailed, .cameraStreamTimeout: .firstFrame
+        case .cameraStopFailed: .sessionStop
+        case .cameraBusy: .busy
+        }
+    }
+
+    private func waitForSessionStart(
+        _ states: AsyncStream<DeviceSessionState>,
+        errors: AsyncStream<DeviceSessionError>
+    ) async -> Bool {
         await withTaskGroup(of: Bool.self) { group in
             group.addTask {
                 for await state in states {
                     if state == .started { return true }
                     if state == .stopped { return false }
                 }
+                return false
+            }
+            group.addTask {
+                for await _ in errors { return false }
                 return false
             }
             group.addTask {
@@ -428,6 +592,7 @@ final class MetaWearablesController: ObservableObject {
     private func updateRegistrationState(_ state: RegistrationState) {
         registrationState = state
         guard state == .registered else {
+            cameraPermissionCheckGeneration &+= 1
             hasCameraPermission = false
             hasCheckedCameraPermission = false
             return
@@ -517,17 +682,48 @@ final class MetaWearablesController: ObservableObject {
 
     private func handleUnexpectedSessionStop() async {
         let isDiagnostic = isConnectionDiagnosticRunning
-        diagnosticFrameContinuation?.yield(.failed)
+        if isDiagnostic {
+            if lastConnectionDiagnosticStage == .firstFrame
+                || lastConnectionDiagnosticStage == .frameDecode
+                || lastConnectionDiagnosticStage == .sessionPaused
+                || lastConnectionDiagnosticStage == .streamPaused {
+                lastConnectionDiagnosticStage = .streamFailure
+            }
+            diagnosticFrameContinuation?.yield(.failed)
+        }
         await frameToken?.cancel()
+        await stateToken?.cancel()
         await errorToken?.cancel()
+        frameToken = nil
+        stateToken = nil
+        errorToken = nil
+        sessionErrorTask?.cancel()
+        sessionErrorTask = nil
         cameraCapability = nil
         deviceSession = nil
-        frameToken = nil
-        errorToken = nil
         sessionTask = nil
         frameHandler = nil
         latestFrame = nil
         if !isDiagnostic { onUnexpectedSessionStop?() }
+    }
+
+    private func handleUnexpectedSessionError(_ error: DeviceSessionError) {
+        guard deviceSession != nil else { return }
+        if isConnectionDiagnosticRunning {
+            guard lastConnectionDiagnosticStage != .sessionStop,
+                  lastConnectionDiagnosticStage != .complete else { return }
+            if lastConnectionDiagnosticStage == .firstFrame
+                || lastConnectionDiagnosticStage == .frameDecode
+                || lastConnectionDiagnosticStage == .sessionPaused
+                || lastConnectionDiagnosticStage == .streamPaused {
+                lastConnectionDiagnosticStage = .streamFailure
+            }
+            diagnosticFrameContinuation?.yield(.failed)
+        } else {
+            lastError = error.localizedDescription
+            onCameraStreamFailure?(error.localizedDescription)
+        }
+        deviceSession?.stop()
     }
 }
 

@@ -5,8 +5,8 @@
     <string name="settings">Ustawienia</string>
     <string name="voice_heading">Głos asystenta</string>
     <string name="meta_glasses_heading">Okulary Meta</string>
-    <string name="meta_glasses_info">Najpierw zarejestruj Proactiview w Meta AI, a potem sparuj tam okulary. Przycisk rejestracji otwiera Meta AI, ale sam nie łączy okularów. Gdy są połączone, Proactiview użyje ich kamery; po rozłączeniu przełączy się na kamerę telefonu.</string>
-    <string name="meta_glasses_register">Zarejestruj Proactiview w Meta AI</string>
+    <string name="meta_glasses_info">Najpierw zarejestruj Vena AI w Meta AI, a potem sparuj tam okulary. Przycisk rejestracji otwiera Meta AI, ale sam nie łączy okularów. Gdy są połączone, aplikacja użyje ich kamery; po rozłączeniu przełączy się na kamerę telefonu.</string>
+    <string name="meta_glasses_register">Zarejestruj Vena AI w Meta AI</string>
     <string name="meta_glasses_status_registered">Aplikacja zarejestrowana w Meta AI</string>
     <string name="meta_glasses_status_not_registered">Aplikacja niezarejestrowana w Meta AI</string>
     <string name="meta_glasses_status_registering">Rejestracja aplikacji w toku</string>
@@ -117,8 +117,8 @@
     <string name="assistant_instruction">Jesteś rzeczowym, przyjaznym asystentem wizualnym osoby niewidomej lub słabowidzącej. Mów w języku użytkownika. Jeśli użytkownik jeszcze się nie odezwał, mów po polsku. Gdy otrzymujesz obraz z kamery, z własnej inicjatywy wspominaj o istotnych zmianach związanych z tym, co użytkownik robi lub o co pyta. Gdy to przydatne, krótko opisuj położenie względem użytkownika lub kadru. Gdy szczegóły są niepewne, powiedz o tym i podaj krótką, konkretną wskazówkę, jak przesunąć lub obrócić aparat albo przedmiot, żeby w kadrze było widać więcej. Unikaj powtarzania opisu sceny, która się nie zmieniła.</string>
     <string name="settings_saved">Ustawienia zapisane.</string>
     <string name="settings_save_error">Nie udało się zapisać ustawień.</string>
-    <string name="welcome_title">Witaj w Proactiview</string>
-    <string name="welcome_description">Proactiview łączy Cię z Gemini 4 Live. Dzięki Proactive Video Gemini może samodzielnie opisać istotną zmianę w obrazie z kamery, nawet gdy o nic nie pytasz. Aby zacząć, wprowadź klucz API Gemini.</string>
+    <string name="welcome_title">Witaj w Vena AI</string>
+    <string name="welcome_description">Vena AI łączy Cię z Gemini 4 Live. Dzięki Proactive Video Gemini może samodzielnie opisać istotną zmianę w obrazie z kamery, nawet gdy o nic nie pytasz. Aby zacząć, wprowadź klucz API Gemini.</string>
     <string name="backup_heading">Kopia danych</string>
     <string name="backup_notice">Możesz zaimportować oraz wyeksportować plik zawierający historię rozmów i ustawienia aplikacji.</string>
     <string name="backup_import">Zaimportuj historię i ustawienia</string>
@@ -183,18 +183,28 @@
     <string name="local_tts_switch">Odczytuj odpowiedzi lokalnym głosem Androida</string>
     <string name="history_recording_switch">Zapisuj i transkrybuj rozmowy Gemini</string>
     <string name="local_tts_info">Odczytuje transkrypcję Gemini zainstalowanym głosem Androida dla języka rozmowy, który nie wymaga internetu. Jeśli takiego głosu nie ma, Proactiview odtworzy audio Gemini. Gemini Live może nadal generować audio online; to ustawienie zmienia tylko odtwarzanie, a nie analizę obrazu. Aby zmienić domyślny mechanizm, otwórz ustawienia Androida, a następnie znajdź sekcję „Synteza mowy” (jej nazwa i położenie zależą od producenta).</string>
+    <string name="local_tts_speed">Tempo głosu lokalnego</string>
+    <string name="local_tts_speed_value">Tempo mowy: %1$d%%</string>
+    <string name="local_tts_volume">Głośność głosu lokalnego</string>
+    <string name="local_tts_volume_value">Głośność mowy: %1$d%%</string>
     <string name="local_tts_unavailable">Brak zgodnego głosu Androida działającego offline. W tej rozmowie Proactiview odtworzy audio Gemini.</string>
-    <string name="local_tts_catalog_button">Pokaż dostępne mechanizmy i głosy TTS</string>
-    <string name="local_tts_catalog_title">Dostępne mechanizmy i głosy TTS</string>
+
+
     <string name="local_tts_catalog_loading">Odczytuję zainstalowane mechanizmy i głosy TTS…</string>
-    <string name="local_tts_catalog_empty">System nie zwrócił żadnych mechanizmów TTS ani głosów.</string>
+
     <string name="local_tts_catalog_engine">Mechanizm: %1$s%2$s</string>
     <string name="local_tts_catalog_default_suffix"> (domyślny systemowy)</string>
-    <string name="local_tts_catalog_voice">Głos: %1$s — %2$s — %3$s</string>
+
     <string name="local_tts_catalog_offline">działa bez połączenia z internetem</string>
     <string name="local_tts_catalog_online">może wymagać połączenia z internetem</string>
-    <string name="local_tts_catalog_no_voices">Ten mechanizm nie udostępnił głosów.</string>
-    <string name="local_tts_catalog_engine_unavailable">Nie udało się odczytać głosów mechanizmu: %1$s</string>
-    <string name="local_tts_system_settings">Otwórz ustawienia Androida</string>
-    <string name="local_tts_system_settings_unavailable">Nie udało się otworzyć ustawień Androida.</string>
+
+    <string name="welcome_title_meta">Witamy w Vena AI</string>
+    <string name="welcome_description_meta">Vena AI łączy Cię z Gemini 4 Live. Dzięki Proactive Video Gemini może samodzielnie opisać istotną zmianę w obrazie z kamery, nawet gdy o nic nie pytasz. Aby zacząć, wprowadź klucz API Gemini.</string>
+    <string name="local_tts_catalog_installed_button">Pokaż zainstalowane głosy systemowe</string>
+    <string name="local_tts_catalog_installed_title">Zainstalowane systemowe mechanizmy TTS</string>
+    <string name="local_tts_catalog_installed_empty">Nie znaleziono zainstalowanego mechanizmu TTS z zainstalowanymi głosami.</string>
+    <string name="local_tts_catalog_languages_title">Języki mechanizmu: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Zainstalowane głosy: %1$s</string>
+    <string name="local_tts_catalog_back">Wstecz</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
 </resources>

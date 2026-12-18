@@ -155,19 +155,15 @@
     <string name="local_tts_unavailable">Keine passende Android-Offline-Stimme verfügbar. In diesem Gespräch wird Gemini-Audio abgespielt.</string>
 
     <string name="history_recording_switch">Gemini-Unterhaltungen aufzeichnen und transkribieren</string>
-    <string name="local_tts_catalog_button">Verfügbare TTS-Engines und Stimmen anzeigen</string>
+
     <string name="local_tts_catalog_default_suffix"> (Systemstandard)</string>
-    <string name="local_tts_catalog_empty">Das System hat keine TTS-Engines oder Stimmen zurückgegeben.</string>
+
     <string name="local_tts_catalog_engine">Engine: %1$s%2$s</string>
-    <string name="local_tts_catalog_engine_unavailable">Stimmen für diese Engine konnten nicht gelesen werden: %1$s</string>
+
     <string name="local_tts_catalog_loading">Installierte TTS-Engines und Stimmen werden gelesen…</string>
-    <string name="local_tts_catalog_no_voices">Für diese Engine wurden keine Stimmen gemeldet.</string>
+
     <string name="local_tts_catalog_offline">funktioniert ohne Netzwerkverbindung</string>
     <string name="local_tts_catalog_online">benötigt möglicherweise eine Netzwerkverbindung</string>
-    <string name="local_tts_catalog_title">Verfügbare TTS-Engines und Stimmen</string>
-    <string name="local_tts_catalog_voice">Stimme: %1$s — %2$s — %3$s</string>
-    <string name="local_tts_system_settings">Android-Einstellungen öffnen</string>
-    <string name="local_tts_system_settings_unavailable">Android-Einstellungen konnten nicht geöffnet werden.</string>
     <string name="meta_camera_quality_heading">Bildqualität der Meta-Brille</string>
     <string name="meta_glasses_diagnostic">Verbindung der Brille testen</string>
     <string name="meta_glasses_diagnostic_busy">Die Brillenkamera wird bereits verwendet. Beende das Gespräch oder stoppe die Kamera und versuche es erneut.</string>
@@ -199,4 +195,17 @@
 
     <string name="key_show">API-Schlüssel anzeigen</string>
     <string name="key_hide">API-Schlüssel ausblenden</string>
+    <string name="welcome_title_meta">Willkommen bei Vena AI</string>
+    <string name="welcome_description_meta">Vena AI verbindet dich mit Gemini 4 Live. Gemini kann wichtige Änderungen im Kamerabild beschreiben. Gib deinen Gemini-API-Schlüssel ein, um zu beginnen.</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed system TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
+    <string name="local_tts_speed">Tempo der lokalen Stimme</string>
+    <string name="local_tts_speed_value">Sprechtempo: %1$d%%</string>
+    <string name="local_tts_volume">Lautstärke der lokalen Stimme</string>
+    <string name="local_tts_volume_value">Sprachlautstärke: %1$d%%</string>
 </resources>

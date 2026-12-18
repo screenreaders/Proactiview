@@ -47,6 +47,10 @@ final class AppModel: ObservableObject {
     private var activeTranscriptSpeaker: Bool?
     private var continuedConversationID: UUID?
     private var diagnosticAudioPacketCount = 0
+    private var diagnosticPCMBufferCount = 0
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    private var diagnosticMetaFrameCount = 0
+#endif
     private var preConnectionResponseAudio: [Data] = []
     private var shouldStartCameraForSession = false
     private var connectionCuePlayed = false
@@ -126,7 +130,11 @@ final class AppModel: ObservableObject {
                 continuedConversationID = nil
             }
             if previousSettings.localTtsEnabled != newSettings.localTtsEnabled
-                || (newSettings.localTtsEnabled && previousSettings.languageCode != newSettings.languageCode) {
+                || (newSettings.localTtsEnabled && (
+                    previousSettings.languageCode != newSettings.languageCode
+                    || previousSettings.localTtsSpeedPercent != newSettings.localTtsSpeedPercent
+                    || previousSettings.localTtsVolumePercent != newSettings.localTtsVolumePercent
+                )) {
                 if callState == .connecting || callState == .connected || callState == .reconnecting {
                     audio.interruptPlayback()
                     configureLocalTtsMode()
@@ -237,10 +245,10 @@ final class AppModel: ObservableObject {
                 ? AppSettings.defaultSystemInstruction(for: importedSettings.languageCode)
                 : importedInstruction
             try await settingsStore.save(importedSettings)
-            try await store.save(archive.conversations)
+            let importedConversations = try await store.mergeImported(archive.conversations)
             AppLocalization.setLanguage(importedSettings.languageCode)
             settings = importedSettings
-            conversations = archive.conversations.sorted { $0.updatedAt > $1.updatedAt }
+            conversations = importedConversations.sorted { $0.updatedAt > $1.updatedAt }
         } catch {
             presentedError = error.localizedDescription
         }
@@ -368,6 +376,11 @@ final class AppModel: ObservableObject {
         guard callState == .idle || callState == .ended else { return }
         homeNotice = nil
         resetDiagnostics()
+        diagnosticAudioPacketCount = 0
+        diagnosticPCMBufferCount = 0
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        diagnosticMetaFrameCount = 0
+#endif
         connectionCuePlayed = false
         preConnectionResponseAudio.removeAll(keepingCapacity: true)
         callSounds.cancelPendingConnectionCue()
@@ -740,7 +753,7 @@ final class AppModel: ObservableObject {
                 if !connectionCuePlayed {
                     connectionCuePlayed = true
                     do { try audio.enqueueBundledSound(named: "connect") }
-                    catch { diagnostic("dźwięk połączenia: \(error.localizedDescription)") }
+                    catch { diagnostic("dźwięk połączenia: błąd odtworzenia") }
                     let pending = preConnectionResponseAudio
                     preConnectionResponseAudio.removeAll(keepingCapacity: true)
                     for chunk in pending { await playResponseAudio(chunk) }
@@ -842,8 +855,19 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func diagnosticLogText() -> String {
+        let entries = (try? String(contentsOf: diagnosticURL, encoding: .utf8)) ?? "Brak dziennika przebiegu rozmowy."
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        let metaFrames = "; Meta DAT klatki=\(diagnosticMetaFrameCount); etap testu DAT=\(metaWearables.lastConnectionDiagnosticStageCode)"
+#else
+        let metaFrames = "; Meta DAT stage code=not_applicable"
+#endif
+        let header = "Vena AI — iOS; wersja=\(version); PCM bufory=\(diagnosticPCMBufferCount), pakiety odpowiedzi audio Gemini=\(diagnosticAudioPacketCount)\(metaFrames)\n"
+        return header + entries
+    }
+
     private func diagnostic(_ message: String) {
-        #if DEBUG
         let timestamp = String(format: "%.3f", Date().timeIntervalSince1970)
         let line = Data("PROACTIVIEW_DIAG \(timestamp) \(message)\n".utf8)
         FileHandle.standardOutput.write(line)
@@ -854,15 +878,12 @@ final class AppModel: ObservableObject {
             try? file.write(contentsOf: line)
             try? file.close()
         } else {
-            try? line.write(to: url, options: .atomic)
+            try line.write(to: url, options: .atomic)
         }
-        #endif
     }
 
     private func resetDiagnostics() {
-        #if DEBUG
         try? FileManager.default.removeItem(at: diagnosticURL)
-        #endif
     }
 
     private var diagnosticURL: URL {
@@ -968,8 +989,15 @@ final class AppModel: ObservableObject {
                 )
             }
         }
-        try audio.start { [transport] pcm in
-            Task { await transport.sendAudio(pcm) }
+        try audio.start { [weak self, transport] pcm in
+            Task { @MainActor in
+                guard let self else { return }
+                self.diagnosticPCMBufferCount += 1
+                if self.diagnosticPCMBufferCount == 1 || self.diagnosticPCMBufferCount.isMultiple(of: 25) {
+                    self.diagnostic("PCM przekazany do Gemini nr=\(self.diagnosticPCMBufferCount) bajty=\(pcm.count)")
+                }
+                await transport.sendAudio(pcm)
+            }
         } diagnosticHandler: { [weak self] message in
             Task { @MainActor in
                 self?.diagnostic(message)
@@ -991,7 +1019,9 @@ final class AppModel: ObservableObject {
         }
         let voiceAvailable = localTranscriptSpeaker.configure(
             languageCode: settings.languageCode,
-            preferredVoiceIdentifier: settings.localTtsVoiceIdentifier
+            preferredVoiceIdentifier: settings.localTtsVoiceIdentifier,
+            speechRatePercent: settings.localTtsSpeedPercent,
+            volumePercent: settings.localTtsVolumePercent
         )
         localTtsActive = LocalTtsPlaybackPolicy.shouldUseLocalTts(
             preferenceEnabled: settings.localTtsEnabled,
@@ -1000,10 +1030,10 @@ final class AppModel: ObservableObject {
     }
 
 #if canImport(MWDATCore) && canImport(MWDATCamera)
-    private func handleMetaCameraFailure(_ message: String) async {
+    private func handleMetaCameraFailure(_: String) async {
         guard isUsingMetaCamera else { return }
         metaCameraUnavailableForCurrentConnection = true
-        diagnostic("kamera Meta DAT: \(message)")
+        diagnostic("kamera Meta DAT: błąd strumienia")
         let metaSessionStopped = await metaWearables.stopCamera()
         isUsingMetaCamera = false
         activeMetaCameraQuality = nil
@@ -1046,8 +1076,15 @@ final class AppModel: ObservableObject {
         }
         do {
             camera.stop()
-            try await metaWearables.startCamera(quality: settings.metaCameraFrameQuality) { [transport] jpeg in
-                Task { await transport.sendVideo(jpeg) }
+            try await metaWearables.startCamera(quality: settings.metaCameraFrameQuality) { [weak self, transport] jpeg in
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.diagnosticMetaFrameCount += 1
+                    if self.diagnosticMetaFrameCount == 1 || self.diagnosticMetaFrameCount.isMultiple(of: 10) {
+                        self.diagnostic("kamera Meta DAT: klatka przekazana nr=\(self.diagnosticMetaFrameCount) bajty=\(jpeg.count)")
+                    }
+                    await transport.sendVideo(jpeg)
+                }
             }
             isUsingMetaCamera = true
             activeMetaCameraQuality = settings.metaCameraFrameQuality
@@ -1061,7 +1098,7 @@ final class AppModel: ObservableObject {
             let metaSessionStopped = await metaWearables.stopCamera()
             isUsingMetaCamera = false
             activeMetaCameraQuality = nil
-            diagnostic("kamera Meta DAT: \(error.localizedDescription)")
+            diagnostic("kamera Meta DAT: błąd uruchomienia")
             presentedError = metaSessionStopped
                 ? error.localizedDescription
                 : (metaWearables.lastError ?? L("meta.session_stop_timeout"))
@@ -1086,7 +1123,7 @@ final class AppModel: ObservableObject {
             diagnostic("kamera: uruchomiona automatycznie po połączeniu")
         } catch {
             shouldStartCameraForSession = false
-            diagnostic("kamera: błąd automatycznego startu \(error.localizedDescription)")
+            diagnostic("kamera: błąd automatycznego startu")
             presentedError = error.localizedDescription
         }
     }

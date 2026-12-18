@@ -9,17 +9,16 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Reads installed Android TTS engines and their currently available voices. */
+/** Reads installed Android TTS engines and only their installed voices. */
 final class LocalTtsCatalog {
     interface Callback {
-        void onLoaded(List<String> entries);
+        void onLoaded(List<InstalledTtsCatalog.EngineEntry> engines);
     }
 
     private static final long ENGINE_INIT_TIMEOUT_MS = 5_000;
@@ -29,7 +28,7 @@ final class LocalTtsCatalog {
     static void load(Context context, Callback callback) {
         Context appContext = context.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
-        List<String> entries = new ArrayList<>();
+        List<InstalledTtsCatalog.EngineCandidate> candidates = new ArrayList<>();
         AtomicReference<TextToSpeech> discoveryRef = new AtomicReference<>();
         try {
             TextToSpeech discovery = new TextToSpeech(appContext, status -> main.post(() -> {
@@ -54,7 +53,7 @@ final class LocalTtsCatalog {
                     return;
                 }
                 String defaultEngine = source.getDefaultEngine();
-                queryEngine(appContext, main, source, engines, defaultEngine, 0, entries, callback);
+                queryEngine(appContext, main, source, engines, defaultEngine, 0, candidates, callback);
             }));
             discoveryRef.set(discovery);
         } catch (RuntimeException error) {
@@ -69,19 +68,19 @@ final class LocalTtsCatalog {
             List<TextToSpeech.EngineInfo> engines,
             String defaultEngine,
             int index,
-            List<String> entries,
+            List<InstalledTtsCatalog.EngineCandidate> candidates,
             Callback callback) {
         if (index >= engines.size()) {
             discovery.shutdown();
-            callback.onLoaded(List.copyOf(entries));
+            callback.onLoaded(InstalledTtsCatalog.groupInstalled(candidates));
             return;
         }
         TextToSpeech.EngineInfo engineInfo = engines.get(index);
         String label = engineLabel(context, engineInfo.name);
         boolean isDefault = engineInfo.name.equals(defaultEngine);
         if (isDefault) {
-            appendEngineVoices(context, discovery, label, true, entries);
-            queryEngine(context, main, discovery, engines, defaultEngine, index + 1, entries, callback);
+            appendEngineVoices(discovery, engineInfo.name, label, true, candidates);
+            queryEngine(context, main, discovery, engines, defaultEngine, index + 1, candidates, callback);
             return;
         }
 
@@ -91,8 +90,7 @@ final class LocalTtsCatalog {
             if (!completed.compareAndSet(false, true)) return;
             TextToSpeech engine = engineRef.get();
             if (engine != null) engine.shutdown();
-            entries.add(context.getString(R.string.local_tts_catalog_engine_unavailable, label));
-            queryEngine(context, main, discovery, engines, defaultEngine, index + 1, entries, callback);
+            queryEngine(context, main, discovery, engines, defaultEngine, index + 1, candidates, callback);
         };
         main.postDelayed(timeout, ENGINE_INIT_TIMEOUT_MS);
         try {
@@ -104,50 +102,44 @@ final class LocalTtsCatalog {
                 }
                 main.removeCallbacks(timeout);
                 TextToSpeech readyEngine = engineRef.get();
-                if (readyEngine == null) {
-                    entries.add(context.getString(R.string.local_tts_catalog_engine_unavailable, label));
-                } else if (status == TextToSpeech.SUCCESS) {
-                    appendEngineVoices(context, readyEngine, label, false, entries);
+                if (readyEngine != null) {
+                    if (status == TextToSpeech.SUCCESS) {
+                        appendEngineVoices(readyEngine, engineInfo.name, label, false, candidates);
+                    }
                     readyEngine.shutdown();
-                } else {
-                    readyEngine.shutdown();
-                    entries.add(context.getString(R.string.local_tts_catalog_engine_unavailable, label));
                 }
-                queryEngine(context, main, discovery, engines, defaultEngine, index + 1, entries, callback);
+                queryEngine(context, main, discovery, engines, defaultEngine, index + 1, candidates, callback);
             }), engineInfo.name);
             engineRef.set(engine);
         } catch (RuntimeException error) {
             if (completed.compareAndSet(false, true)) {
                 main.removeCallbacks(timeout);
-                entries.add(context.getString(R.string.local_tts_catalog_engine_unavailable, label));
-                queryEngine(context, main, discovery, engines, defaultEngine, index + 1, entries, callback);
+                queryEngine(context, main, discovery, engines, defaultEngine, index + 1, candidates, callback);
             }
         }
     }
 
-    private static void appendEngineVoices(
-            Context context, TextToSpeech engine, String label, boolean isDefault, List<String> entries) {
-        String suffix = isDefault ? context.getString(R.string.local_tts_catalog_default_suffix) : "";
-        entries.add(context.getString(R.string.local_tts_catalog_engine, label, suffix));
+    private static void appendEngineVoices(TextToSpeech engine, String packageName, String label,
+                                           boolean isDefault, List<InstalledTtsCatalog.EngineCandidate> candidates) {
         try {
             Set<Voice> voices = engine.getVoices();
-            if (voices == null || voices.isEmpty()) {
-                entries.add(context.getString(R.string.local_tts_catalog_no_voices));
-                return;
+            List<InstalledTtsCatalog.VoiceCandidate> installed = new ArrayList<>();
+            if (voices != null) {
+                for (Voice voice : voices) {
+                    if (voice == null || voice.getName() == null || voice.getLocale() == null) continue;
+                    Locale locale = voice.getLocale();
+                    Set<String> features = voice.getFeatures();
+                    boolean networkRequired = voice.isNetworkConnectionRequired();
+                    boolean installedLocally = features != null
+                            && !features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                            && !networkRequired;
+                    installed.add(new InstalledTtsCatalog.VoiceCandidate(voice.getName(), locale.toLanguageTag(),
+                            locale.getDisplayName(Locale.getDefault()), installedLocally, networkRequired));
+                }
             }
-            voices.stream()
-                    .filter(voice -> voice != null && voice.getName() != null && voice.getLocale() != null)
-                    .sorted(Comparator.comparing((Voice voice) -> voice.getLocale().getDisplayName(Locale.getDefault()))
-                            .thenComparing(Voice::getName))
-                    .forEach(voice -> entries.add(context.getString(
-                            R.string.local_tts_catalog_voice,
-                            voice.getLocale().getDisplayName(Locale.getDefault()),
-                            voice.getName(),
-                            context.getString(voice.isNetworkConnectionRequired()
-                                    ? R.string.local_tts_catalog_online
-                                    : R.string.local_tts_catalog_offline))));
-        } catch (RuntimeException error) {
-            entries.add(context.getString(R.string.local_tts_catalog_no_voices));
+            candidates.add(new InstalledTtsCatalog.EngineCandidate(packageName, label, isDefault, installed));
+        } catch (RuntimeException ignored) {
+            // An installed engine that cannot enumerate its installed voices is omitted from this picker.
         }
     }
 
@@ -158,7 +150,7 @@ final class LocalTtsCatalog {
             CharSequence label = manager.getApplicationLabel(info);
             if (label != null && !label.toString().isBlank()) return label.toString();
         } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
-            // Some engines do not expose a user-facing package label.
+            // Some installed engines do not expose a user-facing package label.
         }
         return packageName;
     }

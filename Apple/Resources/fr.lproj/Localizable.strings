@@ -147,6 +147,11 @@
 "settings.conversation_transcription_info" = "Lorsque cette option est désactivée, les nouvelles paroles ne sont pas enregistrées et l’historique et les favoris sont masqués. La réactiver restaure l’accès aux conversations enregistrées.";
 "settings.local_tts" = "Lire les réponses avec une voix locale";
 "settings.local_tts_voice" = "Voix système";
+"settings.local_tts_speed" = "Vitesse de la voix locale";
+"settings.local_tts_speed_value" = "Vitesse de parole : %d pour cent";
+"settings.local_tts_volume" = "Volume de la voix locale";
+"settings.local_tts_volume_value" = "Volume de parole : %d pour cent";
+"settings.local_tts_adjustment_hint" = "Réglez la valeur avec le curseur.";
 "settings.local_tts_info" = "Lit les transcriptions Gemini avec une voix système disponible sur l’appareil. Si aucune voix n’est disponible dans la langue de la conversation, la lecture audio Gemini reste activée.";
 "settings.local_tts_unavailable" = "Aucune voix système correspondante n’est disponible. L’application lira l’audio Gemini.";
 "settings.local_tts_catalog" = "Voix système iOS disponibles";
@@ -218,6 +223,9 @@
 "home.authors" = "Auteurs";
 "home.diagnostics" = "Diagnostics";
 "home.help" = "Aide";
+"home.whats_new" = "Nouveautés";
+"whats_new.version" = "Nouveautés de la version %@";
+"whats_new.content" = "Vena AI comporte désormais deux sections principales : Vena AI et Réglages. Depuis l’écran d’accueil, vous pouvez ouvrir l’aide, les auteurs et les diagnostics. Le diagnostic de la caméra Meta vérifie une image sur l’appareil et ne l’envoie pas à Gemini.";
 "help.title_mobile" = "Astuces sur mobile";
 "help.shake" = "Secouez le téléphone pendant un appel pour couper le micro, la caméra et la lampe. Secouez-le à nouveau pour rétablir leur état. Le geste et sa sensibilité sont réglables. Secouer le téléphone met aussi le partage d’écran en pause.";
 "help.history_mobile" = "Dans l’historique ou les favoris, utilisez les actions du lecteur d’écran ou appuyez longuement sur une conversation. Vous pouvez la reprendre, la renommer, la partager, gérer les favoris, la supprimer ou faire une sélection multiple.";

@@ -12,7 +12,7 @@ public final class ShortcutActivity extends Activity {
         return new ShortcutInfo.Builder(context, "start_call")
                 .setShortLabel(context.getString(R.string.shortcut_short))
                 .setLongLabel(context.getString(R.string.start_call))
-                .setIcon(Icon.createWithResource(context, R.drawable.ic_app))
+                .setIcon(Icon.createWithResource(context, R.mipmap.ic_launcher))
                 .setIntent(new Intent(Intent.ACTION_VIEW, null, context, ShortcutActivity.class))
                 .build();
     }
@@ -26,7 +26,7 @@ public final class ShortcutActivity extends Activity {
             Intent result = new Intent().putExtra(Intent.EXTRA_SHORTCUT_INTENT, info.getIntent())
                     .putExtra(Intent.EXTRA_SHORTCUT_NAME, info.getShortLabel().toString())
                     .putExtra(Intent.EXTRA_SHORTCUT_ICON_RESOURCE,
-                            Intent.ShortcutIconResource.fromContext(this, R.drawable.ic_app));
+                            Intent.ShortcutIconResource.fromContext(this, R.mipmap.ic_launcher));
             setResult(RESULT_OK, result);
         } else if (Intent.ACTION_VIEW.equals(action)) {
             startActivity(MainActivity.shortcutIntent(this)

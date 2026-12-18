@@ -157,13 +157,15 @@ jobs:
 
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO")
           DISPLAY_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$INFO")
+          META_VARIANT=$(/usr/libexec/PlistBuddy -c 'Print :VenaMetaVariant' "$INFO")
           APP_VERSION_ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO")
           BUILD_NUMBER_ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO")
           EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$INFO")
           MINIMUM_IOS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$INFO")
           PLATFORM=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$INFO")
-          test "$BUNDLE_ID" = 'pl.proactivelive.app.meta'
+          test "$BUNDLE_ID" = 'info.screenreaders.vena'
           test "$DISPLAY_NAME" = 'Vena AI'
+          test "$META_VARIANT" = 'true'
           test "$APP_VERSION_ACTUAL" = "$APP_VERSION"
           test "$BUILD_NUMBER_ACTUAL" = "$BUILD_NUMBER"
           test "$EXECUTABLE" = 'ProactiviewMeta'
@@ -185,7 +187,7 @@ jobs:
           test "$MWDAT_SCHEME" = 'proactiviewmeta://'
 
           PACKAGE="$RUNNER_TEMP/ipa-package"
-          IPA="$RUNNER_TEMP/PROACTIVIEW-META-${APP_VERSION}-build-${BUILD_NUMBER}-unsigned.ipa"
+          IPA="$RUNNER_TEMP/VENA-AI-META-${APP_VERSION}-build-${BUILD_NUMBER}-unsigned.ipa"
           mkdir -p "$PACKAGE/Payload"
           ditto "$APP" "$PACKAGE/Payload/ProactiviewMeta.app"
           (cd "$PACKAGE" && ditto -c -k --keepParent Payload "$IPA")
@@ -212,9 +214,9 @@ jobs:
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: PROACTIVIEW-META-${{ steps.release.outputs.app_version }}-build-${{ steps.release.outputs.build_number }}-unsigned
+          name: VENA-AI-META-${{ steps.release.outputs.app_version }}-build-${{ steps.release.outputs.build_number }}-unsigned
           path: |
-            ${{ runner.temp }}/PROACTIVIEW-META-${{ steps.release.outputs.app_version }}-build-${{ steps.release.outputs.build_number }}-unsigned.ipa
+            ${{ runner.temp }}/VENA-AI-META-${{ steps.release.outputs.app_version }}-build-${{ steps.release.outputs.build_number }}-unsigned.ipa
             ${{ runner.temp }}/BUILD-RECEIPT.txt
             ${{ runner.temp }}/binary-platform.txt
             ${{ runner.temp }}/ipa-sha256.txt

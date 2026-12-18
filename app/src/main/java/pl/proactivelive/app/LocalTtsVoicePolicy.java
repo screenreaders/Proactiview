@@ -31,4 +31,22 @@ final class LocalTtsVoicePolicy {
                         .thenComparingInt(voice -> -voice.latency()))
                 .orElse(null);
     }
+
+    static VoiceCandidate selectExactOfflineVoice(List<VoiceCandidate> voices, String languageTag,
+                                                  String voiceName) {
+        if (voices == null || blank(languageTag) || blank(voiceName)) return null;
+        Locale requestedLocale = Locale.forLanguageTag(languageTag);
+        if (requestedLocale.getLanguage().isEmpty()) return null;
+        return voices.stream()
+                .filter(voice -> voice != null && voice.name() != null && voice.locale() != null)
+                .filter(voice -> !voice.requiresNetwork())
+                .filter(voice -> voiceName.equals(voice.name()))
+                .filter(voice -> languageTag.equalsIgnoreCase(voice.locale().toLanguageTag()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
+    }
 }

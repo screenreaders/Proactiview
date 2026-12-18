@@ -53,6 +53,8 @@ class MetaSimulatorSigningTests(unittest.TestCase):
         self.assertIn("Proactiview-iOS-tests.log", failure_upload_step)
         self.assertIn("Proactiview-iOS-Meta-tests.log", failure_upload_step)
         self.assertIn("test -s \"$IPA\"", package_step)
+        self.assertIn("test \"$BUNDLE_ID\" = 'info.screenreaders.vena'", package_step)
+        self.assertIn("test \"$META_VARIANT\" = 'true'", package_step)
         self.assertIn("test \"$DISPLAY_NAME\" = 'Vena AI'", package_step)
         self.assertIn("Proactiview-iOS-tests.xcresult", failure_upload_step)
         self.assertIn("Proactiview-iOS-Meta-tests.xcresult", failure_upload_step)
@@ -149,9 +151,103 @@ class MobileVersionContractTests(unittest.TestCase):
         self.assertTrue("test \"$APP_VERSION_ACTUAL\" = \"$APP_VERSION\"" in workflow, "The archived marketing version must be validated.")
         self.assertTrue("test \"$BUILD_NUMBER_ACTUAL\" = \"$BUILD_NUMBER\"" in workflow, "The archived build number must be validated.")
         self.assertTrue(
-            'PROACTIVIEW-META-${APP_VERSION}-build-${BUILD_NUMBER}-unsigned.ipa' in workflow,
+            'VENA-AI-META-${APP_VERSION}-build-${BUILD_NUMBER}-unsigned.ipa' in workflow,
             "The IPA filename must include both version and build number.",
         )
+
+
+class GeminiSystemPromptParityContractTests(unittest.TestCase):
+    def test_ios_loads_polish_system_prompt_from_the_android_shared_resource(self):
+        project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
+        settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
+        shared_resource = "../app/src/main/res/raw/gemini_system_instruction_pl.txt"
+
+        self.assertEqual(project.count(shared_resource), 3)
+        self.assertIn("Bundle(for: AppSettingsBundleToken.self)", settings)
+        self.assertIn("gemini_system_instruction_pl", settings)
+        self.assertIn('if languageCode == "pl"', settings)
+
+
+class LocalTtsLanguageParityContractTests(unittest.TestCase):
+    def test_selected_language_filters_online_catalog_and_local_voice_selection(self):
+        android_voices = (ROOT / "app/src/main/java/pl/proactivelive/app/GeminiVoices.java").read_text(encoding="utf-8")
+        apple_voices = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
+        apple_speaker = (ROOT / "Apple/Sources/Services/LocalTranscriptSpeaker.swift").read_text(encoding="utf-8")
+        apple_policy = (ROOT / "Apple/Sources/Core/LocalTtsPolicy.swift").read_text(encoding="utf-8")
+        apple_settings = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        android_speaker = (ROOT / "app/src/main/java/pl/proactivelive/app/LocalTranscriptSpeaker.java").read_text(encoding="utf-8")
+        android_policy = (ROOT / "app/src/main/java/pl/proactivelive/app/LocalTtsVoicePolicy.java").read_text(encoding="utf-8")
+
+        self.assertIn("locale.getLanguage().equals(Locale.forLanguageTag(tag).getLanguage())", android_voices)
+        self.assertIn("GeminiVoices.filterToLanguage(", (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8"))
+        self.assertIn("Locale(identifier: tag).language.languageCode?.identifier == language", apple_voices)
+        self.assertIn("static func matchesLanguage", apple_policy)
+        self.assertIn("LocalTtsVoicePolicy.matchesLanguage(requestedVoice.language, languageCode: languageCode)", apple_speaker)
+        self.assertIn("LocalTtsVoicePolicy.matchesLanguage($0.language, languageCode: draft.languageCode)", apple_settings)
+        self.assertIn("draft.localTtsVoiceIdentifier = nil", apple_settings)
+        self.assertIn("LocalTtsVoicePolicy.selectOfflineVoice", android_speaker)
+        self.assertIn("requestedLocale.getLanguage().equalsIgnoreCase(voice.locale().getLanguage())", android_policy)
+
+
+class PrivacySafeDiagnosticContractTests(unittest.TestCase):
+    def test_copied_diagnostics_redact_sdk_and_system_error_descriptions(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        audio_engine = (ROOT / "Apple/Sources/Services/LiveAudioEngine.swift").read_text(encoding="utf-8")
+        self.assertIn('diagnostic("kamera Meta DAT: błąd strumienia")', app_model)
+        self.assertNotIn('diagnostic("kamera Meta DAT: \\(message)")', app_model)
+        self.assertNotIn('diagnostic("kamera Meta DAT: \\(error.localizedDescription)")', app_model)
+        self.assertNotIn('"audio: błąd wznowienia nr \\(attempt): \\(error.localizedDescription)"', audio_engine)
+        self.assertNotIn('"audio: błąd natychmiastowego wznowienia: \\(error.localizedDescription)"', audio_engine)
+        self.assertNotIn("portName", audio_engine)
+
+
+class MetaWhatsNewContractTests(unittest.TestCase):
+    def test_meta_home_has_localized_release_notes_and_one_time_build_notice(self):
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        home = root_view.split("private var homeList: some View", 1)[1]
+        meta_home = home.split("if isMetaVariant {", 1)[1].split("} else {", 1)[0]
+        self.assertIn("NavigationLink(value: HomeRoute.whatsNew)", meta_home)
+        self.assertIn('accessibilityIdentifier("home.whats-new")', meta_home)
+        self.assertIn("@AppStorage(\"VenaAIMetaLastSeenWhatsNewBuild\")", root_view)
+        self.assertIn("CFBundleVersion", root_view)
+        self.assertIn("guard isMetaVariant else { return }", root_view)
+        self.assertIn("homeNavigationPath = [.whatsNew]", root_view)
+        self.assertIn('accessibilityIdentifier("whats-new.version")', root_view)
+        self.assertIn('accessibilityIdentifier("whats-new.content")', root_view)
+
+        required = {"home.whats_new", "whats_new.version", "whats_new.content"}
+        localizations = sorted((ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"))
+        self.assertEqual(len(localizations), 14)
+        for path in localizations:
+            text = path.read_text(encoding="utf-8")
+            entries = re.findall(r'^"([^"\n]+)"\s*=', text, re.M)
+            self.assertEqual(len(entries), len(set(entries)), str(path))
+            self.assertTrue(required.issubset(set(entries)), str(path))
+            version_line = next(line for line in text.splitlines() if line.startswith('"whats_new.version"'))
+            self.assertEqual(version_line.count("%@"), 1, str(path))
+            content_line = next(line for line in text.splitlines() if line.startswith('"whats_new.content"'))
+            self.assertGreater(len(content_line), 80, str(path))
+
+
+class DiagnosticLogContractTests(unittest.TestCase):
+    def test_diagnostics_copy_includes_pcm_and_camera_event_log(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        audio_engine = (ROOT / "Apple/Sources/Services/LiveAudioEngine.swift").read_text(encoding="utf-8")
+        self.assertIn("func diagnosticLogText() -> String", app_model)
+        self.assertIn("PCM przekazany do Gemini", app_model)
+        self.assertIn("kamera Meta DAT: klatka przekazana", app_model)
+        self.assertIn("UIPasteboard.general.string = model.diagnosticLogText()", root_view)
+        self.assertIn("błąd konwersji PCM", audio_engine)
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        policy = (ROOT / "Apple/Sources/Core/MetaConnectionDiagnosticPolicy.swift").read_text(encoding="utf-8")
+        self.assertIn("lastConnectionDiagnosticStageCode", controller)
+        self.assertIn('case frameDecodeFailed', controller)
+        self.assertIn('case frameDecode = "frame_decode"', policy)
+        self.assertIn('case streamFailure = "stream_failure"', policy)
+        error_callback_start = controller.index("camera.stream.errorPublisher.listen")
+        self.assertIn(".streamFailure", controller[error_callback_start:error_callback_start + 800])
+        self.assertIn("etap testu DAT=", app_model)
 
 
 class AccessibilitySelectorContractTests(unittest.TestCase):
@@ -163,7 +259,10 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
             "home.history": '.accessibilityIdentifier("home.history")',
             "home.favorites": '.accessibilityIdentifier("home.favorites")',
             "home.settings": '.accessibilityIdentifier("home.settings")',
-            "history.empty": '.accessibilityIdentifier(favoritesOnly ? "favorites.empty" : "history.empty")',
+            "home.title": '.accessibilityIdentifier("home.title")',
+            "home.subtitle": '.accessibilityIdentifier("home.subtitle")',
+            "home.description": '.accessibilityIdentifier("home.description")',
+            "history.empty.container": '.accessibilityIdentifier(favoritesOnly ? "favorites.empty.container" : "history.empty.container")',
             "settings.api-key": '.accessibilityIdentifier("settings.api-key")',
         }
 
@@ -183,10 +282,13 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
             "UI tests must query controls without assuming a specific XCUI element type.",
         )
         self.assertIn(
-            "try app.performAccessibilityAudit()",
+            "try app.performAccessibilityAudit { issue in",
             ui_tests,
             "The complete Apple accessibility audit must remain enabled.",
         )
+        self.assertIn("findings.append(", ui_tests)
+        self.assertIn("return true", ui_tests, "The audit handler must collect each finding, not discard the audit.")
+        self.assertIn("XCTAssertTrue(findings.isEmpty", ui_tests, "Any collected audit finding must still fail the test.")
         self.assertNotIn(
             ".all.subtracting(.dynamicType)",
             ui_tests,
@@ -200,6 +302,26 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
             'app.buttons["Rozpocznij rozmowę"]' not in ui_tests,
             "The start NavigationLink must not be queried as a Button by localized label.",
         )
+
+    def test_largest_dynamic_type_test_measures_real_title_growth(self) -> None:
+        ui_tests = (ROOT / "Apple/UITests/AccessibilityAuditTests.swift").read_text(encoding="utf-8")
+        self.assertIn('let standardTitle = element(identifier: "home.title")', ui_tests)
+        self.assertIn("let standardTitleHeight = standardTitle.frame.height", ui_tests)
+        self.assertIn('let largeTitle = element(identifier: "home.title")', ui_tests)
+        self.assertIn("XCTAssertGreaterThan(largeTitle.frame.height, standardTitleHeight)", ui_tests)
+
+    def test_home_header_exposes_scalable_text_as_separate_accessibility_elements(self) -> None:
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        ui_tests = (ROOT / "Apple/UITests/AccessibilityAuditTests.swift").read_text(encoding="utf-8")
+        header = root_view.split("VStack(alignment: .leading, spacing: 8) {", 1)[1].split("if let notice", 1)[0]
+
+        self.assertNotIn(".accessibilityElement(children: .ignore)", header)
+        self.assertIn(".accessibilityAddTraits(.isHeader)", header)
+        for identifier in ("home.title", "home.subtitle", "home.description"):
+            with self.subTest(identifier=identifier):
+                self.assertIn(f'.accessibilityIdentifier("{identifier}")', header)
+                self.assertIn(f'"{identifier}"', ui_tests)
+
 
 
 class MetaRegistrationResetContractTests(unittest.TestCase):
@@ -321,7 +443,7 @@ class GeminiTranscriptPreferenceContractTests(unittest.TestCase):
         gate_start = root_view.index("if model.settings.conversationTranscriptionEnabled {")
         history = root_view.index("HistoryView(favoritesOnly: false)", gate_start)
         favorites = root_view.index("HistoryView(favoritesOnly: true)", history)
-        gate_end = root_view.index("\n                }\n\n#if os(iOS)", favorites)
+        gate_end = root_view.index("#if os(iOS)", favorites)
         gated_navigation = root_view[gate_start:gate_end]
 
         self.assertIn('"home.history"', gated_navigation)
@@ -331,6 +453,15 @@ class GeminiTranscriptPreferenceContractTests(unittest.TestCase):
             root_view,
         )
         self.assertIn('await model.saveSettings(newValue)', root_view)
+
+    def test_history_off_pops_existing_history_stack_without_ending_the_call(self) -> None:
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        self.assertIn("NavigationLink(value: HomeRoute.history)", root_view)
+        self.assertIn("NavigationLink(value: HomeRoute.favorites)", root_view)
+        toggle = root_view.split(".onChange(of: model.settings.conversationTranscriptionEnabled)", 1)[1].split(".alert(", 1)[0]
+        self.assertIn("homeNavigationPath.contains", toggle)
+        self.assertIn("homeNavigationPath.removeAll()", toggle)
+        self.assertNotIn("endConversation()", toggle)
 
     def test_disabling_discards_only_live_text_and_blocks_new_archive_writes(self) -> None:
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
@@ -349,6 +480,25 @@ class GeminiTranscriptPreferenceContractTests(unittest.TestCase):
             "guard settings.conversationTranscriptionEnabled, !liveTranscript.isEmpty else { return }",
             app_model,
         )
+
+
+class PortableArchiveParityContractTests(unittest.TestCase):
+    def test_ios_import_merges_history_and_matches_android_archive_guards(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        store = (ROOT / "Apple/Sources/Core/ConversationStore.swift").read_text(encoding="utf-8")
+        models = (ROOT / "Apple/Sources/Core/Models.swift").read_text(encoding="utf-8")
+
+        self.assertIn("store.mergeImported(archive.conversations)", app_model)
+        self.assertNotIn("store.save(archive.conversations)", app_model)
+        merge_start = store.index("func mergeImported(_ imported: [Conversation])")
+        merge_end = store.index("\n    func importArchive", merge_start)
+        merge_body = store[merge_start:merge_end]
+        self.assertIn("try load()", merge_body)
+        self.assertIn("existingIDs.insert($0.id).inserted", merge_body)
+        self.assertIn("try save(merged)", merge_body)
+        self.assertIn("ArchiveError.duplicateConversationID", models)
+        self.assertIn("ArchiveError.invalidConversationDate", models)
+        self.assertIn("-62_135_596_800_000...253_402_300_799_999", models)
 
 
 class CameraQualitySeparationContractTests(unittest.TestCase):

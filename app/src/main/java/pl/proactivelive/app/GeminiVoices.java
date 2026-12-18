@@ -35,10 +35,10 @@ final class GeminiVoices {
             .callTimeout(20, TimeUnit.SECONDS)
             .build();
 
-    record Voice(String id, String label) {}
+    record Voice(String id, String label, String languageTag) {}
 
-    static List<Voice> list(String key, Locale locale, VoiceCache cache) throws IOException, JSONException {
-        String identity = "catalog:prebuilt:" + locale.toLanguageTag();
+    static List<Voice> list(String key, VoiceCache cache) throws IOException, JSONException {
+        String identity = "catalog:prebuilt:all-v1";
         byte[] cached = cache.read(identity);
         if (cached != null) {
             try {
@@ -47,8 +47,11 @@ final class GeminiVoices {
                 for (int i = 0; i < data.length(); i++) {
                     JSONObject voice = data.getJSONObject(i);
                     String id = voice.getString("id");
-                    if (id.isEmpty() || !validVoiceId(id)) throw new JSONException("Invalid voice");
-                    voices.add(new Voice(id, voice.getString("label")));
+                    String languageTag = voice.getString("languageTag");
+                    if (id.isEmpty() || !validVoiceId(id) || languageTag.isBlank()) {
+                        throw new JSONException("Invalid voice");
+                    }
+                    voices.add(new Voice(id, voice.getString("label"), languageTag));
                 }
                 if (!voices.isEmpty()) return voices;
             } catch (JSONException ignored) { }
@@ -68,36 +71,47 @@ final class GeminiVoices {
                     .addQueryParameter("page_token", token).build();
             Request request = new Request.Builder().url(url).header("x-goog-api-key", key).build();
             try (Response response = HTTP.newCall(request).execute()) {
-                token = readPage(responseJson(response), locale, matches);
+                token = readPage(responseJson(response), matches);
             }
             if (!token.isEmpty() && !seenTokens.add(token)) throw new IOException("Repeated voice page token");
         } while (!token.isEmpty());
 
-        Collator order = Collator.getInstance(locale);
         List<Voice> voices = new ArrayList<>(matches.values());
-        voices.sort((left, right) -> order.compare(left.label(), right.label()));
         if (!voices.isEmpty()) {
             JSONArray data = new JSONArray();
             for (Voice voice : voices) {
-                data.put(new JSONObject().put("id", voice.id()).put("label", voice.label()));
+                data.put(new JSONObject().put("id", voice.id()).put("label", voice.label())
+                        .put("languageTag", voice.languageTag()));
             }
             cache.write(identity, data.toString().getBytes(StandardCharsets.UTF_8));
         }
         return voices;
     }
 
-    static String readPage(JSONObject page, Locale locale, Map<String, Voice> matches) {
+    static List<Voice> filterToLanguage(List<Voice> voices, Locale locale) {
+        String language = locale == null ? "" : locale.getLanguage();
+        if (language.isEmpty()) return List.of();
+        List<Voice> filtered = new ArrayList<>();
+        for (Voice voice : voices) {
+            String tag = voice.languageTag();
+            if (tag != null && locale.getLanguage().equals(Locale.forLanguageTag(tag).getLanguage())) {
+                filtered.add(voice);
+            }
+        }
+        return List.copyOf(filtered);
+    }
+
+    static String readPage(JSONObject page, Map<String, Voice> matches) {
         JSONArray voices = page.optJSONArray("voices");
-        // The API's filter matches an exact BCP-47 tag. Compare primary languages to include every region.
         for (int i = 0; voices != null && i < voices.length(); i++) {
             JSONObject voice = voices.optJSONObject(i);
             if (voice == null || !"prebuilt".equalsIgnoreCase(text(voice, "type", "type"))) continue;
             String id = text(voice, "id", "id");
             if (id.isEmpty() || !validVoiceId(id)) continue;
-            String tag = text(voice, "language_code", "languageCode");
-            if (!locale.getLanguage().equals(Locale.forLanguageTag(tag).getLanguage()) || tag.isEmpty()) continue;
+            String languageTag = text(voice, "language_code", "languageCode");
+            if (languageTag.isEmpty() || Locale.forLanguageTag(languageTag).getLanguage().isEmpty()) continue;
             String name = text(voice, "display_name", "displayName");
-            matches.putIfAbsent(id, new Voice(id, name.isEmpty() ? id : name));
+            matches.putIfAbsent(id, new Voice(id, name.isEmpty() ? id : name, languageTag));
         }
         return text(page, "next_page_token", "nextPageToken");
     }

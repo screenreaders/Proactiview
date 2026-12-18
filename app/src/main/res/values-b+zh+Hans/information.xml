@@ -17,9 +17,8 @@
     <string name="call_message_send">发送</string>
     <string name="call_message_error">无法发送消息。</string>
     <string name="settings_version">你正在使用 %1$s 版。</string>
-    <string name="settings_author">作者：%1$s</string>
-    <string name="settings_email_label">电子邮件：</string>
-    <string name="settings_email_error">无法打开电子邮件应用。</string>
+
+
     <string name="authors">作者</string>
     <string name="diagnostics">诊断</string>
     <string name="diagnostics_permissions_heading">权限和访问</string>
@@ -35,10 +34,36 @@
     <string name="diagnostics_key_configured">已配置</string>
     <string name="diagnostics_key_missing">未配置</string>
     <string name="diagnostics_connection_not_run">Gemini 连接：未测试。此屏幕未发出任何网络请求。</string>
+    <string name="diagnostics_report_heading">诊断日志 — 可阅读和选择</string>
+    <string name="diagnostics_run_gemini_test">测试 Gemini 连接</string>
+    <string name="diagnostics_gemini_test_running">正在检查 Gemini 连接并下载语音目录…</string>
+    <string name="diagnostics_gemini_test_no_key">未保存 Gemini API 密钥。未发送测试请求。</string>
+    <plurals name="diagnostics_gemini_test_success"><item quantity="other">Gemini 连接正常。已下载 %1$d 个可用语音。</item></plurals>
+    <string name="diagnostics_gemini_test_failed">Gemini 测试失败。请检查 API 密钥和网络连接。</string>
     <string name="diagnostics_meta_heading">Meta 眼镜</string>
     <string name="diagnostics_meta_unavailable">此版本中无法使用 Meta DAT。</string>
     <string name="diagnostics_meta_registration">注册状态：%1$s</string>
     <string name="diagnostics_meta_camera_consent">Meta 眼镜摄像头使用许可：%1$s</string>
     <string name="diagnostics_nearby_devices_permission">附近设备权限：%1$s</string>
     <string name="diagnostics_meta_test_not_run">Meta 眼镜摄像头流测试：未运行。</string>
+    <string name="diagnostics_run_phone_camera_test">Run phone camera test</string>
+    <string name="diagnostics_run_microphone_test">Run microphone test</string>
+    <string name="diagnostics_local_test_notice">Local tests only: camera images and microphone audio are not saved or sent.</string>
+    <string name="diagnostics_test_permission_required">Grant the requested Android permission to run this test. No test result has been recorded.</string>
+    <string name="diagnostics_phone_camera_test_running">Phone camera test is running…</string>
+    <string name="diagnostics_phone_camera_local_test_success">Local phone-camera test passed: captured a JPEG of %1$d bytes. It was not saved or sent.</string>
+    <string name="diagnostics_phone_camera_local_test_failed">Local phone-camera test failed. No image was saved or sent.</string>
+    <string name="diagnostics_phone_camera_live_queue">Latest conversation: %1$d JPEG frames (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_phone_camera_live_no_frames">Latest conversation: no phone-camera JPEG frame was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_microphone_test_running">Microphone test is running. Speak briefly; audio is not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_success">Local microphone test passed: captured %1$d audio bytes. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_failed">Local microphone test failed. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_live_queue">Latest conversation: %1$d audio chunks (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_microphone_live_no_audio">Latest conversation: no microphone audio chunk was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_live_call_not_run">No conversation has been recorded by this diagnostic screen yet.</string>
+    <string name="diagnostics_local_test_interrupted">The local test was interrupted before completion; no test result was recorded.</string>
+    <string name="diagnostics_local_test_call_active">End the live conversation before running a separate local test. The live queue result is shown above.</string>
+    <string name="author_vena_story_heading">关于 VENA</string>
+    <string name="author_vena_story">VENA 源于 Tadeusz Rogowski 作为盲人的亲身经历，以及支持独立生活和获取信息的愿望。项目的灵感来自 Wena，一只陪伴他 15 年的白色瑞士牧羊犬导盲犬。VENA 旨在帮助人们探索世界，而不是取代人与导盲犬之间的关系。</string>
+
 </resources>

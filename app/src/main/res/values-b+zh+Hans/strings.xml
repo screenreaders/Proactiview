@@ -155,19 +155,15 @@
     <string name="local_tts_unavailable">没有匹配的 Android 离线语音。本次对话将播放 Gemini 音频。</string>
 
     <string name="history_recording_switch">记录并转写 Gemini 对话</string>
-    <string name="local_tts_catalog_button">显示可用的 TTS 引擎和语音</string>
+
     <string name="local_tts_catalog_default_suffix">（系统默认）</string>
-    <string name="local_tts_catalog_empty">系统未返回任何 TTS 引擎或语音。</string>
+
     <string name="local_tts_catalog_engine">引擎：%1$s%2$s</string>
-    <string name="local_tts_catalog_engine_unavailable">无法读取此引擎的语音：%1$s</string>
+
     <string name="local_tts_catalog_loading">正在读取已安装的 TTS 引擎和语音…</string>
-    <string name="local_tts_catalog_no_voices">此引擎未报告任何语音。</string>
+
     <string name="local_tts_catalog_offline">无需网络连接即可使用</string>
     <string name="local_tts_catalog_online">可能需要网络连接</string>
-    <string name="local_tts_catalog_title">可用的 TTS 引擎和语音</string>
-    <string name="local_tts_catalog_voice">语音：%1$s — %2$s — %3$s</string>
-    <string name="local_tts_system_settings">打开 Android 设置</string>
-    <string name="local_tts_system_settings_unavailable">无法打开 Android 设置。</string>
     <string name="meta_camera_quality_heading">Meta 眼镜图像质量</string>
     <string name="meta_glasses_diagnostic">测试眼镜连接</string>
     <string name="meta_glasses_diagnostic_busy">眼镜摄像头正在使用。请结束对话或关闭摄像头，然后重试。</string>
@@ -199,4 +195,17 @@
 
     <string name="key_show">显示 API 密钥</string>
     <string name="key_hide">隐藏 API 密钥</string>
+    <string name="welcome_title_meta">欢迎使用 Vena AI</string>
+    <string name="welcome_description_meta">Vena AI 可连接 Gemini 4 Live。Gemini 可以描述摄像头画面中的重要变化。请输入 Gemini API 密钥开始使用。</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed system TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
+    <string name="local_tts_speed">本地语音速度</string>
+    <string name="local_tts_speed_value">语速：%1$d%%</string>
+    <string name="local_tts_volume">本地语音音量</string>
+    <string name="local_tts_volume_value">语音音量：%1$d%%</string>
 </resources>

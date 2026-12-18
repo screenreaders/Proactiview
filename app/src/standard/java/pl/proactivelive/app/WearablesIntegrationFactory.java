@@ -19,12 +19,17 @@ final class WearablesIntegrationFactory {
             }
             @Override public void stopRegistrationMonitoring() { }
             @Override public void requestCameraPermission(android.app.Activity activity) { }
+            @Override public void checkCameraPermissionStatus(java.util.function.Consumer<Boolean> completion) {
+                completion.accept(null);
+            }
             @Override public boolean startDeviceMonitoring(AvailabilityListener listener) { return false; }
             @Override public void stopDeviceMonitoring() { }
             @Override public void runConnectionDiagnostic(CameraFrameQuality quality, java.util.function.Consumer<DiagnosticResult> completion) {
                 completion.accept(DiagnosticResult.UNAVAILABLE);
             }
             @Override public boolean isConnectionDiagnosticRunning() { return false; }
+            @Override public String lastConnectionDiagnosticStageCode() { return "not_applicable"; }
+            @Override public String lastConnectionDiagnosticTrace() { return "not_applicable"; }
             @Override public void startCamera(Listener listener, CameraFrameQuality quality) { }
             @Override public void stopCamera() { }
             @Override public boolean isVoiceInvocationIntent(android.content.Intent intent) { return false; }

@@ -50,9 +50,9 @@ android {
         }
         meta {
             dimension = 'wearables'
+            applicationId = 'info.screenreaders.vena'
             resValue('bool', 'is_meta_variant', 'true')
             minSdk = 29
-            applicationIdSuffix = '.metatest'
             versionNameSuffix = '-meta-test'
             manifestPlaceholders = [
                     mwdat_application_id: mwdatLocalProperties.getProperty('mwdat_application_id', '0'),

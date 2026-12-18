@@ -35,10 +35,7 @@ import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableString;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.method.LinkMovementMethod;
-import android.text.style.URLSpan;
+
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
@@ -52,20 +49,24 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.Toolbar;
 import android.window.OnBackInvokedDispatcher;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -79,15 +80,15 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity implements ActiveCall.Listener, WearablesIntegration.VoiceInvocationListener {
-    private static final String AUTHOR_EMAIL = "screenreaders@gmail.com";
-    private static final String PAULINA_EMAIL = "paulinagajoch@gmail.com";
-    private static final String KAZIMIERZ_EMAIL = "kazek5p@gmail.com";
     private static final String SHORTCUT_EXTRA = "pl.proactivelive.app.shortcut";
     private static final String SHORTCUT_TOKEN = UUID.randomUUID().toString();
     private static final String VOICE_PREFERENCE = "voice";
@@ -95,6 +96,11 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final String PHONE_CAMERA_QUALITY_PREFERENCE = "phone_camera_frame_quality";
     private static final String META_CAMERA_QUALITY_PREFERENCE = "meta_camera_frame_quality";
     private static final String LOCAL_TTS_PREFERENCE = "local_tts_enabled";
+    private static final String LOCAL_TTS_SPEED_PREFERENCE = "local_tts_speed_percent";
+    private static final String LOCAL_TTS_VOLUME_PREFERENCE = "local_tts_volume_percent";
+    private static final String LOCAL_TTS_ENGINE_PREFERENCE = "local_tts_engine_package";
+    private static final String LOCAL_TTS_LANGUAGE_PREFERENCE = "local_tts_language_tag";
+    private static final String LOCAL_TTS_VOICE_PREFERENCE = "local_tts_voice_name";
     private static final String HISTORY_RECORDING_PREFERENCE = "history_recording_enabled";
     private static final String ECHO_PROTECTION_PREFERENCE = "echo_protection";
     private static final String SETTINGS_MIGRATED = "app_settings_migrated";
@@ -117,6 +123,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final int EXPORT_BACKUP_WITH_KEY = 6;
     private static final int CHOOSE_CAPTURE_FOLDER = 7;
     private static final int SCREEN_SHARE_PERMISSION = 8;
+    private static final int DIAGNOSTIC_CAMERA_PERMISSION = 11;
+    private static final int DIAGNOSTIC_MICROPHONE_PERMISSION = 12;
     public static final int META_CAMERA_PERMISSION = 9;
     private static final int META_BLUETOOTH_PERMISSION = 10;
     private static final int INK = 0xff172d25;
@@ -130,7 +138,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
     private record SettingsValues(String voice, String instruction, boolean echoProtection,
                                   boolean shakeEnabled, int sensitivity, CameraFrameQuality phoneCameraQuality,
-                                  CameraFrameQuality metaCameraQuality, boolean localTts) {}
+                                  CameraFrameQuality metaCameraQuality, boolean localTts,
+                                  int localTtsSpeedPercent, int localTtsVolumePercent) {}
     private record HistoryAction(int id, int label, Runnable handler) {}
     private record CallOption(int id, int actionLabel, int menuLabel, boolean enabled, Runnable action) {}
 
@@ -163,6 +172,21 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private Intent pendingScreenConsent;
     private String captureFolderDraft;
     private TextView captureFolderPath;
+    private TextView diagnosticsCameraResult;
+    private TextView diagnosticsMicrophoneResult;
+    private TextView diagnosticsMetaCameraConsent;
+    private TextView diagnosticsGeminiResult;
+    private TextView diagnosticsReportView;
+    private Button diagnosticsGeminiTest;
+    private String diagnosticsGeminiStatus = "";
+    private Boolean metaCameraPermissionStatus;
+    private long metaCameraPermissionCheckGeneration;
+    private CameraFeed diagnosticCameraFeed;
+    private CallAudio.Microphone diagnosticMicrophone;
+    private AtomicBoolean diagnosticCameraRun;
+    private AtomicBoolean diagnosticMicrophoneRun;
+    private Runnable diagnosticCameraTimeout;
+    private Runnable diagnosticMicrophoneTimeout;
     private ReleaseUpdater.Download downloadedUpdate;
     private long checkedForUpdateAt = -1;
     private Button updateButton;
@@ -366,6 +390,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         applyScreenConsent();
         if (callPermissionsReady) connect();
         processShortcut();
+        if (screen == Screen.DIAGNOSTICS) refreshMetaCameraPermissionStatus();
     }
 
     private void checkForUpdate() {
@@ -439,6 +464,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     @Override
     protected void onStop() {
         visible = false;
+        stopDiagnosticCapture();
         if (!awaitingCallPermissions && !callPermissionsReady) starting = false;
         voicePreview.stop();
         stopMetaRegistrationMonitoring();
@@ -519,9 +545,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
     private void showWelcome(boolean continueToCall, int message) {
         startAfterKey = continueToCall;
-        screen(Screen.WELCOME, R.string.welcome_title, false);
+        screen(Screen.WELCOME, isMetaVariant() ? R.string.welcome_title_meta : R.string.welcome_title, false);
         if (message != 0) setNotice(message);
-        add(content, label(R.string.welcome_description, 17), 0);
+        add(content, label(isMetaVariant() ? R.string.welcome_description_meta : R.string.welcome_description, 17), 0);
         EditText key = keyEditor();
         add(content, key, 18);
         addKeyVisibilityControl(content, key);
@@ -595,7 +621,15 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
     private void showAuthors() {
         screen(Screen.AUTHORS, R.string.authors, true);
-        add(content, authorContact(), 4);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.vena_logo);
+        logo.setAdjustViewBounds(true);
+        logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        add(content, logo, 8);
+        logo.setMaxHeight(dp(184));
+        add(content, heading(R.string.author_vena_story_heading, 20), 8);
+        add(content, label(R.string.author_vena_story, 15), 4);
     }
 
     private void showDiagnostics() {
@@ -607,28 +641,48 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 hasPermission(Manifest.permission.CAMERA) ? permissionGranted : permissionMissing), 16), 4);
         add(content, label(getString(R.string.diagnostics_microphone_permission,
                 hasPermission(Manifest.permission.RECORD_AUDIO) ? permissionGranted : permissionMissing), 16), 4);
-        add(content, label(R.string.diagnostics_phone_camera_test_not_run, 15), 4);
-        add(content, label(R.string.diagnostics_microphone_test_not_run, 15), 4);
+        add(content, label(R.string.diagnostics_local_test_notice, 15), 4);
+        MediaDiagnostics.Snapshot media = MediaDiagnostics.snapshot(preferences);
+        boolean liveCallSeen = MediaDiagnostics.hasLiveCall(preferences);
+        diagnosticsCameraResult = label(diagnosticsCameraSummary(media, liveCallSeen), 15);
+        diagnosticsMicrophoneResult = label(diagnosticsMicrophoneSummary(media, liveCallSeen), 15);
+        add(content, diagnosticsCameraResult, 4);
+        add(content, button(R.string.diagnostics_run_phone_camera_test, ButtonStyle.SECONDARY,
+                this::runPhoneCameraDiagnostic), 4);
+        add(content, diagnosticsMicrophoneResult, 4);
+        add(content, button(R.string.diagnostics_run_microphone_test, ButtonStyle.SECONDARY,
+                this::runMicrophoneDiagnostic), 8);
 
         add(content, heading(R.string.diagnostics_gemini_heading, 20), 20);
         add(content, label(getString(R.string.diagnostics_api_key,
                 keys.hasKey() ? getString(R.string.diagnostics_key_configured)
                         : getString(R.string.diagnostics_key_missing)), 16), 4);
-        add(content, label(R.string.diagnostics_connection_not_run, 15), 4);
+        diagnosticsGeminiResult = label(diagnosticsGeminiResultText(), 15);
+        add(content, diagnosticsGeminiResult, 4);
+        Button geminiTest = button(R.string.diagnostics_run_gemini_test, ButtonStyle.SECONDARY, null);
+        diagnosticsGeminiTest = geminiTest;
+        geminiTest.setOnClickListener(view -> runGeminiConnectionDiagnostic());
+        add(content, geminiTest, 8);
+        Button copyReport = button(R.string.diagnostics_copy_report, ButtonStyle.SECONDARY,
+                this::copyDiagnosticsReport);
+        add(content, copyReport, 12);
+        add(content, heading(R.string.diagnostics_report_heading, 20), 8);
+        diagnosticsReportView = label(buildDiagnosticsReport(), 13);
+        diagnosticsReportView.setTextIsSelectable(true);
+        add(content, diagnosticsReportView, 4);
 
         add(content, heading(R.string.diagnostics_meta_heading, 20), 20);
         WearablesIntegration integration = ((ProactiviewApp) getApplication()).wearables();
         if (!integration.isAvailable()) {
             add(content, label(R.string.diagnostics_meta_unavailable, 16), 4);
-            add(content, button(R.string.diagnostics_copy_report, ButtonStyle.SECONDARY,
-                    this::copyDiagnosticsReport), 8);
             return;
         }
         add(content, label(getString(R.string.diagnostics_meta_registration,
                 getString(registrationStateText(metaRegistrationState))), 16), 4);
-        String metaConsent = preferences.getBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, false)
-                ? permissionGranted : getString(R.string.diagnostics_permission_not_confirmed);
-        add(content, label(getString(R.string.diagnostics_meta_camera_consent, metaConsent), 16), 4);
+        diagnosticsMetaCameraConsent = label(getString(R.string.diagnostics_meta_camera_consent,
+                getString(R.string.diagnostics_permission_not_confirmed)), 16);
+        add(content, diagnosticsMetaCameraConsent, 4);
+        refreshMetaCameraPermissionStatus();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             add(content, label(getString(R.string.diagnostics_nearby_devices_permission,
                     hasPermission(Manifest.permission.BLUETOOTH_CONNECT) ? permissionGranted : permissionMissing), 16), 4);
@@ -638,20 +692,217 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         Button test = button(R.string.meta_glasses_diagnostic, ButtonStyle.SECONDARY, null);
         test.setOnClickListener(view -> runMetaConnectionDiagnostic(test, result));
         add(content, test, 8);
-        add(content, button(R.string.diagnostics_copy_report, ButtonStyle.SECONDARY,
-                this::copyDiagnosticsReport), 8);
+    }
+
+    private String diagnosticsGeminiResultText() {
+        return diagnosticsGeminiStatus.isEmpty()
+                ? getString(R.string.diagnostics_connection_not_run) : diagnosticsGeminiStatus;
+    }
+
+    private void runGeminiConnectionDiagnostic() {
+        diagnosticsGeminiStatus = getString(keys.hasKey()
+                ? R.string.diagnostics_gemini_test_running : R.string.diagnostics_gemini_test_no_key);
+        if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
+        if (!keys.hasKey()) {
+            if (diagnosticsGeminiTest != null) diagnosticsGeminiTest.setEnabled(true);
+            return;
+        }
+        load(voiceRequests, () -> GeminiVoices.list(keys.read(), voiceCache), voices -> {
+            diagnosticsGeminiStatus = voices.isEmpty()
+                    ? getString(R.string.diagnostics_gemini_test_failed)
+                    : getResources().getQuantityString(R.plurals.diagnostics_gemini_test_success,
+                            voices.size(), voices.size());
+            if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
+            if (diagnosticsReportView != null) diagnosticsReportView.setText(buildDiagnosticsReport());
+            if (diagnosticsGeminiTest != null) diagnosticsGeminiTest.setEnabled(true);
+        }, () -> {
+            diagnosticsGeminiStatus = getString(R.string.diagnostics_gemini_test_failed);
+            if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
+            if (diagnosticsReportView != null) diagnosticsReportView.setText(buildDiagnosticsReport());
+            if (diagnosticsGeminiTest != null) diagnosticsGeminiTest.setEnabled(true);
+        });
+    }
+
+    private String diagnosticsCameraSummary(MediaDiagnostics.Snapshot media, boolean liveCallSeen) {
+        StringBuilder text = new StringBuilder();
+        if (media.cameraTestRan()) {
+            text.append(getString(media.cameraTestOk() ? R.string.diagnostics_phone_camera_local_test_success
+                    : R.string.diagnostics_phone_camera_local_test_failed, media.cameraTestBytes()));
+        } else {
+            text.append(getString(R.string.diagnostics_phone_camera_test_not_run));
+        }
+        text.append('\n').append(liveCallSeen
+                ? media.cameraFrames() > 0
+                        ? getString(R.string.diagnostics_phone_camera_live_queue, media.cameraFrames(), media.cameraBytes())
+                        : getString(R.string.diagnostics_phone_camera_live_no_frames)
+                : getString(R.string.diagnostics_live_call_not_run));
+        return text.toString();
+    }
+
+    private String diagnosticsMicrophoneSummary(MediaDiagnostics.Snapshot media, boolean liveCallSeen) {
+        StringBuilder text = new StringBuilder();
+        if (media.audioTestRan()) {
+            text.append(getString(media.audioTestOk() ? R.string.diagnostics_microphone_local_test_success
+                    : R.string.diagnostics_microphone_local_test_failed, media.audioTestBytes()));
+        } else {
+            text.append(getString(R.string.diagnostics_microphone_test_not_run));
+        }
+        text.append('\n').append(liveCallSeen
+                ? media.audioChunks() > 0
+                        ? getString(R.string.diagnostics_microphone_live_queue, media.audioChunks(), media.audioBytes())
+                        : getString(R.string.diagnostics_microphone_live_no_audio)
+                : getString(R.string.diagnostics_live_call_not_run));
+        return text.toString();
+    }
+
+    private void runPhoneCameraDiagnostic() {
+        if (call != null) {
+            diagnosticsCameraResult.setText(R.string.diagnostics_local_test_call_active);
+            return;
+        }
+        if (diagnosticCameraFeed != null) return;
+        if (!hasPermission(Manifest.permission.CAMERA)) {
+            diagnosticsCameraResult.setText(R.string.diagnostics_test_permission_required);
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, DIAGNOSTIC_CAMERA_PERMISSION);
+            return;
+        }
+        diagnosticsCameraResult.setText(R.string.diagnostics_phone_camera_test_running);
+        AtomicBoolean finished = new AtomicBoolean();
+        diagnosticCameraRun = finished;
+        diagnosticCameraTimeout = () -> finishCameraDiagnostic(finished, false, 0);
+        main.postDelayed(diagnosticCameraTimeout, 8_000);
+        diagnosticCameraFeed = new CameraFeed(this, false, CameraFrameQuality.LOW,
+                jpeg -> {
+                    if (!isCompleteJpeg(jpeg)) return;
+                    int length = jpeg.length;
+                    main.post(() -> finishCameraDiagnostic(finished, true, length));
+                },
+                () -> { },
+                () -> main.post(() -> finishCameraDiagnostic(finished, false, 0)),
+                null);
+        diagnosticCameraFeed.start();
+    }
+
+    private void finishCameraDiagnostic(AtomicBoolean finished, boolean success, long byteCount) {
+        if (!finished.compareAndSet(false, true)) return;
+        if (diagnosticCameraTimeout != null) main.removeCallbacks(diagnosticCameraTimeout);
+        diagnosticCameraTimeout = null;
+        CameraFeed feed = diagnosticCameraFeed;
+        diagnosticCameraFeed = null;
+        diagnosticCameraRun = null;
+        if (feed != null) feed.close();
+        boolean passed = success && byteCount > 0;
+        MediaDiagnostics.recordLocalTest(preferences, true, passed, passed ? byteCount : 0);
+        if (diagnosticsCameraResult != null) {
+            diagnosticsCameraResult.setText(diagnosticsCameraSummary(MediaDiagnostics.snapshot(preferences),
+                    MediaDiagnostics.hasLiveCall(preferences)));
+        }
+    }
+
+    private void runMicrophoneDiagnostic() {
+        if (call != null) {
+            diagnosticsMicrophoneResult.setText(R.string.diagnostics_local_test_call_active);
+            return;
+        }
+        if (diagnosticMicrophone != null) return;
+        if (!hasPermission(Manifest.permission.RECORD_AUDIO)) {
+            diagnosticsMicrophoneResult.setText(R.string.diagnostics_test_permission_required);
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, DIAGNOSTIC_MICROPHONE_PERMISSION);
+            return;
+        }
+        diagnosticsMicrophoneResult.setText(R.string.diagnostics_microphone_test_running);
+        AtomicBoolean finished = new AtomicBoolean();
+        AtomicLong capturedBytes = new AtomicLong();
+        diagnosticMicrophoneRun = finished;
+        diagnosticMicrophoneTimeout = () -> finishMicrophoneDiagnostic(finished, capturedBytes.get());
+        diagnosticMicrophone = new CallAudio.Microphone(this,
+                (data, length) -> {
+                    capturedBytes.addAndGet(length);
+                    return true;
+                },
+                () -> { },
+                () -> { },
+                () -> main.post(() -> finishMicrophoneDiagnostic(finished, capturedBytes.get())));
+        CallAudio.Microphone microphone = diagnosticMicrophone;
+        main.postDelayed(diagnosticMicrophoneTimeout, 2_500);
+        microphone.start();
+    }
+
+    private void finishMicrophoneDiagnostic(AtomicBoolean finished, long byteCount) {
+        if (!finished.compareAndSet(false, true)) return;
+        if (diagnosticMicrophoneTimeout != null) main.removeCallbacks(diagnosticMicrophoneTimeout);
+        diagnosticMicrophoneTimeout = null;
+        CallAudio.Microphone microphone = diagnosticMicrophone;
+        diagnosticMicrophone = null;
+        diagnosticMicrophoneRun = null;
+        if (microphone != null) microphone.close();
+        boolean passed = byteCount > 0;
+        MediaDiagnostics.recordLocalTest(preferences, false, passed, passed ? byteCount : 0);
+        if (diagnosticsMicrophoneResult != null) {
+            diagnosticsMicrophoneResult.setText(diagnosticsMicrophoneSummary(MediaDiagnostics.snapshot(preferences),
+                    MediaDiagnostics.hasLiveCall(preferences)));
+        }
+    }
+
+    private void stopDiagnosticCapture() {
+        boolean cameraInterrupted = diagnosticCameraRun != null && !diagnosticCameraRun.get();
+        boolean microphoneInterrupted = diagnosticMicrophoneRun != null && !diagnosticMicrophoneRun.get();
+        if (diagnosticCameraRun != null) diagnosticCameraRun.set(true);
+        if (diagnosticCameraTimeout != null) main.removeCallbacks(diagnosticCameraTimeout);
+        diagnosticCameraTimeout = null;
+        if (diagnosticCameraFeed != null) diagnosticCameraFeed.close();
+        diagnosticCameraFeed = null;
+        diagnosticCameraRun = null;
+        if (cameraInterrupted && diagnosticsCameraResult != null) {
+            diagnosticsCameraResult.setText(R.string.diagnostics_local_test_interrupted);
+        }
+        if (diagnosticMicrophoneRun != null) diagnosticMicrophoneRun.set(true);
+        if (diagnosticMicrophoneTimeout != null) main.removeCallbacks(diagnosticMicrophoneTimeout);
+        diagnosticMicrophoneTimeout = null;
+        if (diagnosticMicrophone != null) diagnosticMicrophone.close();
+        diagnosticMicrophone = null;
+        diagnosticMicrophoneRun = null;
+        if (microphoneInterrupted && diagnosticsMicrophoneResult != null) {
+            diagnosticsMicrophoneResult.setText(R.string.diagnostics_local_test_interrupted);
+        }
+    }
+
+    private static boolean isCompleteJpeg(byte[] data) {
+        return data != null && data.length >= 4 && (data[0] & 0xff) == 0xff && (data[1] & 0xff) == 0xd8
+                && (data[data.length - 2] & 0xff) == 0xff && (data[data.length - 1] & 0xff) == 0xd9;
     }
 
     private void copyDiagnosticsReport() {
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
         if (clipboard == null) return;
-        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.diagnostics), buildDiagnosticsReport()));
+        WearablesIntegration integration = ((ProactiviewApp) getApplication()).wearables();
+        if (!integration.isAvailable()) {
+            copyDiagnosticsReportToClipboard(clipboard);
+            return;
+        }
+        long generation = ++metaCameraPermissionCheckGeneration;
+        integration.checkCameraPermissionStatus(granted -> main.post(() -> {
+            if (destroyed || generation != metaCameraPermissionCheckGeneration) return;
+            metaCameraPermissionStatus = granted;
+            if (granted != null) {
+                preferences.edit().putBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, granted).apply();
+            }
+            copyDiagnosticsReportToClipboard(clipboard);
+        }));
+    }
+
+    private void copyDiagnosticsReportToClipboard(ClipboardManager clipboard) {
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.diagnostics),
+                "Vena AI — Android\n" + getString(R.string.diagnostics_gemini_heading)
+                        + ": " + diagnosticsGeminiResultText() + "\n" + buildDiagnosticsReport()));
         setNotice(R.string.diagnostics_report_copied);
     }
 
     private String buildDiagnosticsReport() {
         String granted = getString(R.string.diagnostics_permission_granted);
         String missing = getString(R.string.diagnostics_permission_missing);
+        MediaDiagnostics.Snapshot media = MediaDiagnostics.snapshot(preferences);
+        boolean liveCallSeen = MediaDiagnostics.hasLiveCall(preferences);
         StringBuilder report = new StringBuilder(getString(R.string.diagnostics))
                 .append("\n").append(getString(R.string.diagnostics_platform)).append(": Android")
                 .append("\n").append(getString(R.string.diagnostics_version)).append(": ")
@@ -663,8 +914,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                         hasPermission(Manifest.permission.CAMERA) ? granted : missing))
                 .append("\n").append(getString(R.string.diagnostics_microphone_permission,
                         hasPermission(Manifest.permission.RECORD_AUDIO) ? granted : missing))
-                .append("\n").append(getString(R.string.diagnostics_phone_camera_test_not_run))
-                .append("\n").append(getString(R.string.diagnostics_microphone_test_not_run))
+                .append("\n").append(diagnosticsCameraSummary(media, liveCallSeen))
+                .append("\n").append(diagnosticsMicrophoneSummary(media, liveCallSeen))
                 .append("\n\n").append(getString(R.string.diagnostics_gemini_heading))
                 .append("\n").append(getString(R.string.diagnostics_api_key,
                         getString(keys.hasKey() ? R.string.diagnostics_key_configured
@@ -677,16 +928,22 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             report.append("\n").append(getString(R.string.diagnostics_meta_unavailable));
         } else {
             report.append("\n").append(getString(R.string.diagnostics_meta_registration,
-                            getString(registrationStateText(metaRegistrationState))))
-                    .append("\n").append(getString(R.string.diagnostics_meta_camera_consent,
-                            preferences.getBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, false)
-                                    ? granted : getString(R.string.diagnostics_permission_not_confirmed)));
+                    getString(registrationStateText(metaRegistrationState))));
+            String consent = metaCameraPermissionStatus == null
+                    ? getString(R.string.diagnostics_permission_not_confirmed)
+                    : getString(metaCameraPermissionStatus ? R.string.diagnostics_permission_granted
+                            : R.string.diagnostics_permission_missing);
+            report.append("\n").append(getString(R.string.diagnostics_meta_camera_consent, consent));
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 report.append("\n").append(getString(R.string.diagnostics_nearby_devices_permission,
                         hasPermission(Manifest.permission.BLUETOOTH_CONNECT) ? granted : missing));
             }
             report.append("\n").append(getString(metaDiagnosticResult));
         }
+        report.append("\nMeta DAT diagnostic stage code: ")
+                .append(integration.lastConnectionDiagnosticStageCode())
+                .append("\nMeta DAT diagnostic steps: ")
+                .append(integration.lastConnectionDiagnosticTrace());
         return report.toString();
     }
 
@@ -816,6 +1073,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             int message = metaConnectionDiagnosticNotice(result);
             metaDiagnosticResult = message;
             if (resultView != null && screen == Screen.DIAGNOSTICS) resultView.setText(message);
+            if (diagnosticsReportView != null && screen == Screen.DIAGNOSTICS) {
+                diagnosticsReportView.setText(buildDiagnosticsReport());
+            }
             setNotice(message);
         }));
     }
@@ -879,6 +1139,26 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         });
     }
 
+    private void refreshMetaCameraPermissionStatus() {
+        WearablesIntegration integration = ((ProactiviewApp) getApplication()).wearables();
+        if (!integration.isAvailable()) return;
+        long generation = ++metaCameraPermissionCheckGeneration;
+        integration.checkCameraPermissionStatus(granted -> main.post(() -> {
+            if (destroyed || generation != metaCameraPermissionCheckGeneration) return;
+            metaCameraPermissionStatus = granted;
+            if (granted != null) {
+                preferences.edit().putBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, granted).apply();
+            }
+            if (diagnosticsMetaCameraConsent != null && screen == Screen.DIAGNOSTICS) {
+                String status = granted == null
+                        ? getString(R.string.diagnostics_permission_not_confirmed)
+                        : getString(granted ? R.string.diagnostics_permission_granted
+                                : R.string.diagnostics_permission_missing);
+                diagnosticsMetaCameraConsent.setText(getString(R.string.diagnostics_meta_camera_consent, status));
+            }
+        }));
+    }
+
     private void startMetaRegistrationMonitoring() {
         ProactiviewApp app = (ProactiviewApp) getApplication();
         if (app.wearables().isAvailable()) {
@@ -898,6 +1178,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             if (destroyed) return;
             metaRegistrationState = next;
             if (MetaRegistrationPolicy.shouldClearCameraPermission(next)) {
+                ++metaCameraPermissionCheckGeneration;
+                metaCameraPermissionStatus = false;
                 preferences.edit().putBoolean(
                         WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, false).apply();
             }
@@ -1000,7 +1282,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
         String promptLanguage = getString(R.string.prompt_language);
         String promptPreference = systemPromptKey();
-        String defaultPrompt = getString(R.string.assistant_instruction);
+        String defaultPrompt = defaultAssistantInstruction();
         String storedPrompt = preferences.getString(promptPreference, defaultPrompt);
         SettingsValues previous = new SettingsValues(preferences.getString(VOICE_PREFERENCE, ""),
                 normalizePrompt(storedPrompt, defaultPrompt), preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false),
@@ -1011,7 +1293,11 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 CameraQualityPreferences.meta(preferences.getString(PHONE_CAMERA_QUALITY_PREFERENCE, null),
                         preferences.getString(META_CAMERA_QUALITY_PREFERENCE, null),
                         preferences.getString(CAMERA_QUALITY_PREFERENCE, null)),
-                preferences.getBoolean(LOCAL_TTS_PREFERENCE, false));
+                preferences.getBoolean(LOCAL_TTS_PREFERENCE, false),
+                VoicePlaybackSettings.clampSpeedPercent(preferences.getInt(LOCAL_TTS_SPEED_PREFERENCE,
+                        VoicePlaybackSettings.DEFAULT_SPEED_PERCENT)),
+                VoicePlaybackSettings.clampVolumePercent(preferences.getInt(LOCAL_TTS_VOLUME_PREFERENCE,
+                        VoicePlaybackSettings.DEFAULT_VOLUME_PERCENT)));
         EditText prompt = new EditText(this);
         prompt.setId(View.generateViewId());
         prompt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -1048,10 +1334,51 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 + getString(R.string.local_tts_info));
         add(content, localTts, 8);
         add(content, label(R.string.local_tts_info, 15), 0);
-        add(content, button(R.string.local_tts_catalog_button, ButtonStyle.SECONDARY,
+        TextView speedLabel = heading(R.string.local_tts_speed, 16);
+        SeekBar speed = new SeekBar(this);
+        speed.setMax(150);
+        speed.setProgress(previous.localTtsSpeedPercent() - 50);
+        speed.setContentDescription(getString(R.string.local_tts_speed_value, previous.localTtsSpeedPercent()));
+        add(content, speedLabel, 8);
+        add(content, speed, 0);
+        TextView speedValue = label(0, 15);
+        speedValue.setText(getString(R.string.local_tts_speed_value, previous.localTtsSpeedPercent()));
+        add(content, speedValue, 0);
+        speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                int value = progress + 50;
+                speedValue.setText(getString(R.string.local_tts_speed_value, value));
+                bar.setContentDescription(getString(R.string.local_tts_speed_value, value));
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        TextView volumeLabel = heading(R.string.local_tts_volume, 16);
+        SeekBar volume = new SeekBar(this);
+        volume.setMax(100);
+        volume.setProgress(previous.localTtsVolumePercent());
+        volume.setContentDescription(getString(R.string.local_tts_volume_value, previous.localTtsVolumePercent()));
+        add(content, volumeLabel, 8);
+        add(content, volume, 0);
+        TextView volumeValue = label(0, 15);
+        volumeValue.setText(getString(R.string.local_tts_volume_value, previous.localTtsVolumePercent()));
+        add(content, volumeValue, 0);
+        volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                volumeValue.setText(getString(R.string.local_tts_volume_value, progress));
+                bar.setContentDescription(getString(R.string.local_tts_volume_value, progress));
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        speed.setEnabled(previous.localTts());
+        volume.setEnabled(previous.localTts());
+        localTts.setOnCheckedChangeListener((buttonView, checked) -> {
+            speed.setEnabled(checked);
+            volume.setEnabled(checked);
+        });
+        add(content, button(R.string.local_tts_catalog_installed_button, ButtonStyle.SECONDARY,
                 this::showLocalTtsCatalog), 4);
-        add(content, button(R.string.local_tts_system_settings, ButtonStyle.SECONDARY,
-                this::openSystemTtsSettings), 4);
         Switch recordHistory = new Switch(this);
         recordHistory.setText(R.string.history_recording_switch);
         recordHistory.setMinHeight(dp(48));
@@ -1202,12 +1529,12 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         TextView version = label(0, 15);
         version.setText(getString(R.string.settings_version, installedVersion));
         add(actions, version, 6);
-        add(actions, authorContact(), 4);
         pinActions(actions, false);
         Supplier<SettingsValues> edited = () -> new SettingsValues((String) voice.getTag(),
                 normalizePrompt(prompt.getText().toString(), defaultPrompt), echoProtection.isChecked(),
                 shakeEnabled.isChecked(), sensitivity.indexOfChild(sensitivity.findViewById(sensitivity.getCheckedRadioButtonId())),
-                selectedCameraQuality(cameraQuality), selectedCameraQuality(metaCameraQuality), localTts.isChecked());
+                selectedCameraQuality(cameraQuality), selectedCameraQuality(metaCameraQuality), localTts.isChecked(),
+                speed.getProgress() + 50, volume.getProgress());
         settingsDirty = () -> {
             capturePromptDraft.run();
             return keyChanged(normalizeKey(key.getText()), (String) key.getTag(), Boolean.TRUE.equals(remove.getTag()))
@@ -1248,6 +1575,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                         .putString(META_CAMERA_QUALITY_PREFERENCE, next.metaCameraQuality().preferenceValue())
                         .putString(CAMERA_QUALITY_PREFERENCE, next.phoneCameraQuality().preferenceValue())
                         .putBoolean(LOCAL_TTS_PREFERENCE, next.localTts())
+                        .putInt(LOCAL_TTS_SPEED_PREFERENCE, next.localTtsSpeedPercent())
+                        .putInt(LOCAL_TTS_VOLUME_PREFERENCE, next.localTtsVolumePercent())
                         .putBoolean(HISTORY_RECORDING_PREFERENCE, nextHistoryRecording)
                         .putString(CallPhoto.FOLDER_PREFERENCE, nextCaptureFolder)
                         .putBoolean(CallPhoto.FRIENDLY_PREFERENCE, nextFriendlyNames)
@@ -1307,7 +1636,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
     private void showLocalTtsCatalog() {
         AlertDialog loading = new AlertDialog.Builder(this)
-                .setTitle(R.string.local_tts_catalog_title)
+                .setTitle(R.string.local_tts_catalog_installed_title)
                 .setMessage(R.string.local_tts_catalog_loading)
                 .setCancelable(false)
                 .show();
@@ -1317,28 +1646,83 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 return;
             }
             if (loading.isShowing()) loading.dismiss();
-            String[] rows = entries.isEmpty()
-                    ? new String[] { getString(R.string.local_tts_catalog_empty) }
-                    : entries.toArray(new String[0]);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.local_tts_catalog_title)
-                    .setItems(rows, null)
-                    .setPositiveButton(R.string.close, null)
-                    .show();
+            if (entries.isEmpty()) {
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.local_tts_catalog_installed_title)
+                        .setMessage(R.string.local_tts_catalog_installed_empty)
+                        .setPositiveButton(R.string.close, null)
+                        .show();
+            } else {
+                showLocalTtsEngines(entries);
+            }
         });
     }
 
-    private void openSystemTtsSettings() {
-        Intent intent = new Intent(Settings.ACTION_SETTINGS);
-        if (intent.resolveActivity(getPackageManager()) == null) {
-            Toast.makeText(this, R.string.local_tts_system_settings_unavailable, Toast.LENGTH_LONG).show();
-            return;
+    private void showLocalTtsEngines(List<InstalledTtsCatalog.EngineEntry> engines) {
+        String[] rows = engines.stream().map(engine -> getString(R.string.local_tts_catalog_engine,
+                engine.label(), engine.defaultEngine() ? getString(R.string.local_tts_catalog_default_suffix) : ""))
+                .toArray(String[]::new);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.local_tts_catalog_installed_title)
+                .setItems(rows, (dialog, which) -> showLocalTtsLanguages(engines, engines.get(which)))
+                .setPositiveButton(R.string.close, null)
+                .show();
+    }
+
+    private void showLocalTtsLanguages(List<InstalledTtsCatalog.EngineEntry> engines,
+                                       InstalledTtsCatalog.EngineEntry engine) {
+        List<InstalledTtsCatalog.LanguageEntry> languages = engine.languages();
+        String[] rows = languages.stream().map(InstalledTtsCatalog.LanguageEntry::label).toArray(String[]::new);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.local_tts_catalog_languages_title, engine.label()))
+                .setItems(rows, (dialog, which) -> showLocalTtsVoices(engines, engine, languages.get(which)))
+                .setPositiveButton(R.string.local_tts_catalog_back, (dialog, which) -> showLocalTtsEngines(engines))
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void showLocalTtsVoices(List<InstalledTtsCatalog.EngineEntry> engines,
+                                    InstalledTtsCatalog.EngineEntry engine,
+                                    InstalledTtsCatalog.LanguageEntry language) {
+        List<InstalledTtsCatalog.VoiceEntry> voices = language.voices();
+        String[] rows = voices.stream().map(voice -> getString(R.string.local_tts_catalog_voice_row,
+                voice.name(), getString(voice.networkRequired() ? R.string.local_tts_catalog_online
+                        : R.string.local_tts_catalog_offline))).toArray(String[]::new);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.local_tts_catalog_voices_title, language.label()))
+                .setSingleChoiceItems(rows, selectedLocalTtsVoiceIndex(engine, language), (dialog, which) -> {
+                    InstalledTtsCatalog.VoiceEntry selected = voices.get(which);
+                    preferences.edit()
+                            .putString(LOCAL_TTS_ENGINE_PREFERENCE, engine.packageName())
+                            .putString(LOCAL_TTS_LANGUAGE_PREFERENCE, language.languageTag())
+                            .putString(LOCAL_TTS_VOICE_PREFERENCE, selected.name())
+                            .apply();
+                })
+                .setPositiveButton(R.string.local_tts_catalog_back,
+                        (dialog, which) -> showLocalTtsLanguages(engines, engine))
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private int selectedLocalTtsVoiceIndex(InstalledTtsCatalog.EngineEntry engine,
+                                           InstalledTtsCatalog.LanguageEntry language) {
+        if (!engine.packageName().equals(preferences.getString(LOCAL_TTS_ENGINE_PREFERENCE, ""))
+                || !language.languageTag().equals(preferences.getString(LOCAL_TTS_LANGUAGE_PREFERENCE, ""))) {
+            return -1;
         }
-        try {
-            startActivity(intent);
-        } catch (ActivityNotFoundException error) {
-            Toast.makeText(this, R.string.local_tts_system_settings_unavailable, Toast.LENGTH_LONG).show();
+        String selectedVoice = preferences.getString(LOCAL_TTS_VOICE_PREFERENCE, "");
+        for (int i = 0; i < language.voices().size(); i++) {
+            if (selectedVoice.equals(language.voices().get(i).name())) return i;
         }
+        return -1;
+    }
+
+    private LocalTtsVoiceSelection selectedLocalTtsVoice() {
+        String engine = preferences.getString(LOCAL_TTS_ENGINE_PREFERENCE, "");
+        String language = preferences.getString(LOCAL_TTS_LANGUAGE_PREFERENCE, "");
+        String voice = preferences.getString(LOCAL_TTS_VOICE_PREFERENCE, "");
+        if (engine.isBlank() || language.isBlank() || voice.isBlank()) return null;
+        return new LocalTtsVoiceSelection(engine, language, voice);
     }
 
     private static boolean keyChanged(String entered, String stored, boolean removed) {
@@ -1467,36 +1851,6 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         return option;
     }
 
-    private TextView authorContact() {
-        SpannableStringBuilder text = new SpannableStringBuilder();
-        appendAuthor(text, "Paulina Gajoch", PAULINA_EMAIL);
-        appendAuthor(text, "Tadeusz Rogowski — Ray-Ban Meta", AUTHOR_EMAIL);
-        appendAuthor(text, "Kazimierz Parzych", KAZIMIERZ_EMAIL);
-        TextView contact = label(0, 15);
-        contact.setText(text);
-        contact.setLinkTextColor(PRIMARY);
-        contact.setMovementMethod(LinkMovementMethod.getInstance());
-        return contact;
-    }
-
-    private void appendAuthor(SpannableStringBuilder text, String name, String email) {
-        if (text.length() > 0) text.append("\n\n");
-        text.append(getString(R.string.settings_author, name)).append('\n')
-                .append(getString(R.string.settings_email_label)).append(' ');
-        int start = text.length();
-        text.append(email);
-        text.setSpan(new URLSpan("mailto:" + email) {
-            @Override
-            public void onClick(View view) {
-                try {
-                    startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)));
-                } catch (ActivityNotFoundException | SecurityException error) {
-                    setNotice(R.string.settings_email_error);
-                }
-            }
-        }, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    }
-
     private void updateCaptureFolderPath() {
         String folder = captureFolderDraft;
         if (folder.isEmpty()) {
@@ -1549,6 +1903,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         super.onActivityResult(requestCode, resultCode, result);
         if (requestCode == META_CAMERA_PERMISSION) {
             boolean granted = resultCode == RESULT_OK;
+            ++metaCameraPermissionCheckGeneration;
+            metaCameraPermissionStatus = granted;
             SharedPreferences.Editor editor = preferences.edit()
                     .putBoolean(WearablesIntegration.META_CAMERA_PERMISSION_PREFERENCE, granted);
             editor.apply();
@@ -1680,6 +2036,22 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         if (!editor.commit()) throw new IOException("Could not import settings");
     }
 
+    private String defaultAssistantInstruction() {
+        if ("pl".equals(getString(R.string.prompt_language))) {
+            try (InputStream input = getResources().openRawResource(R.raw.gemini_system_instruction_pl);
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                String prompt = new String(output.toByteArray(), StandardCharsets.UTF_8).trim();
+                if (!prompt.isEmpty()) return prompt;
+            } catch (IOException | RuntimeException ignored) {
+                // Fall back to the localized default if the bundled prompt cannot be read.
+            }
+        }
+        return getString(R.string.assistant_instruction);
+    }
+
     private String systemPromptKey() {
         return PROMPT_PREFERENCE_PREFIX + getString(R.string.prompt_language);
     }
@@ -1708,8 +2080,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         String apiKey = KEY_FORMAT.matcher(key).matches() ? key : "";
         button.setEnabled(false);
         if (!apiKey.isEmpty()) setNotice(R.string.voice_catalog_loading);
-        Locale locale = Locale.forLanguageTag(getString(R.string.prompt_language));
-        load(voiceRequests, () -> GeminiVoices.list(apiKey, locale, voiceCache), voices -> {
+        load(voiceRequests, () -> GeminiVoices.filterToLanguage(
+                GeminiVoices.list(apiKey, voiceCache), Locale.forLanguageTag(getString(R.string.prompt_language))), voices -> {
             button.setEnabled(true);
             if (visible && !backupBusy && !settingsSaving && settingsConfirmation == null) {
                 setNotice(!apiKey.isEmpty() && voices.isEmpty() ? R.string.voice_catalog_empty : 0);
@@ -1903,11 +2275,14 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 preferences.getString(META_CAMERA_QUALITY_PREFERENCE, null),
                 preferences.getString(CAMERA_QUALITY_PREFERENCE, null));
         boolean localTts = preferences.getBoolean(LOCAL_TTS_PREFERENCE, false);
+        VoicePlaybackSettings playbackSettings = VoicePlaybackSettings.fromPercent(
+                preferences.getInt(LOCAL_TTS_SPEED_PREFERENCE, VoicePlaybackSettings.DEFAULT_SPEED_PERCENT),
+                preferences.getInt(LOCAL_TTS_VOLUME_PREFERENCE, VoicePlaybackSettings.DEFAULT_VOLUME_PERCENT));
         boolean echoProtection = preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false);
-        String instruction = preferences.getString(systemPromptKey(), getString(R.string.assistant_instruction));
+        String instruction = preferences.getString(systemPromptKey(), defaultAssistantInstruction());
         call = callService == null ? null : callService.begin(
                 key, instruction, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
-                echoProtection, conversation, entries);
+                selectedLocalTtsVoice(), playbackSettings, echoProtection, conversation, entries);
         if (call == null) {
             starting = false;
             setNotice(R.string.call_background_error);
@@ -1928,6 +2303,22 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
+        if (code == DIAGNOSTIC_CAMERA_PERMISSION) {
+            if (hasPermission(Manifest.permission.CAMERA) && screen == Screen.DIAGNOSTICS && visible) {
+                runPhoneCameraDiagnostic();
+            } else if (diagnosticsCameraResult != null) {
+                diagnosticsCameraResult.setText(R.string.diagnostics_test_permission_required);
+            }
+            return;
+        }
+        if (code == DIAGNOSTIC_MICROPHONE_PERMISSION) {
+            if (hasPermission(Manifest.permission.RECORD_AUDIO) && screen == Screen.DIAGNOSTICS && visible) {
+                runMicrophoneDiagnostic();
+            } else if (diagnosticsMicrophoneResult != null) {
+                diagnosticsMicrophoneResult.setText(R.string.diagnostics_test_permission_required);
+            }
+            return;
+        }
         if (code == META_BLUETOOTH_PERMISSION) {
             boolean voiceInvocationPending = pendingMetaVoiceInvocationPermission;
             boolean cameraStartPending = pendingMetaCameraStart;
@@ -1985,6 +2376,16 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
     private void showCall() {
         screen(Screen.CALL, R.string.call_heading, false);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.vena_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams logoLayout = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                Math.round(76 * getResources().getDisplayMetrics().density));
+        logoLayout.gravity = Gravity.CENTER_HORIZONTAL;
+        logo.setLayoutParams(logoLayout);
+        add(content, logo, 8);
         setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         liveRows.clear();

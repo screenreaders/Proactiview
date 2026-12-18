@@ -1,5 +1,7 @@
 import Foundation
 
+private final class AppSettingsBundleToken: NSObject {}
+
 struct AppSettings: Codable, Equatable, Sendable {
     static let supportedLanguageCodes = [
         "ar", "bn", "de", "en", "es", "fr", "hi", "id", "ja", "pl", "pt", "ru", "ur", "zh-Hans"
@@ -13,7 +15,20 @@ struct AppSettings: Codable, Equatable, Sendable {
     }
 
     static func defaultSystemInstruction(for languageCode: String) -> String {
-        defaultSystemInstructions[languageCode] ?? defaultSystemInstructions["en"]!
+        if languageCode == "pl", let sharedPrompt = sharedPolishSystemInstruction {
+            return sharedPrompt
+        }
+        return defaultSystemInstructions[languageCode] ?? defaultSystemInstructions["en"]!
+    }
+
+    private static var sharedPolishSystemInstruction: String? {
+        guard let url = Bundle(for: AppSettingsBundleToken.self)
+            .url(forResource: "gemini_system_instruction_pl", withExtension: "txt"),
+              let prompt = try? String(contentsOf: url, encoding: .utf8) else {
+            return nil
+        }
+        let normalized = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return normalized.isEmpty ? nil : normalized
     }
 
     private static let defaultSystemInstructions: [String: String] = [
@@ -50,6 +65,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var metaCameraFrameQuality = CameraFrameQuality.medium
     var automaticCameraSource = true
     var localTtsEnabled = false
+    var localTtsSpeedPercent = 100
+    var localTtsVolumePercent = 100
     var conversationTranscriptionEnabled = true
 
     static let availableVoices = [
@@ -60,7 +77,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         case languageCode, systemInstruction, voiceName, localTtsVoiceIdentifier, echoProtection, shakeEnabled, shakeSensitivity
         case globalMicrophoneShortcut, globalCameraShortcut, globalScreenShortcut, globalHangUpShortcut
         case globalPhotoShortcut, cameraFrameQuality, phoneCameraFrameQuality, metaCameraFrameQuality
-        case automaticCameraSource, localTtsEnabled, conversationTranscriptionEnabled
+        case automaticCameraSource, localTtsEnabled, localTtsSpeedPercent, localTtsVolumePercent
+        case conversationTranscriptionEnabled
     }
 
     init() {
@@ -74,8 +92,10 @@ struct AppSettings: Codable, Equatable, Sendable {
         languageCode = Self.supportedLanguageCodes.contains(decodedLanguage) ? decodedLanguage : Self.defaultLanguageCode
         let decodedInstruction = try values.decodeIfPresent(String.self, forKey: .systemInstruction) ?? ""
         let normalizedInstruction = decodedInstruction.trimmingCharacters(in: .whitespacesAndNewlines)
-        let isLegacyPolishDefault = normalizedInstruction == Self.defaultSystemInstruction(for: "pl")
-        systemInstruction = normalizedInstruction.isEmpty || (isLegacyPolishDefault && languageCode != "pl")
+        let legacyPolishDefault = defaultSystemInstructions["pl"]!
+        let isPolishDefault = normalizedInstruction == legacyPolishDefault
+            || normalizedInstruction == Self.defaultSystemInstruction(for: "pl")
+        systemInstruction = normalizedInstruction.isEmpty || isPolishDefault
             ? Self.defaultSystemInstruction(for: languageCode)
             : decodedInstruction
         voiceName = try values.decodeIfPresent(String.self, forKey: .voiceName) ?? ""
@@ -95,6 +115,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         metaCameraFrameQuality = try values.decodeIfPresent(CameraFrameQuality.self, forKey: .metaCameraFrameQuality) ?? .medium
         automaticCameraSource = try values.decodeIfPresent(Bool.self, forKey: .automaticCameraSource) ?? true
         localTtsEnabled = try values.decodeIfPresent(Bool.self, forKey: .localTtsEnabled) ?? false
+        localTtsSpeedPercent = min(200, max(50, try values.decodeIfPresent(Int.self, forKey: .localTtsSpeedPercent) ?? 100))
+        localTtsVolumePercent = min(100, max(0, try values.decodeIfPresent(Int.self, forKey: .localTtsVolumePercent) ?? 100))
         conversationTranscriptionEnabled = try values.decodeIfPresent(Bool.self, forKey: .conversationTranscriptionEnabled) ?? true
     }
 }

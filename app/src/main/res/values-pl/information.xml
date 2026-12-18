@@ -17,11 +17,11 @@
     <string name="call_message_send">Wyślij</string>
     <string name="call_message_error">Nie udało się wysłać wiadomości.</string>
     <string name="settings_version">Używasz wersji %1$s.</string>
-    <string name="settings_author">Stworzone przez: %1$s</string>
-    <string name="settings_email_label">E-mail:</string>
-    <string name="settings_email_error">Nie udało się otworzyć aplikacji pocztowej.</string>
-    <string name="authors">Autorzy</string>
+
+
+    <string name="authors">O programie</string>
     <string name="diagnostics">Diagnostyka</string>
+    <string name="diagnostics_report_heading">Dziennik diagnostyczny — do odczytu i zaznaczenia</string>
     <string name="diagnostics_permissions_heading">Uprawnienia i dostęp</string>
     <string name="diagnostics_permission_granted">przyznane</string>
     <string name="diagnostics_permission_missing">nieprzyznane</string>
@@ -35,10 +35,39 @@
     <string name="diagnostics_key_configured">skonfigurowany</string>
     <string name="diagnostics_key_missing">nieskonfigurowany</string>
     <string name="diagnostics_connection_not_run">Połączenie z Gemini: nieprzetestowane. Ten ekran nie wysłał żądania sieciowego.</string>
+    <string name="diagnostics_run_gemini_test">Przetestuj połączenie z Gemini</string>
+    <string name="diagnostics_gemini_test_running">Sprawdzam połączenie z Gemini i pobieram katalog głosów…</string>
+    <string name="diagnostics_gemini_test_no_key">Brak zapisanego klucza API Gemini. Test nie został wysłany.</string>
+    <plurals name="diagnostics_gemini_test_success">
+        <item quantity="one">Połączenie z Gemini działa. Pobrano %1$d dostępny głos.</item>
+        <item quantity="few">Połączenie z Gemini działa. Pobrano %1$d dostępne głosy.</item>
+        <item quantity="many">Połączenie z Gemini działa. Pobrano %1$d dostępnych głosów.</item>
+        <item quantity="other">Połączenie z Gemini działa. Pobrano %1$d dostępnego głosu.</item>
+    </plurals>
+    <string name="diagnostics_gemini_test_failed">Test Gemini nie powiódł się. Sprawdź klucz API i połączenie z internetem.</string>
     <string name="diagnostics_meta_heading">Okulary Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT jest niedostępny w tej wersji aplikacji.</string>
     <string name="diagnostics_meta_registration">Stan rejestracji: %1$s</string>
     <string name="diagnostics_meta_camera_consent">Zgoda na kamerę okularów Meta: %1$s</string>
     <string name="diagnostics_nearby_devices_permission">Uprawnienie do urządzeń w pobliżu: %1$s</string>
     <string name="diagnostics_meta_test_not_run">Test strumienia kamery okularów Meta: nieuruchomiony.</string>
+    <string name="diagnostics_run_phone_camera_test">Uruchom test kamery telefonu</string>
+    <string name="diagnostics_run_microphone_test">Uruchom test mikrofonu</string>
+    <string name="diagnostics_local_test_notice">Testy lokalne: obraz z kamery i dźwięk z mikrofonu nie są zapisywane ani wysyłane.</string>
+    <string name="diagnostics_test_permission_required">Aby uruchomić test, przyznaj wymagane uprawnienie Androida. Wynik testu nie został jeszcze zapisany.</string>
+    <string name="diagnostics_phone_camera_test_running">Trwa test kamery telefonu…</string>
+    <string name="diagnostics_phone_camera_local_test_success">Lokalny test kamery telefonu zakończony powodzeniem: odebrano JPEG o rozmiarze %1$d bajtów. Nie został zapisany ani wysłany.</string>
+    <string name="diagnostics_phone_camera_local_test_failed">Lokalny test kamery telefonu nie powiódł się. Obraz nie został zapisany ani wysłany.</string>
+    <string name="diagnostics_phone_camera_live_queue">Ostatnia rozmowa: do kolejki WebSocket Gemini przyjęto %1$d klatek JPEG (%2$d bajtów). Nie potwierdzono odbioru przez serwer.</string>
+    <string name="diagnostics_phone_camera_live_no_frames">Ostatnia rozmowa: żadna klatka JPEG z kamery telefonu nie została przyjęta do kolejki WebSocket Gemini.</string>
+    <string name="diagnostics_microphone_test_running">Trwa test mikrofonu. Powiedz kilka słów; dźwięk nie jest zapisywany ani wysyłany.</string>
+    <string name="diagnostics_microphone_local_test_success">Lokalny test mikrofonu zakończony powodzeniem: odebrano %1$d bajtów dźwięku. Nie został zapisany ani wysłany.</string>
+    <string name="diagnostics_microphone_local_test_failed">Lokalny test mikrofonu nie powiódł się. Dźwięk nie został zapisany ani wysłany.</string>
+    <string name="diagnostics_microphone_live_queue">Ostatnia rozmowa: do kolejki WebSocket Gemini przyjęto %1$d porcji audio (%2$d bajtów). Nie potwierdzono odbioru przez serwer.</string>
+    <string name="diagnostics_microphone_live_no_audio">Ostatnia rozmowa: żadna porcja dźwięku z mikrofonu nie została przyjęta do kolejki WebSocket Gemini.</string>
+    <string name="diagnostics_live_call_not_run">Ten ekran diagnostyczny nie zarejestrował jeszcze żadnej rozmowy.</string>
+    <string name="diagnostics_local_test_interrupted">Test lokalny został przerwany przed zakończeniem; nie zapisano jego wyniku.</string>
+    <string name="diagnostics_local_test_call_active">Przed osobnym testem lokalnym zakończ rozmowę. Wynik kolejki danych z rozmowy jest pokazany powyżej.</string>
+    <string name="author_vena_story_heading">Idea aplikacji Vena AI</string>
+    <string name="author_vena_story">Vena AI wspiera osoby niewidome i słabowidzące w samodzielnym poznawaniu otoczenia oraz uzyskiwaniu dostępu do informacji. Aplikacja wykorzystuje rozmowę z asystentem AI i obraz z kamery, aby pomagać w codziennych sytuacjach. Jej celem jest wspierać samodzielność, a nie zastępować relacje, umiejętności ani psa przewodnika.</string>
 </resources>

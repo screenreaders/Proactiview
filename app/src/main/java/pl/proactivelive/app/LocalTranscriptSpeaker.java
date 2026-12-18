@@ -2,6 +2,7 @@ package pl.proactivelive.app;
 
 import android.content.Context;
 import android.media.AudioAttributes;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -32,6 +33,8 @@ final class LocalTranscriptSpeaker implements AutoCloseable {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Locale requestedLocale;
+    private final LocalTtsVoiceSelection requestedVoice;
+    private final VoicePlaybackSettings playbackSettings;
     private final Listener listener;
     private final TranscriptTextChunker chunker = new TranscriptTextChunker();
     private final ArrayDeque<String> queuedText = new ArrayDeque<>();
@@ -49,15 +52,19 @@ final class LocalTranscriptSpeaker implements AutoCloseable {
         if (!ready && !unavailable && !closed) markUnavailable();
     };
 
-    LocalTranscriptSpeaker(Context context, Locale requestedLocale, Listener listener) {
+    LocalTranscriptSpeaker(Context context, Locale requestedLocale, LocalTtsVoiceSelection requestedVoice,
+                           VoicePlaybackSettings playbackSettings, Listener listener) {
         this.requestedLocale = requestedLocale;
+        this.requestedVoice = requestedVoice;
+        this.playbackSettings = playbackSettings;
         this.listener = listener;
         main.post(() -> {
             if (closed) return;
             main.postDelayed(initTimeout, INIT_TIMEOUT_MS);
             try {
                 engine = new TextToSpeech(context.getApplicationContext(), status ->
-                        main.post(() -> initialize(status)));
+                        main.post(() -> initialize(status)),
+                        requestedVoice == null ? null : requestedVoice.enginePackageName());
             } catch (RuntimeException error) {
                 markUnavailable();
             }
@@ -125,20 +132,34 @@ final class LocalTranscriptSpeaker implements AutoCloseable {
                 return;
             }
             List<LocalTtsVoicePolicy.VoiceCandidate> candidates = new ArrayList<>();
-            Map<String, Voice> voicesByName = new HashMap<>();
+            Map<String, Voice> voicesByIdentity = new HashMap<>();
             for (Voice voice : availableVoices) {
                 if (voice == null || voice.getName() == null || voice.getLocale() == null) continue;
+                boolean installedLocally = voice.getFeatures() != null
+                        && !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                        && !voice.isNetworkConnectionRequired();
+                if (!installedLocally) continue;
                 candidates.add(new LocalTtsVoicePolicy.VoiceCandidate(
                         voice.getName(), voice.getLocale(), voice.isNetworkConnectionRequired(),
                         voice.getQuality(), voice.getLatency()));
-                voicesByName.put(voice.getName(), voice);
+                voicesByIdentity.put(voiceKey(voice.getLocale().toLanguageTag(), voice.getName()), voice);
             }
-            Voice systemDefault = engine.getDefaultVoice();
-            String preferredName = systemDefault == null ? null : systemDefault.getName();
-            LocalTtsVoicePolicy.VoiceCandidate selected = LocalTtsVoicePolicy.selectOfflineVoice(
-                    candidates, requestedLocale, preferredName);
-            Voice selectedVoice = selected == null ? null : voicesByName.get(selected.name());
-            if (selectedVoice == null || engine.setVoice(selectedVoice) != TextToSpeech.SUCCESS) {
+            LocalTtsVoicePolicy.VoiceCandidate selected;
+            if (requestedVoice == null) {
+                Voice systemDefault = engine.getDefaultVoice();
+                String preferredName = systemDefault == null ? null : systemDefault.getName();
+                selected = LocalTtsVoicePolicy.selectOfflineVoice(candidates, requestedLocale, preferredName);
+            } else {
+                selected = LocalTtsVoicePolicy.selectExactOfflineVoice(
+                        candidates, requestedVoice.languageTag(), requestedVoice.voiceName());
+            }
+            Voice selectedEngineVoice = selected == null ? null
+                    : voicesByIdentity.get(voiceKey(selected.locale().toLanguageTag(), selected.name()));
+            if (selectedEngineVoice == null || engine.setVoice(selectedEngineVoice) != TextToSpeech.SUCCESS) {
+                markUnavailable();
+                return;
+            }
+            if (engine.setSpeechRate(playbackSettings.speedRatio()) != TextToSpeech.SUCCESS) {
                 markUnavailable();
                 return;
             }
@@ -152,6 +173,10 @@ final class LocalTranscriptSpeaker implements AutoCloseable {
         } catch (RuntimeException error) {
             markUnavailable();
         }
+    }
+
+    private static String voiceKey(String languageTag, String name) {
+        return languageTag + "|" + name;
     }
 
     private void enqueue(List<String> chunks) {
@@ -171,7 +196,9 @@ final class LocalTranscriptSpeaker implements AutoCloseable {
             utteranceEpochs.put(utteranceId, epoch);
             int result;
             try {
-                result = engine.speak(text, TextToSpeech.QUEUE_ADD, null, utteranceId);
+                Bundle parameters = new Bundle();
+                parameters.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, playbackSettings.volumeRatio());
+                result = engine.speak(text, TextToSpeech.QUEUE_ADD, parameters, utteranceId);
             } catch (RuntimeException error) {
                 markUnavailable();
                 return;

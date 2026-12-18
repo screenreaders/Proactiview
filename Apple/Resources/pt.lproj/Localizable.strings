@@ -145,6 +145,11 @@
 "settings.conversation_transcription_info" = "Quando esta opção está desativada, as novas falas não são salvas e o Histórico e os Favoritos ficam ocultos. Ao ativá-la novamente, você recupera o acesso às conversas salvas.";
 "settings.local_tts" = "Ler respostas com uma voz local";
 "settings.local_tts_voice" = "Voz do sistema";
+"settings.local_tts_speed" = "Velocidade da voz local";
+"settings.local_tts_speed_value" = "Velocidade da fala: %d por cento";
+"settings.local_tts_volume" = "Volume da voz local";
+"settings.local_tts_volume_value" = "Volume da fala: %d por cento";
+"settings.local_tts_adjustment_hint" = "Ajuste o valor com o controle deslizante.";
 "settings.local_tts_info" = "Lê as transcrições do Gemini com uma voz do sistema disponível no dispositivo. Se não houver uma voz para o idioma da conversa, o áudio do Gemini continuará ativado.";
 "settings.local_tts_unavailable" = "Não há uma voz do sistema compatível. O aplicativo reproduzirá o áudio do Gemini.";
 "settings.local_tts_catalog" = "Vozes do sistema disponíveis no iOS";
@@ -217,6 +222,9 @@
 "home.authors" = "Autores";
 "home.diagnostics" = "Diagnóstico";
 "home.help" = "Ajuda";
+"home.whats_new" = "Novidades";
+"whats_new.version" = "Novidades da versão %@";
+"whats_new.content" = "O Vena AI agora tem duas seções principais: Vena AI e Ajustes. Na tela inicial, você pode abrir Ajuda, Autores e Diagnóstico. O diagnóstico da câmera Meta verifica um quadro no dispositivo e não envia a imagem ao Gemini.";
 "help.title_mobile" = "Dicas para dispositivos móveis";
 "help.shake" = "Agite o telefone durante a chamada para desligar o microfone, a câmera e a lanterna. Agite novamente para restaurar o estado anterior. Ajuste ou desative o gesto nas configurações. Agitar o telefone também pausa o compartilhamento de tela.";
 "help.history_mobile" = "No histórico ou nos favoritos, use as ações do leitor de tela ou toque e segure uma conversa. É possível retomar, renomear, compartilhar, gerenciar favoritos, excluir ou selecionar várias conversas.";

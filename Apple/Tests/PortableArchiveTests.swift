@@ -6,6 +6,17 @@ import XCTest
 #endif
 
 final class PortableArchiveTests: XCTestCase {
+    private func validPortableSettings(apiKey: String? = nil) -> PortableSettings {
+        PortableSettings(
+            apiKey: apiKey,
+            voice: "Kore",
+            language: "pl",
+            windowsCameraId: "",
+            echoProtection: true,
+            prompts: ["pl": "Pomagaj zwięźle."]
+        )
+    }
+
     func testImportujeFormatProactiviewWersjaPierwsza() throws {
         let json = #"""
         {
@@ -44,12 +55,113 @@ final class PortableArchiveTests: XCTestCase {
         let archive = PortableArchive(
             format: "Proactiview",
             version: 2,
-            settings: PortableSettings(),
+            settings: validPortableSettings(),
             conversations: []
         )
         XCTAssertThrowsError(try archive.validate()) { error in
             XCTAssertEqual(error as? ArchiveError, .unsupportedVersion(2))
         }
+    }
+
+    func testImportArchiwumOdrzucaDanePowyzejLimituAndroida() async throws {
+        let store = ConversationStore(fileURL: FileManager.default.temporaryDirectory
+            .appendingPathComponent("proactiview-oversized-\(UUID().uuidString).json"))
+        let data = Data(repeating: 0x20, count: 32 * 1024 * 1024 + 1)
+
+        do {
+            _ = try await store.importArchive(data)
+            XCTFail("Import powinien odrzucić plik większy niż limit Androida.")
+        } catch let error as ArchiveError {
+            XCTAssertEqual(error, .archiveTooLarge)
+        }
+    }
+
+    func testImportArchiwumOdrzucaNieprawidlowyKluczApi() throws {
+        let archive = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: validPortableSettings(apiKey: "bad key"),
+            conversations: []
+        )
+
+        XCTAssertThrowsError(try archive.validate())
+    }
+
+    func testImportArchiwumOdrzucaPowtorzoneIdRozmow() throws {
+        let id = UUID(uuidString: "1BB447ED-1D39-4B8F-A708-B018FF9A7F87")!
+        let archive = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: validPortableSettings(),
+            conversations: [
+                Conversation(id: id, name: "Pierwsza"),
+                Conversation(id: id, name: "Druga")
+            ]
+        )
+
+        XCTAssertThrowsError(try archive.validate()) { error in
+            XCTAssertEqual(error as? ArchiveError, .duplicateConversationID)
+        }
+    }
+
+    func testImportArchiwumOdrzucaDateRozmowyPozaZakresem() throws {
+        let archive = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: validPortableSettings(),
+            conversations: [Conversation(
+                id: UUID(uuidString: "1BB447ED-1D39-4B8F-A708-B018FF9A7F87")!,
+                updatedAt: 253_402_300_800_000,
+                name: "Poza zakresem"
+            )]
+        )
+
+        XCTAssertThrowsError(try archive.validate()) { error in
+            XCTAssertEqual(error as? ArchiveError, .invalidConversationDate)
+        }
+    }
+
+    func testImportArchiwumAkceptujeDatyNaGranicachZakresuAndroida() throws {
+        let archive = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: validPortableSettings(),
+            conversations: [
+                Conversation(
+                    id: UUID(uuidString: "1BB447ED-1D39-4B8F-A708-B018FF9A7F87")!,
+                    updatedAt: -62_135_596_800_000,
+                    name: "Granica dolna"
+                ),
+                Conversation(
+                    id: UUID(uuidString: "2CC558FE-2E40-4C19-B819-C12900AB8F98")!,
+                    updatedAt: 253_402_300_799_999,
+                    name: "Granica górna"
+                )
+            ]
+        )
+
+        XCTAssertNoThrow(try archive.validate())
+    }
+
+    func testImportArchiwumZachowujeIstniejaceRozmowyIImportujeNowe() async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("proactiview-archive-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = ConversationStore(fileURL: url)
+        let existingID = UUID(uuidString: "1BB447ED-1D39-4B8F-A708-B018FF9A7F87")!
+        let importedID = UUID(uuidString: "2CC558FE-2E40-4C19-B819-C12900AB8F98")!
+        let existing = Conversation(id: existingID, name: "Lokalna")
+        try await store.save([existing])
+
+        let result = try await store.mergeImported([
+            Conversation(id: existingID, name: "Z kopii"),
+            Conversation(id: importedID, name: "Nowa z kopii")
+        ])
+
+        XCTAssertEqual(result.map(\.id), [existingID, importedID])
+        XCTAssertEqual(result.first(where: { $0.id == existingID })?.name, "Lokalna")
+        let persisted = try await store.load()
+        XCTAssertEqual(persisted.map(\.id), [existingID, importedID])
     }
 
     func testStanPolaczeniaMaNazweDlaVoiceOver() {

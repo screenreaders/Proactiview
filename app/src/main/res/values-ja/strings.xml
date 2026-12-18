@@ -155,19 +155,15 @@
     <string name="local_tts_unavailable">適切なAndroidオフライン音声がありません。この通話ではGeminiの音声を再生します。</string>
 
     <string name="history_recording_switch">Gemini の会話を記録して文字起こしする</string>
-    <string name="local_tts_catalog_button">利用可能な TTS エンジンと音声を表示</string>
+
     <string name="local_tts_catalog_default_suffix">（システムのデフォルト）</string>
-    <string name="local_tts_catalog_empty">システムから TTS エンジンや音声が返されませんでした。</string>
+
     <string name="local_tts_catalog_engine">エンジン：%1$s%2$s</string>
-    <string name="local_tts_catalog_engine_unavailable">このエンジンの音声を読み込めませんでした：%1$s</string>
+
     <string name="local_tts_catalog_loading">インストール済みの TTS エンジンと音声を読み込んでいます…</string>
-    <string name="local_tts_catalog_no_voices">このエンジンから音声が報告されませんでした。</string>
+
     <string name="local_tts_catalog_offline">ネットワーク接続なしで動作</string>
     <string name="local_tts_catalog_online">ネットワーク接続が必要な場合があります</string>
-    <string name="local_tts_catalog_title">利用可能な TTS エンジンと音声</string>
-    <string name="local_tts_catalog_voice">音声：%1$s — %2$s — %3$s</string>
-    <string name="local_tts_system_settings">Android の設定を開く</string>
-    <string name="local_tts_system_settings_unavailable">Android の設定を開けませんでした。</string>
     <string name="meta_camera_quality_heading">Meta グラスの画質</string>
     <string name="meta_glasses_diagnostic">グラスの接続をテスト</string>
     <string name="meta_glasses_diagnostic_busy">グラスのカメラはすでに使用中です。会話を終了するかカメラを停止してから、もう一度お試しください。</string>
@@ -199,4 +195,17 @@
 
     <string name="key_show">API キーを表示</string>
     <string name="key_hide">API キーを非表示</string>
+    <string name="welcome_title_meta">Vena AI へようこそ</string>
+    <string name="welcome_description_meta">Vena AI は Gemini 4 Live に接続します。Gemini はカメラ映像の重要な変化を説明できます。Gemini API キーを入力して始めてください。</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed system TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
+    <string name="local_tts_speed">ローカル音声の速度</string>
+    <string name="local_tts_speed_value">読み上げ速度：%1$d%%</string>
+    <string name="local_tts_volume">ローカル音声の音量</string>
+    <string name="local_tts_volume_value">読み上げ音量：%1$d%%</string>
 </resources>

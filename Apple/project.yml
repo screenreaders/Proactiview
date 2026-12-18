@@ -8,7 +8,7 @@ settings:
   base:
     SWIFT_VERSION: 5.10
     MARKETING_VERSION: 0.1.0
-    CURRENT_PROJECT_VERSION: 7
+    CURRENT_PROJECT_VERSION: 9
     CODE_SIGN_STYLE: Automatic
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
@@ -25,6 +25,8 @@ targets:
     sources:
       - Sources
       - path: Resources
+    resources:
+      - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
     info:
       path: Supporting/iOS-Info.plist
       properties:
@@ -70,6 +72,8 @@ targets:
     sources:
       - Sources
       - path: Resources
+    resources:
+      - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
     dependencies:
       - package: MetaWearablesDAT
         product: MWDATCore
@@ -79,6 +83,7 @@ targets:
       path: Supporting/iOS-Meta-Info.plist
       properties:
         CFBundleDisplayName: Vena AI
+        VenaMetaVariant: true
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
@@ -119,7 +124,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app.meta
+        PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena
         PRODUCT_NAME: ProactiviewMeta
         DEVELOPMENT_TEAM: 24746SFK95
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -129,7 +134,7 @@ targets:
         CLIENT_TOKEN: "0"
       configs:
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app.meta.debug
+          PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena
     scheme:
       testTargets:
         - Proactiview-iOS-MetaTests
@@ -141,6 +146,8 @@ targets:
     sources:
       - Sources
       - path: Resources
+    resources:
+      - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
     info:
       path: Supporting/macOS-Info.plist
       properties:
@@ -192,7 +199,7 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         DEVELOPMENT_TEAM: 24746SFK95
-        PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app.meta.tests
+        PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena.meta.tests
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ProactiviewMeta.app/ProactiviewMeta"
         BUNDLE_LOADER: "$(TEST_HOST)"
 

@@ -91,6 +91,7 @@ final class GeminiLive {
         String onLightRequested(boolean enabled);
         void onCaptureRequested(boolean screenshot, String name, boolean userNamed, Consumer<CallPhoto.Result> complete);
         default void onCaptureCancelled() { }
+        default void onMediaQueued(String mimeType, int byteCount) { }
         void onEnded(int status);
     }
 
@@ -261,6 +262,7 @@ final class GeminiLive {
             if (ready && length > 0 && token == microphoneToken && socket.queueSize() < 128 * 1024) {
                 boolean queued = sendMedia("audio", "audio/pcm;rate=16000", data, length);
                 sentAudio |= queued;
+                if (queued) listener.onMediaQueued("audio/pcm;rate=16000", length);
                 return queued;
             }
             return false;
@@ -270,7 +272,8 @@ final class GeminiLive {
     void video(int token, byte[] jpeg) {
         synchronized (mediaLock) {
             if (ready && jpeg.length > 0 && token == cameraToken && socket.queueSize() < 32 * 1024) {
-                sendMedia("video", "image/jpeg", jpeg, jpeg.length);
+                boolean queued = sendMedia("video", "image/jpeg", jpeg, jpeg.length);
+                if (queued) listener.onMediaQueued("image/jpeg", jpeg.length);
             }
         }
     }

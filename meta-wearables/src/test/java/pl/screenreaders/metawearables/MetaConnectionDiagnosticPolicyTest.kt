@@ -8,6 +8,50 @@ import org.junit.Test
 
 class MetaConnectionDiagnosticPolicyTest {
     @Test
+    fun recordsAutomaticDiagnosticStepsInOrderWithoutSensitivePayloads() {
+        val trace = CameraDiagnosticTrace()
+        trace.record(CameraDiagnosticStage.SDK_INITIALIZATION)
+        trace.record(CameraDiagnosticStage.APP_REGISTRATION)
+        trace.record(CameraDiagnosticStage.DEVICE_MONITORING)
+        trace.record(CameraDiagnosticStage.DEVICE_CONNECTION)
+        trace.record(CameraDiagnosticStage.SESSION_START)
+
+        assertEquals(
+            listOf("sdk_initialization", "app_registration", "device_monitoring", "device_connection", "session_start"),
+            trace.codes(),
+        )
+        assertFalse(trace.codes().any { it.contains("token", ignoreCase = true) || it.contains("exception", ignoreCase = true) })
+    }
+    @Test
+    fun exposesStablePrivacySafeCameraDiagnosticStageCodes() {
+        assertEquals(
+            listOf(
+                "not_run",
+                "sdk_initialization",
+                "app_registration",
+                "device_monitoring",
+                "device_connection",
+                "camera_permission_check",
+                "camera_permission_denied",
+                "session_create",
+                "session_start",
+                "session_paused",
+                "camera_capability",
+                "stream_start",
+                "stream_paused",
+                "stream_failure",
+                "first_frame",
+                "frame_decode",
+                "session_stop",
+                "complete",
+                "busy",
+                "unavailable",
+            ),
+            CameraDiagnosticStage.entries.map(CameraDiagnosticStage::code),
+        )
+    }
+
+    @Test
     fun requiresAppRegistrationBeforeCheckingTheGlassesLink() {
         assertEquals(
             MetaWearablesController.DiagnosticResult.APP_NOT_REGISTERED,
@@ -29,6 +73,19 @@ class MetaConnectionDiagnosticPolicyTest {
                 connectionKnown = false,
                 glassesConnected = false,
                 cameraPermissionGranted = true,
+            ),
+        )
+    }
+
+    @Test
+    fun reportsUnavailableWhenCameraPermissionStatusIsUnknown() {
+        assertEquals(
+            MetaWearablesController.DiagnosticResult.UNAVAILABLE,
+            MetaConnectionDiagnosticPolicy.preflight(
+                registered = true,
+                connectionKnown = true,
+                glassesConnected = true,
+                cameraPermissionGranted = null,
             ),
         )
     }
@@ -67,18 +124,6 @@ class MetaConnectionDiagnosticPolicyTest {
                 connectionKnown = true,
                 glassesConnected = true,
                 cameraPermissionGranted = true,
-            ),
-        )
-    }
-
-    @Test
-    fun allowsPermissionLookupAfterRegistrationAndConnectionAreKnown() {
-        assertNull(
-            MetaConnectionDiagnosticPolicy.preflight(
-                registered = true,
-                connectionKnown = true,
-                glassesConnected = true,
-                cameraPermissionGranted = null,
             ),
         )
     }

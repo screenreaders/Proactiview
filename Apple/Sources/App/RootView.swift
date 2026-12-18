@@ -10,6 +10,8 @@ import AppKit
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
     @State private var showsVoiceInvocationCall = false
+    @AppStorage("VenaAIMetaLastSeenWhatsNewBuild") private var lastSeenMetaWhatsNewBuild = ""
+    @State private var homeNavigationPath: [HomeRoute] = []
 #if os(iOS)
     @State private var selectedMetaTab = MetaTab.venaAI
 #endif
@@ -26,11 +28,18 @@ struct RootView: View {
             standardNavigation
 #endif
         }
+        .onAppear(perform: checkForMetaWhatsNew)
         .onChange(of: model.voiceInvocationRequestID) { _, _ in
 #if os(iOS)
             if isMetaVariant { selectedMetaTab = .venaAI }
 #endif
+            homeNavigationPath.removeAll()
             showsVoiceInvocationCall = true
+        }
+        .onChange(of: model.settings.conversationTranscriptionEnabled) { _, enabled in
+            guard !enabled,
+                  homeNavigationPath.contains(where: { $0 == .history || $0 == .favorites }) else { return }
+            homeNavigationPath.removeAll()
         }
         .alert(L("common.error"), isPresented: Binding(
             get: { model.presentedError != nil },
@@ -42,8 +51,41 @@ struct RootView: View {
         }
     }
 
+    private var currentWhatsNewBuildIdentifier: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "unknown"
+        let build = info["CFBundleVersion"] as? String ?? "unknown"
+        return "\(version)+\(build)"
+    }
+
+    private func checkForMetaWhatsNew() {
+        guard isMetaVariant else { return }
+        let currentBuild = currentWhatsNewBuildIdentifier
+        guard currentBuild != "unknown+unknown" else { return }
+        if lastSeenMetaWhatsNewBuild.isEmpty {
+            lastSeenMetaWhatsNewBuild = currentBuild
+            return
+        }
+        guard lastSeenMetaWhatsNewBuild != currentBuild else { return }
+#if os(iOS)
+        selectedMetaTab = .venaAI
+#endif
+        homeNavigationPath = [.whatsNew]
+    }
+
+    private var whatsNewDestination: some View {
+#if os(iOS)
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        WhatsNewView(version: version) {
+            lastSeenMetaWhatsNewBuild = currentWhatsNewBuildIdentifier
+        }
+#else
+        EmptyView()
+#endif
+    }
+
     private var standardNavigation: some View {
-        NavigationStack { homeList }
+        NavigationStack(path: $homeNavigationPath) { homeList }
     }
 
     private var homeList: some View {
@@ -52,19 +94,17 @@ struct RootView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(isMetaVariant ? "Vena AI" : L("app.name"))
                         .font(.largeTitle.bold())
+                        .accessibilityIdentifier("home.title")
+                        .accessibilityAddTraits(.isHeader)
                     Text(L("home.subtitle"))
                         .font(.title2.bold())
+                        .accessibilityIdentifier("home.subtitle")
                     Text(L("home.description"))
+                        .font(.body)
                         .foregroundStyle(.primary)
+                        .accessibilityIdentifier("home.description")
                 }
                 .padding(.vertical, 8)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    "\(isMetaVariant ? "Vena AI" : L("app.name")). " +
-                    "\(L("home.subtitle")). " +
-                    L("home.description")
-                )
-                .accessibilityAddTraits(.isHeader)
 
                 if let notice = model.homeNotice, !notice.isEmpty {
                     Text(notice)
@@ -81,16 +121,12 @@ struct RootView: View {
                 .accessibilityHint("Otwiera ekran rozmowy i prosi o wymagane uprawnienia dopiero po rozpoczęciu połączenia.")
 
                 if model.settings.conversationTranscriptionEnabled {
-                    NavigationLink {
-                        HistoryView(favoritesOnly: false)
-                    } label: {
+                    NavigationLink(value: HomeRoute.history) {
                         HomeNavigationLabel(title: L("home.history"), systemImage: "clock")
                     }
                     .accessibilityIdentifier("home.history")
 
-                    NavigationLink {
-                        HistoryView(favoritesOnly: true)
-                    } label: {
+                    NavigationLink(value: HomeRoute.favorites) {
                         HomeNavigationLabel(title: L("home.favorites"), systemImage: "star")
                     }
                     .accessibilityIdentifier("home.favorites")
@@ -98,6 +134,11 @@ struct RootView: View {
 
 #if os(iOS)
                 if isMetaVariant {
+                    NavigationLink(value: HomeRoute.whatsNew) {
+                        HomeNavigationLabel(title: L("home.whats_new"), systemImage: "sparkles")
+                    }
+                    .accessibilityIdentifier("home.whats-new")
+
                     NavigationLink { HelpView() } label: {
                         HomeNavigationLabel(title: L("home.help"), systemImage: "questionmark.circle")
                     }
@@ -134,12 +175,22 @@ struct RootView: View {
         .navigationDestination(isPresented: $showsVoiceInvocationCall) {
             CallView(startsAutomatically: true)
         }
+        .navigationDestination(for: HomeRoute.self) { destination in
+            switch destination {
+            case .history:
+                HistoryView(favoritesOnly: false)
+            case .favorites:
+                HistoryView(favoritesOnly: true)
+            case .whatsNew:
+                whatsNewDestination
+            }
+        }
     }
 
 #if os(iOS)
     private var metaTabs: some View {
         TabView(selection: $selectedMetaTab) {
-            NavigationStack { homeList }
+            NavigationStack(path: $homeNavigationPath) { homeList }
                 .tabItem { Label("Vena AI", systemImage: "eye").accessibilityIdentifier("tab.vena-ai") }
                 .tag(MetaTab.venaAI)
                 .accessibilityIdentifier("tab.vena-ai")
@@ -152,7 +203,7 @@ struct RootView: View {
     }
 
     private var isMetaVariant: Bool {
-        (Bundle.main.bundleIdentifier ?? "").contains(".meta")
+        Bundle.main.infoDictionary?["VenaMetaVariant"] as? Bool == true
     }
 
     private enum MetaTab: Hashable {
@@ -162,6 +213,12 @@ struct RootView: View {
 #else
     private var isMetaVariant: Bool { false }
 #endif
+
+    private enum HomeRoute: Hashable {
+        case history
+        case favorites
+        case whatsNew
+    }
 }
 
 private struct HomeNavigationLabel: View {
@@ -179,6 +236,27 @@ private struct HomeNavigationLabel: View {
 }
 
 #if os(iOS)
+private struct WhatsNewView: View {
+    let version: String
+    let onDisplayed: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                Text(L("whats_new.content"))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("whats-new.content")
+            } header: {
+                Text(String(format: L("whats_new.version"), version))
+                    .accessibilityIdentifier("whats-new.version")
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .navigationTitle(L("home.whats_new"))
+        .onAppear(perform: onDisplayed)
+    }
+}
+
 private struct HelpView: View {
     var body: some View {
         List {
@@ -219,6 +297,7 @@ private struct AuthorsView: View {
 
 private struct DiagnosticsView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var apiKeyConfigured: Bool? = nil
     @State private var reportCopied = false
 #if canImport(MWDATCore) && canImport(MWDATCamera)
@@ -265,8 +344,29 @@ private struct DiagnosticsView: View {
             }
         }
         .navigationTitle(L("diagnostics.title"))
-        .onAppear { apiKeyConfigured = model.hasAPIKey() }
+        .onAppear {
+            apiKeyConfigured = model.hasAPIKey()
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            refreshMetaCameraPermissionStatus()
+#endif
+        }
+        .onChange(of: scenePhase) { _, phase in
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            if phase == .active { refreshMetaCameraPermissionStatus() }
+#endif
+        }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        .onChange(of: model.metaWearables.registrationState) { _, state in
+            if state == .registered { refreshMetaCameraPermissionStatus() }
+        }
+#endif
     }
+
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    private func refreshMetaCameraPermissionStatus() {
+        Task { await model.metaWearables.checkCameraPermission() }
+    }
+#endif
 
     private var apiKeyStatus: String {
         guard let apiKeyConfigured else { return L("diagnostics.not_checked") }
@@ -389,27 +489,7 @@ private struct DiagnosticsView: View {
     }
 
     private func copyDiagnosticReport() {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
-        let timestamp = ISO8601DateFormatter().string(from: Date())
-        let keyStatus = apiKeyConfigured.map {
-            L($0 ? "diagnostics.key_configured" : "diagnostics.key_missing")
-        } ?? L("diagnostics.not_checked")
-        let lines = [
-            "Vena AI — \(L("diagnostics.title"))",
-            "\(L("diagnostics.platform")): iOS",
-            "\(L("diagnostics.version")): \(version)",
-            "\(L("diagnostics.time")): \(timestamp)",
-            "\(L("call.camera")): \(cameraPermissionStatus)",
-            "\(L("call.microphone")): \(microphonePermissionStatus)",
-            "\(L("settings.api_key")): \(keyStatus)",
-            "\(L("diagnostics.gemini")): \(L("diagnostics.gemini_not_tested"))",
-            "\(L("settings.meta_registration")): \(metaRegistrationStatusForReport)",
-            "\(L("settings.meta_connection")): \(metaConnectionStatusForReport)",
-            "\(L("settings.meta_detected")): \(metaAvailabilityStatusForReport)",
-            "\(L("settings.meta_camera_permission")): \(metaCameraPermissionStatusForReport)",
-            "\(L("diagnostics.meta_camera_test")): \(metaDiagnosticStatusForReport)"
-        ]
-        UIPasteboard.general.string = lines.joined(separator: "\n")
+        UIPasteboard.general.string = model.diagnosticLogText()
         reportCopied = true
     }
 }
@@ -434,6 +514,13 @@ private struct CallView: View {
 
     var body: some View {
         VStack(spacing: 16) {
+            Image("VenaLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: 180, maxHeight: 76)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+
             Text(model.callState.accessibilityDescription)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
@@ -924,12 +1011,32 @@ private struct SettingsView: View {
                 Text(L("settings.echo_protection_info"))
                     .font(.footnote)
                 Toggle(L("settings.local_tts"), isOn: $draft.localTtsEnabled)
+                Slider(value: Binding(
+                    get: { Double(draft.localTtsSpeedPercent) },
+                    set: { draft.localTtsSpeedPercent = Int($0.rounded()) }
+                ), in: 50...200, step: 1) {
+                    Text(L("settings.local_tts_speed"))
+                }
+                .accessibilityLabel(L("settings.local_tts_speed"))
+                .accessibilityValue(Text(String(format: L("settings.local_tts_speed_value"), draft.localTtsSpeedPercent)))
+                .accessibilityHint(L("settings.local_tts_adjustment_hint"))
+                .disabled(!draft.localTtsEnabled)
+                Slider(value: Binding(
+                    get: { Double(draft.localTtsVolumePercent) },
+                    set: { draft.localTtsVolumePercent = Int($0.rounded()) }
+                ), in: 0...100, step: 1) {
+                    Text(L("settings.local_tts_volume"))
+                }
+                .accessibilityLabel(L("settings.local_tts_volume"))
+                .accessibilityValue(Text(String(format: L("settings.local_tts_volume_value"), draft.localTtsVolumePercent)))
+                .accessibilityHint(L("settings.local_tts_adjustment_hint"))
+                .disabled(!draft.localTtsEnabled)
                 Picker(L("settings.local_tts_voice"), selection: Binding(
                     get: { draft.localTtsVoiceIdentifier ?? "" },
                     set: { draft.localTtsVoiceIdentifier = $0.isEmpty ? nil : $0 }
                 )) {
                     Text(L("settings.voice_auto")).tag("")
-                    ForEach(localSystemTtsVoices, id: \.identifier) { voice in
+                    ForEach(localSystemTtsVoicesForSelectedLanguage, id: \.identifier) { voice in
                         Text(voice.name).tag(voice.identifier)
                     }
                 }
@@ -1027,6 +1134,13 @@ private struct SettingsView: View {
             }
 
             Section(L("settings.about_section")) {
+                Image("VenaLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 180)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L("settings.original_author"))
                         .font(.headline)
@@ -1080,6 +1194,10 @@ private struct SettingsView: View {
             if draft.systemInstruction.trimmingCharacters(in: .whitespacesAndNewlines)
                 == AppSettings.defaultSystemInstruction(for: oldLanguage) {
                 draft.systemInstruction = AppSettings.defaultSystemInstruction(for: newLanguage)
+            }
+            if let localVoiceID = draft.localTtsVoiceIdentifier,
+               !localSystemTtsVoicesForSelectedLanguage.contains(where: { $0.identifier == localVoiceID }) {
+                draft.localTtsVoiceIdentifier = nil
             }
             draft.voiceName = ""
             Task { await model.loadAssistantVoices(languageCode: newLanguage) }
@@ -1139,6 +1257,12 @@ private struct SettingsView: View {
         }
     }
 
+    private var localSystemTtsVoicesForSelectedLanguage: [AVSpeechSynthesisVoice] {
+        localSystemTtsVoices.filter {
+            LocalTtsVoicePolicy.matchesLanguage($0.language, languageCode: draft.languageCode)
+        }
+    }
+
     private var selectedVoiceName: String {
         guard !draft.voiceName.isEmpty else { return L("settings.voice_auto") }
         return model.assistantVoices.first(where: { $0.id == draft.voiceName })?.name ?? draft.voiceName
@@ -1172,7 +1296,7 @@ private struct SettingsView: View {
 
     private var shouldMaskAPIKey: Bool {
 #if os(iOS)
-        (Bundle.main.bundleIdentifier ?? "").contains(".meta")
+        Bundle.main.infoDictionary?["VenaMetaVariant"] as? Bool == true
 #else
         false
 #endif
@@ -1236,6 +1360,7 @@ private struct SettingsView: View {
 
 #if os(iOS) && canImport(MWDATCore) && canImport(MWDATCamera)
 private struct MetaWearablesSettingsSection: View {
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var controller: MetaWearablesController
     let model: AppModel
     @State private var showingMetaUnregistrationConfirmation = false
@@ -1316,6 +1441,17 @@ private struct MetaWearablesSettingsSection: View {
             }
             Button(L("common.cancel"), role: .cancel) {}
         }
+        .onAppear { refreshCameraPermissionStatus() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshCameraPermissionStatus() }
+        }
+        .onChange(of: controller.registrationState) { _, state in
+            if state == .registered { refreshCameraPermissionStatus() }
+        }
+    }
+
+    private func refreshCameraPermissionStatus() {
+        Task { await controller.checkCameraPermission() }
     }
 
     private var isConversationActive: Bool {

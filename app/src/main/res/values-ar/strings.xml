@@ -155,19 +155,15 @@
     <string name="local_tts_unavailable">لا يتوفر صوت Android مناسب دون اتصال. سيشغّل Proactiview صوت Gemini في هذه المحادثة.</string>
 
     <string name="history_recording_switch">تسجيل محادثات Gemini ونسخها نصيًا</string>
-    <string name="local_tts_catalog_button">عرض محركات تحويل النص إلى كلام والأصوات المتاحة</string>
+
     <string name="local_tts_catalog_default_suffix"> (صوت النظام الافتراضي)</string>
-    <string name="local_tts_catalog_empty">لم يُرجع النظام أي محركات أو أصوات لتحويل النص إلى كلام.</string>
+
     <string name="local_tts_catalog_engine">المحرك: %1$s%2$s</string>
-    <string name="local_tts_catalog_engine_unavailable">تعذرت قراءة الأصوات لهذا المحرك: %1$s</string>
+
     <string name="local_tts_catalog_loading">جارٍ قراءة محركات وأصوات تحويل النص إلى كلام المثبتة…</string>
-    <string name="local_tts_catalog_no_voices">لم يُبلغ هذا المحرك عن أي أصوات.</string>
+
     <string name="local_tts_catalog_offline">يعمل دون اتصال بالشبكة</string>
     <string name="local_tts_catalog_online">قد يتطلب اتصالًا بالشبكة</string>
-    <string name="local_tts_catalog_title">محركات وأصوات تحويل النص إلى كلام المتاحة</string>
-    <string name="local_tts_catalog_voice">الصوت: %1$s — %2$s — %3$s</string>
-    <string name="local_tts_system_settings">فتح إعدادات Android</string>
-    <string name="local_tts_system_settings_unavailable">تعذر فتح إعدادات Android.</string>
     <string name="meta_camera_quality_heading">جودة صورة نظارات Meta</string>
     <string name="meta_glasses_diagnostic">اختبار اتصال النظارات</string>
     <string name="meta_glasses_diagnostic_busy">كاميرا النظارات قيد الاستخدام بالفعل. أنهِ المحادثة أو أوقف الكاميرا ثم حاول مرة أخرى.</string>
@@ -199,4 +195,17 @@
 
     <string name="key_show">إظهار مفتاح API</string>
     <string name="key_hide">إخفاء مفتاح API</string>
+    <string name="welcome_title_meta">مرحبًا بك في Vena AI</string>
+    <string name="welcome_description_meta">يربطك Vena AI بـ Gemini 4 Live. يمكن لـ Gemini وصف التغييرات المهمة في مشهد الكاميرا. أدخل مفتاح Gemini API للبدء.</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed system TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
+    <string name="local_tts_speed">سرعة الصوت المحلي</string>
+    <string name="local_tts_speed_value">سرعة الكلام: %1$d%%</string>
+    <string name="local_tts_volume">مستوى الصوت المحلي</string>
+    <string name="local_tts_volume_value">مستوى صوت الكلام: %1$d%%</string>
 </resources>

@@ -17,9 +17,8 @@
     <string name="call_message_send">Kirim</string>
     <string name="call_message_error">Pesan tidak dapat dikirim.</string>
     <string name="settings_version">Anda menggunakan versi %1$s.</string>
-    <string name="settings_author">Dibuat oleh: %1$s</string>
-    <string name="settings_email_label">Email:</string>
-    <string name="settings_email_error">Aplikasi email tidak dapat dibuka.</string>
+
+
     <string name="authors">Penulis</string>
     <string name="diagnostics">Diagnostik</string>
     <string name="diagnostics_permissions_heading">Izin dan akses</string>
@@ -35,10 +34,36 @@
     <string name="diagnostics_key_configured">dikonfigurasi</string>
     <string name="diagnostics_key_missing">tidak dikonfigurasi</string>
     <string name="diagnostics_connection_not_run">Koneksi Gemini: belum diuji. Tidak ada permintaan jaringan yang dibuat dari layar ini.</string>
+    <string name="diagnostics_report_heading">Log diagnostik — dapat dibaca dan dipilih</string>
+    <string name="diagnostics_run_gemini_test">Uji koneksi Gemini</string>
+    <string name="diagnostics_gemini_test_running">Memeriksa koneksi Gemini dan mengunduh katalog suara…</string>
+    <string name="diagnostics_gemini_test_no_key">Kunci API Gemini belum disimpan. Tes tidak dikirim.</string>
+    <plurals name="diagnostics_gemini_test_success"><item quantity="other">Koneksi Gemini berfungsi. %1$d suara yang tersedia diunduh.</item></plurals>
+    <string name="diagnostics_gemini_test_failed">Tes Gemini gagal. Periksa kunci API dan koneksi internet.</string>
     <string name="diagnostics_meta_heading">Kacamata Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT tidak tersedia dalam build ini.</string>
     <string name="diagnostics_meta_registration">Status pendaftaran: %1$s</string>
     <string name="diagnostics_meta_camera_consent">Persetujuan kamera kacamata Meta: %1$s</string>
     <string name="diagnostics_nearby_devices_permission">Izin perangkat di sekitar: %1$s</string>
     <string name="diagnostics_meta_test_not_run">Tes streaming kamera kacamata Meta: tidak dilakukan.</string>
+    <string name="diagnostics_run_phone_camera_test">Run phone camera test</string>
+    <string name="diagnostics_run_microphone_test">Run microphone test</string>
+    <string name="diagnostics_local_test_notice">Local tests only: camera images and microphone audio are not saved or sent.</string>
+    <string name="diagnostics_test_permission_required">Grant the requested Android permission to run this test. No test result has been recorded.</string>
+    <string name="diagnostics_phone_camera_test_running">Phone camera test is running…</string>
+    <string name="diagnostics_phone_camera_local_test_success">Local phone-camera test passed: captured a JPEG of %1$d bytes. It was not saved or sent.</string>
+    <string name="diagnostics_phone_camera_local_test_failed">Local phone-camera test failed. No image was saved or sent.</string>
+    <string name="diagnostics_phone_camera_live_queue">Latest conversation: %1$d JPEG frames (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_phone_camera_live_no_frames">Latest conversation: no phone-camera JPEG frame was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_microphone_test_running">Microphone test is running. Speak briefly; audio is not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_success">Local microphone test passed: captured %1$d audio bytes. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_failed">Local microphone test failed. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_live_queue">Latest conversation: %1$d audio chunks (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_microphone_live_no_audio">Latest conversation: no microphone audio chunk was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_live_call_not_run">No conversation has been recorded by this diagnostic screen yet.</string>
+    <string name="diagnostics_local_test_interrupted">The local test was interrupted before completion; no test result was recorded.</string>
+    <string name="diagnostics_local_test_call_active">End the live conversation before running a separate local test. The live queue result is shown above.</string>
+    <string name="author_vena_story_heading">Tentang VENA</string>
+    <string name="author_vena_story">VENA berawal dari pengalaman pribadi Tadeusz Rogowski sebagai penyandang tunanetra serta keinginannya untuk mendukung kemandirian dan akses terhadap informasi. Proyek ini terinspirasi oleh Wena, anjing Gembala Swiss Putih sekaligus anjing pemandu yang mendampinginya selama 15 tahun. VENA bertujuan membantu menjelajahi dunia, bukan menggantikan hubungan antara seseorang dan anjing pemandunya.</string>
+
 </resources>

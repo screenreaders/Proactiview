@@ -155,19 +155,15 @@
     <string name="local_tts_unavailable">Não há uma voz Android offline compatível. O áudio do Gemini será reproduzido nesta conversa.</string>
 
     <string name="history_recording_switch">Guardar e transcrever conversas do Gemini</string>
-    <string name="local_tts_catalog_button">Mostrar mecanismos TTS e vozes disponíveis</string>
+
     <string name="local_tts_catalog_default_suffix"> (padrão do sistema)</string>
-    <string name="local_tts_catalog_empty">O sistema não retornou nenhum mecanismo TTS nem voz.</string>
+
     <string name="local_tts_catalog_engine">Mecanismo: %1$s%2$s</string>
-    <string name="local_tts_catalog_engine_unavailable">Não foi possível ler as vozes deste mecanismo: %1$s</string>
+
     <string name="local_tts_catalog_loading">Lendo os mecanismos TTS e as vozes instalados…</string>
-    <string name="local_tts_catalog_no_voices">Este mecanismo não informou nenhuma voz.</string>
+
     <string name="local_tts_catalog_offline">funciona sem conexão de rede</string>
     <string name="local_tts_catalog_online">pode exigir conexão de rede</string>
-    <string name="local_tts_catalog_title">Mecanismos TTS e vozes disponíveis</string>
-    <string name="local_tts_catalog_voice">Voz: %1$s — %2$s — %3$s</string>
-    <string name="local_tts_system_settings">Abrir as configurações do Android</string>
-    <string name="local_tts_system_settings_unavailable">Não foi possível abrir as configurações do Android.</string>
     <string name="meta_camera_quality_heading">Qualidade da imagem dos óculos Meta</string>
     <string name="meta_glasses_diagnostic">Testar a conexão dos óculos</string>
     <string name="meta_glasses_diagnostic_busy">A câmera dos óculos já está em uso. Termine a conversa ou pare a câmera e tente novamente.</string>
@@ -199,4 +195,17 @@
 
     <string name="key_show">Mostrar chave de API</string>
     <string name="key_hide">Ocultar chave de API</string>
+    <string name="welcome_title_meta">Boas-vindas ao Vena AI</string>
+    <string name="welcome_description_meta">O Vena AI conecta você ao Gemini 4 Live. O Gemini pode descrever mudanças importantes na imagem da câmera. Digite sua chave da API Gemini para começar.</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed system TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
+    <string name="local_tts_speed">Velocidade da voz local</string>
+    <string name="local_tts_speed_value">Velocidade da fala: %1$d%%</string>
+    <string name="local_tts_volume">Volume da voz local</string>
+    <string name="local_tts_volume_value">Volume da fala: %1$d%%</string>
 </resources>

@@ -146,6 +146,11 @@
 "settings.conversation_transcription_info" = "オフにすると新しい発話は保存されず、履歴とお気に入りは非表示になります。再びオンにすると、保存済みの会話にアクセスできます。";
 "settings.local_tts" = "端末の音声で応答を読み上げる";
 "settings.local_tts_voice" = "システム音声";
+"settings.local_tts_speed" = "ローカル音声の速度";
+"settings.local_tts_speed_value" = "読み上げ速度：%dパーセント";
+"settings.local_tts_volume" = "ローカル音声の音量";
+"settings.local_tts_volume_value" = "読み上げ音量：%dパーセント";
+"settings.local_tts_adjustment_hint" = "スライダーで値を調整します。";
 "settings.local_tts_info" = "端末で利用できるシステム音声を使って Gemini の文字起こしを読み上げます。会話の言語に対応する音声がない場合は、Gemini の音声再生を続けます。";
 "settings.local_tts_unavailable" = "対応するシステム音声がありません。Gemini の音声を再生します。";
 "settings.local_tts_catalog" = "利用可能な iOS システム音声";
@@ -218,6 +223,9 @@
 "home.authors" = "作者";
 "home.diagnostics" = "診断";
 "home.help" = "ヘルプ";
+"home.whats_new" = "新機能";
+"whats_new.version" = "バージョン %@ の新機能";
+"whats_new.content" = "Vena AIには「Vena AI」と「設定」の2つのメインセクションがあります。ホーム画面からヘルプ、作者、診断を開けます。Metaカメラの診断では1フレームを端末上で確認し、画像をGeminiに送信しません。";
 "help.title_mobile" = "モバイル版のヒント";
 "help.shake" = "通話中に端末を振ると、マイク、カメラ、ライトがオフになります。もう一度振ると元に戻ります。設定で感度を変更したり、この操作を無効にしたりできます。 端末を振ると画面共有も一時停止します。";
 "help.history_mobile" = "履歴やお気に入りでは、スクリーンリーダーのアクションを使うか、会話を長押しします。再開、名前の変更、共有、お気に入りの変更、削除、複数選択ができます。";

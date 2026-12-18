@@ -51,10 +51,13 @@ public interface WearablesIntegration {
     boolean startRegistrationMonitoring(RegistrationListener listener);
     void stopRegistrationMonitoring();
     void requestCameraPermission(Activity activity);
+    void checkCameraPermissionStatus(Consumer<Boolean> completion);
     boolean startDeviceMonitoring(AvailabilityListener listener);
     void stopDeviceMonitoring();
     void runConnectionDiagnostic(CameraFrameQuality quality, Consumer<DiagnosticResult> completion);
     boolean isConnectionDiagnosticRunning();
+    String lastConnectionDiagnosticStageCode();
+    String lastConnectionDiagnosticTrace();
     void startCamera(Listener listener, CameraFrameQuality quality);
     void stopCamera();
     boolean isVoiceInvocationIntent(Intent intent);

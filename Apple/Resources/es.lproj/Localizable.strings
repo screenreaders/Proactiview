@@ -147,6 +147,11 @@
 "settings.conversation_transcription_info" = "Cuando está desactivada, no se guardan las nuevas intervenciones y se ocultan el historial y los favoritos. Al volver a activarla, se recupera el acceso a las conversaciones guardadas.";
 "settings.local_tts" = "Leer las respuestas con una voz local";
 "settings.local_tts_voice" = "Voz del sistema";
+"settings.local_tts_speed" = "Velocidad de la voz local";
+"settings.local_tts_speed_value" = "Velocidad del habla: %d por ciento";
+"settings.local_tts_volume" = "Volumen de la voz local";
+"settings.local_tts_volume_value" = "Volumen del habla: %d por ciento";
+"settings.local_tts_adjustment_hint" = "Ajusta el valor con el control deslizante.";
 "settings.local_tts_info" = "Lee las transcripciones de Gemini con una voz del sistema disponible en el dispositivo. Si no hay una voz para el idioma de la conversación, se mantiene activada la reproducción de audio de Gemini.";
 "settings.local_tts_unavailable" = "No hay ninguna voz del sistema compatible. La aplicación reproducirá el audio de Gemini.";
 "settings.local_tts_catalog" = "Voces del sistema disponibles en iOS";
@@ -218,6 +223,9 @@
 "home.authors" = "Autores";
 "home.diagnostics" = "Diagnóstico";
 "home.help" = "Ayuda";
+"home.whats_new" = "Novedades";
+"whats_new.version" = "Novedades de la versión %@";
+"whats_new.content" = "Vena AI ahora tiene dos secciones principales: Vena AI y Ajustes. Desde la pantalla de inicio puedes abrir Ayuda, Autores y Diagnóstico. El diagnóstico de la cámara Meta comprueba un fotograma en el dispositivo y no envía la imagen a Gemini.";
 "help.title_mobile" = "Consejos para el móvil";
 "help.shake" = "Agita el teléfono durante una llamada para apagar el micrófono, la cámara y la linterna. Agítalo otra vez para restaurar el estado anterior. Puedes desactivar el gesto o ajustar su sensibilidad. Agitar el teléfono también pausa la pantalla compartida.";
 "help.history_mobile" = "En Historial o Favoritos, usa las acciones del lector de pantalla o mantén pulsada una conversación. Puedes continuarla, cambiarle el nombre, compartirla, gestionar favoritos, borrarla o seleccionar varias.";

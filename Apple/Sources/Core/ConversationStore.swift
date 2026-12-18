@@ -31,7 +31,16 @@ actor ConversationStore {
         try encoder.encode(conversations).write(to: fileURL, options: [.atomic, .completeFileProtection])
     }
 
+    func mergeImported(_ imported: [Conversation]) throws -> [Conversation] {
+        var merged = try load()
+        var existingIDs = Set(merged.map(\.id))
+        merged.append(contentsOf: imported.filter { existingIDs.insert($0.id).inserted })
+        try save(merged)
+        return merged
+    }
+
     func importArchive(_ data: Data) throws -> PortableArchive {
+        guard data.count <= PortableArchive.maximumBytes else { throw ArchiveError.archiveTooLarge }
         let archive = try decoder.decode(PortableArchive.self, from: data)
         try archive.validate()
         return archive

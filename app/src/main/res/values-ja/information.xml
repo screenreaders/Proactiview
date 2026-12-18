@@ -17,9 +17,8 @@
     <string name="call_message_send">送信</string>
     <string name="call_message_error">メッセージを送信できませんでした。</string>
     <string name="settings_version">バージョン %1$s を使用しています。</string>
-    <string name="settings_author">作成者：%1$s</string>
-    <string name="settings_email_label">メール：</string>
-    <string name="settings_email_error">メールアプリを開けませんでした。</string>
+
+
     <string name="authors">作者</string>
     <string name="diagnostics">診断</string>
     <string name="diagnostics_permissions_heading">権限とアクセス</string>
@@ -35,10 +34,36 @@
     <string name="diagnostics_key_configured">設定済み</string>
     <string name="diagnostics_key_missing">未設定</string>
     <string name="diagnostics_connection_not_run">Gemini 接続: 未テスト。この画面からネットワークリクエストは行われていません。</string>
+    <string name="diagnostics_report_heading">診断ログ — 読み取りと選択が可能</string>
+    <string name="diagnostics_run_gemini_test">Gemini 接続をテスト</string>
+    <string name="diagnostics_gemini_test_running">Gemini 接続を確認し、音声カタログをダウンロードしています…</string>
+    <string name="diagnostics_gemini_test_no_key">Gemini API キーが保存されていません。テストは送信されませんでした。</string>
+    <plurals name="diagnostics_gemini_test_success"><item quantity="other">Gemini に接続できました。利用可能な音声を %1$d 個ダウンロードしました。</item></plurals>
+    <string name="diagnostics_gemini_test_failed">Gemini のテストに失敗しました。API キーとインターネット接続を確認してください。</string>
     <string name="diagnostics_meta_heading">Meta グラス</string>
     <string name="diagnostics_meta_unavailable">このビルドでは Meta DAT を利用できません。</string>
     <string name="diagnostics_meta_registration">登録状態: %1$s</string>
     <string name="diagnostics_meta_camera_consent">Meta グラスのカメラ使用への同意: %1$s</string>
     <string name="diagnostics_nearby_devices_permission">付近のデバイスの権限: %1$s</string>
     <string name="diagnostics_meta_test_not_run">Meta グラスのカメラストリームテスト: 未実施。</string>
+    <string name="diagnostics_run_phone_camera_test">Run phone camera test</string>
+    <string name="diagnostics_run_microphone_test">Run microphone test</string>
+    <string name="diagnostics_local_test_notice">Local tests only: camera images and microphone audio are not saved or sent.</string>
+    <string name="diagnostics_test_permission_required">Grant the requested Android permission to run this test. No test result has been recorded.</string>
+    <string name="diagnostics_phone_camera_test_running">Phone camera test is running…</string>
+    <string name="diagnostics_phone_camera_local_test_success">Local phone-camera test passed: captured a JPEG of %1$d bytes. It was not saved or sent.</string>
+    <string name="diagnostics_phone_camera_local_test_failed">Local phone-camera test failed. No image was saved or sent.</string>
+    <string name="diagnostics_phone_camera_live_queue">Latest conversation: %1$d JPEG frames (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_phone_camera_live_no_frames">Latest conversation: no phone-camera JPEG frame was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_microphone_test_running">Microphone test is running. Speak briefly; audio is not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_success">Local microphone test passed: captured %1$d audio bytes. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_failed">Local microphone test failed. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_live_queue">Latest conversation: %1$d audio chunks (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_microphone_live_no_audio">Latest conversation: no microphone audio chunk was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_live_call_not_run">No conversation has been recorded by this diagnostic screen yet.</string>
+    <string name="diagnostics_local_test_interrupted">The local test was interrupted before completion; no test result was recorded.</string>
+    <string name="diagnostics_local_test_call_active">End the live conversation before running a separate local test. The live queue result is shown above.</string>
+    <string name="author_vena_story_heading">VENAについて</string>
+    <string name="author_vena_story">VENAは、全盲の人であるTadeusz Rogowskiの個人的な経験と、自立および情報へのアクセスを支援したいという思いから生まれました。プロジェクトの着想は、15年間彼に寄り添った白いスイス・シェパードの盲導犬、Wenaから得られました。VENAは世界を知ることを支援するものであり、人と盲導犬との関係に取って代わるものではありません。</string>
+
 </resources>

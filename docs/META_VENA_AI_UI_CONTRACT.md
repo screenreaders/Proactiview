@@ -7,7 +7,7 @@ Status: lokalny kontrakt roboczy, 17.12.2026. Zakres: wyłącznie wariant Meta w
 - Krótka nazwa UI: `Vena AI`.
 - Pełne rozwinięcie: `Virtual Eyes, Narrating Assistant` — bez dopisywania „AI” do rozwinięcia.
 - Zmiana nazwy i nawigacji dotyczy tylko Android Meta i iOS Meta. Standard oraz macOS zachowują swój dotychczasowy wariant, etykiety, ustawienia i nawigację.
-- Pierwsza prośba użytkownika wskazała `info.screenreaders.vena` jako planowany identyfikator pakietu. Obecne identyfikatory Proactiview Meta są inne. Nie zmieniamy ich jako ubocznego skutku rebrandingu UI; przed osobną migracją identyfikatora trzeba rozliczyć wpływ na istniejące instalacje, rejestrację, podpis, dystrybucję oraz iOS. Wariantów DAT nie przemianowywać przy okazji.
+- Użytkownik wcześniej wskazał `info.screenreaders.vena` jako docelowy identyfikator; potwierdził ponownie obowiązek jego ustawienia na Android Meta i iOS Meta. Konfiguracje kandydatów build 9 ustawiają tę wartość. Standard oraz macOS zachowują swoje ID; instalacje pod poprzednim ID nie są aktualizowane jako ten sam pakiet.
 
 ## Główna nawigacja
 
@@ -73,6 +73,6 @@ Status: lokalny kontrakt roboczy, 17.12.2026. Zakres: wyłącznie wariant Meta w
 
 ## Otwarte punkty
 
-1. Rozstrzygnięcie docelowego identyfikatora `info.screenreaders.vena` wobec obecnych Android/iOS ID (nie zmieniać go w ramach UI bez decyzji migracyjnej i planu podpisu).
+1. Identyfikator `info.screenreaders.vena` skonfigurowano dla Android Meta i iOS Meta w kandydacie build 9; pełny odbiór Android/iOS, iOS SDK build oraz rejestracja Apple pozostają do potwierdzenia.
 2. Zakres i dostępność zewnętrznych głosowych komend uruchomienia aplikacji/rozmowy na Meta DAT, Android i iOS; wymaga odczytu oficjalnych API i rzeczywistego testu.
 3. Pełne testy urządzeniowe iOS/Android oraz Meta glasses; kod i build lokalny nie dowodzą działania tych przepływów.

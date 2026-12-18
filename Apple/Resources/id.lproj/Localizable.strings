@@ -147,6 +147,11 @@
 "settings.conversation_transcription_info" = "Saat dinonaktifkan, ucapan baru tidak disimpan dan Riwayat serta Favorit disembunyikan. Aktifkan kembali untuk mengakses percakapan yang tersimpan.";
 "settings.local_tts" = "Bacakan respons dengan suara lokal";
 "settings.local_tts_voice" = "Suara sistem";
+"settings.local_tts_speed" = "Kecepatan suara lokal";
+"settings.local_tts_speed_value" = "Kecepatan bicara: %d persen";
+"settings.local_tts_volume" = "Volume suara lokal";
+"settings.local_tts_volume_value" = "Volume bicara: %d persen";
+"settings.local_tts_adjustment_hint" = "Ubah nilai menggunakan penggeser.";
 "settings.local_tts_info" = "Membacakan transkrip Gemini menggunakan suara sistem yang tersedia di perangkat. Jika tidak ada suara untuk bahasa percakapan, audio Gemini tetap diputar.";
 "settings.local_tts_unavailable" = "Tidak tersedia suara sistem yang sesuai. Aplikasi akan memutar audio Gemini.";
 "settings.local_tts_catalog" = "Suara sistem iOS yang tersedia";
@@ -218,6 +223,9 @@
 "home.authors" = "Penulis";
 "home.diagnostics" = "Diagnostik";
 "home.help" = "Bantuan";
+"home.whats_new" = "Yang baru";
+"whats_new.version" = "Yang baru di versi %@";
+"whats_new.content" = "Vena AI kini memiliki dua bagian utama: Vena AI dan Pengaturan. Bantuan, Penulis, dan Diagnostik dapat dibuka dari layar utama. Diagnostik kamera Meta memeriksa satu bingkai di perangkat dan tidak mengirim gambar ke Gemini.";
 "help.title_mobile" = "Tips untuk perangkat seluler";
 "help.shake" = "Goyangkan ponsel saat panggilan untuk mematikan mikrofon, kamera, dan senter. Goyangkan lagi untuk memulihkan keadaan sebelumnya. Gestur dan sensitivitasnya dapat diatur di pengaturan. Menggoyangkan ponsel juga menjeda berbagi layar.";
 "help.history_mobile" = "Di riwayat atau favorit, gunakan tindakan pembaca layar atau sentuh lama percakapan. Anda dapat melanjutkan, mengganti nama, membagikan, mengatur favorit, menghapus, atau memilih beberapa percakapan.";

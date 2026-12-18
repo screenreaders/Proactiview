@@ -69,6 +69,13 @@ struct PortableSettings: Codable, Equatable, Sendable {
 }
 
 struct PortableArchive: Codable, Equatable, Sendable {
+    static let maximumBytes = 32 * 1024 * 1024
+    private static let supportedLanguages: Set<String> = [
+        "ar", "bn", "de", "en", "es", "fr", "hi", "id", "ja", "pl", "pt", "ru", "ur", "zh-Hans"
+    ]
+    private static let allowedAPIKeyCharacters = CharacterSet(charactersIn:
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-")
+
     var format: String
     var version: Int
     var settings: PortableSettings
@@ -77,12 +84,52 @@ struct PortableArchive: Codable, Equatable, Sendable {
     func validate() throws {
         guard format == "Proactiview" else { throw ArchiveError.unsupportedFormat }
         guard version == 1 else { throw ArchiveError.unsupportedVersion(version) }
+        guard Set(conversations.map(\.id)).count == conversations.count else {
+            throw ArchiveError.duplicateConversationID
+        }
+        guard conversations.allSatisfy({
+            (-62_135_596_800_000...253_402_300_799_999).contains($0.updatedAt)
+        }) else {
+            throw ArchiveError.invalidConversationDate
+        }
+        guard let voice = settings.voice,
+              Self.isValidVoiceIdentifier(voice),
+              let language = settings.language,
+              language.isEmpty || Self.supportedLanguages.contains(language),
+              settings.windowsCameraId != nil,
+              settings.echoProtection != nil,
+              let prompts = settings.prompts,
+              prompts.keys.allSatisfy({ Self.supportedLanguages.contains($0) }) else {
+            throw ArchiveError.invalidSettings
+        }
+        if let apiKey = settings.apiKey, !apiKey.isEmpty,
+           !apiKey.unicodeScalars.allSatisfy({
+               $0.value < 128 && Self.allowedAPIKeyCharacters.contains($0)
+           }) {
+            throw ArchiveError.invalidSettings
+        }
+    }
+
+    private static func isValidVoiceIdentifier(_ value: String) -> Bool {
+        let scalars = Array(value.unicodeScalars)
+        guard value.utf16.count <= 256,
+              scalars.first.map({ $0.value > 0x20 }) ?? true,
+              scalars.last.map({ $0.value > 0x20 }) ?? true else {
+            return false
+        }
+        return scalars.allSatisfy {
+            $0.value > 0x1F && !((0x7F...0x9F).contains($0.value))
+        }
     }
 }
 
 enum ArchiveError: LocalizedError, Equatable {
     case unsupportedFormat
     case unsupportedVersion(Int)
+    case duplicateConversationID
+    case invalidConversationDate
+    case invalidSettings
+    case archiveTooLarge
 
     var errorDescription: String? {
         switch self {
@@ -90,6 +137,14 @@ enum ArchiveError: LocalizedError, Equatable {
             return "Wybrany plik nie jest archiwum Proactiview."
         case let .unsupportedVersion(version):
             return "Wersja archiwum Proactiview \(version) nie jest obsługiwana."
+        case .duplicateConversationID:
+            return "Archiwum Proactiview zawiera powtórzone identyfikatory rozmów."
+        case .invalidConversationDate:
+            return "Archiwum Proactiview zawiera nieprawidłową datę rozmowy."
+        case .invalidSettings:
+            return "Archiwum Proactiview zawiera nieprawidłowe ustawienia."
+        case .archiveTooLarge:
+            return "Archiwum Proactiview przekracza dozwolony rozmiar."
         }
     }
 }

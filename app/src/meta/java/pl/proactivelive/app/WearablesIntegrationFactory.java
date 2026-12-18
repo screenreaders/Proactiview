@@ -48,6 +48,12 @@ final class WearablesIntegrationFactory {
                     new Intent(activity, MetaCameraPermissionActivity.class),
                     MainActivity.META_CAMERA_PERMISSION);
         }
+        @Override public void checkCameraPermissionStatus(java.util.function.Consumer<Boolean> completion) {
+            controller.checkCameraPermissionStatus(granted -> {
+                completion.accept(granted);
+                return kotlin.Unit.INSTANCE;
+            });
+        }
         @Override public boolean startDeviceMonitoring(AvailabilityListener listener) {
             return controller.startDeviceMonitoring(connected -> {
                 listener.onAvailabilityChanged(connected);
@@ -67,6 +73,12 @@ final class WearablesIntegrationFactory {
         }
         @Override public boolean isConnectionDiagnosticRunning() {
             return controller.isConnectionDiagnosticRunning();
+        }
+        @Override public String lastConnectionDiagnosticStageCode() {
+            return controller.lastConnectionDiagnosticStageCode();
+        }
+        @Override public String lastConnectionDiagnosticTrace() {
+            return controller.lastConnectionDiagnosticTrace();
         }
         @Override public boolean isVoiceInvocationIntent(Intent intent) {
             return controller.isVoiceInvocationIntent(intent);

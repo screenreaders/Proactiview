@@ -187,18 +187,28 @@
     <string name="local_tts_switch">Use an offline Android voice for replies</string>
     <string name="history_recording_switch">Record and transcribe Gemini conversations</string>
     <string name="local_tts_info">Reads the Gemini response transcript with a matching installed Android voice that does not require a network connection. If none is available, Proactiview plays Gemini audio. Gemini Live may still generate audio online; this setting changes playback only, not image analysis. To change the default engine, open Android settings and find the Text-to-speech section; its name and location vary by device maker.</string>
+    <string name="local_tts_speed">Local voice speed</string>
+    <string name="local_tts_speed_value">Speech speed: %1$d%%</string>
+    <string name="local_tts_volume">Local voice volume</string>
+    <string name="local_tts_volume_value">Speech volume: %1$d%%</string>
     <string name="local_tts_unavailable">No matching offline Android voice is available. Proactiview will play Gemini audio for this call.</string>
-    <string name="local_tts_catalog_button">Show available TTS engines and voices</string>
-    <string name="local_tts_catalog_title">Available TTS engines and voices</string>
+
+
     <string name="local_tts_catalog_loading">Reading installed TTS engines and voices…</string>
-    <string name="local_tts_catalog_empty">The system did not return any TTS engines or voices.</string>
+
     <string name="local_tts_catalog_engine">Engine: %1$s%2$s</string>
     <string name="local_tts_catalog_default_suffix"> (system default)</string>
-    <string name="local_tts_catalog_voice">Voice: %1$s — %2$s — %3$s</string>
+
     <string name="local_tts_catalog_offline">works without a network connection</string>
     <string name="local_tts_catalog_online">may require a network connection</string>
-    <string name="local_tts_catalog_no_voices">No voices reported for this engine.</string>
-    <string name="local_tts_catalog_engine_unavailable">Could not read voices for engine: %1$s</string>
-    <string name="local_tts_system_settings">Open Android settings</string>
-    <string name="local_tts_system_settings_unavailable">Could not open Android settings.</string>
+
+    <string name="welcome_title_meta">Welcome to Vena AI</string>
+    <string name="welcome_description_meta">Vena AI connects you to Gemini 4 Live. With Proactive Video, Gemini can speak when it notices a useful change in the camera view even if you have not asked a question. Enter your Gemini API key to get started.</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
 </resources>

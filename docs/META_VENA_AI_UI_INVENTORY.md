@@ -5,9 +5,9 @@ Stan bazowy: 17.12.2026, repozytorium `/home/ubuntu/projekty/Proactiview`, gał�
 ## Tożsamość i granice zmian
 
 - Nowa nazwa widoczna dla wariantu Meta: `Vena AI`; pełna nazwa: `Virtual Eyes, Narrating Assistant`.
-- Android Meta: bazowy applicationId `pl.proactivelive.app` plus `.metatest`; `versionName` wynika z `0.1.0`, build `7` i suffixu `-meta-test`; versionCode `28`.
-- iOS Meta: bundle ID `pl.proactivelive.app.meta` (Debug: `.meta.debug`), wersja `0.1.0`, build `7`.
-- W pierwszej prośbie użytkownik wskazał przyszły identyfikator pakietu `info.screenreaders.vena`. To różni się od istniejących identyfikatorów powyżej i nie zostało jeszcze wdrożone ani zweryfikowane pod kątem migracji instalacji/podpisu iOS. W samym przeprojektowaniu UI zachować obecne identyfikatory; rozliczyć tę odrębną decyzję w kontrakcie przed jakąkolwiek zmianą identyfikatora. Scheme’y DAT i wersje także pozostają bez zmian, chyba że osobne kryterium odbioru stanowi inaczej. Etykieta `Proactiview` pozostaje bez zmian w aplikacji Standard/macOS.
+- Android Meta: bazowy applicationId `info.screenreaders.vena` (Standard pozostaje `pl.proactivelive.app`); `versionName` wynika z `0.1.0`, build `9` i suffixu `-meta-test`; versionCode `30`.
+- iOS Meta: bundle ID `info.screenreaders.vena` w Debug i Release, wersja `0.1.0`, build `9`.
+- W stanie bazowym 17.12 użytkownik wcześniej wskazał przyszły identyfikator `info.screenreaders.vena`, ale nie został wdrożony. Decyzję o migracji potwierdził ponownie 18.12; lokalna konfiguracja kandydata jest już zmieniona. Zmiana package/bundle ID oznacza nową tożsamość instalacji, nie aktualizację pod starym ID; warianty DAT pozostają bez zmian. Etykieta `Proactiview` pozostaje bez zmian w aplikacji Standard/macOS.
 - Android używa wspólnego `MainActivity` dla flavorów; nowa nawigacja i marka muszą być jawnie warunkowane flavor `meta`. iOS współdzieli `RootView`; nowe zachowanie musi być ograniczone do bundle ID wariantu Meta.
 
 ## Inwentarz stanu zastanego
@@ -112,7 +112,7 @@ Poniższy wykaz dotyczy produkcyjnych ekranów i kontrolek, nie tylko nazw klas.
 - Diagnostyka ma osobno wykazywać testy kamery telefonu, mikrofonu, Meta DAT i Gemini/połączenia oraz każdy wymagany permission/consent. Statusy obejmują co najmniej: nie uruchomiono, w toku, sukces, błąd, wymagane uprawnienie, niedostępne i nie dotyczy. Nie pytać o zbędne zgody. Raport kopiowany przez użytkownika nie może zawierać klucza ani treści prywatnej.
 - Wymaganie głosowych skrótów z wcześniejszego planu obejmuje uruchomienie aplikacji, rozpoczęcie/zakończenie rozmowy i komendy definiowane przez użytkownika. Zweryfikować możliwości oficjalnego API Meta DAT, Androida i iOS; do czasu pomiaru oznaczyć jako otwarte, bez obietnicy, że system pozwala uruchomić aplikację lub rozmowę z zewnątrz.
 - Autorzy: osobny, dostępny ekran z trzema osobami i zachowaniem zatwierdzonych atrybucji/kontaktów. Każdy link e-mail ma czytelną nazwę. Nie dopisywać danych niepotwierdzonych w aktualnych zasobach/historii.
-- Wcześniejsza prośba wskazała `info.screenreaders.vena` jako przyszły package/application ID, podczas gdy aktualne Proactiview Meta ma inne identyfikatory wymienione wyżej. Do czasu rozstrzygnięcia wpływu na migrację instalacji, dystrybucję i podpis iOS nie zmieniać ID; nie mieszać tej decyzji z rebrandingiem etykiet.
+- W stanie bazowym 17.12 użytkownik wcześniej wskazał `info.screenreaders.vena`; identyfikator nie został wtedy zmieniony, a otwarta pozycja została domknięta lokalną zmianą kandydata z 18.12 opisanej na początku dokumentu. Wpływ migracji instalacji/podpisu iOS wymaga osobnego odbioru.
 
 ## Kryteria odbioru
 

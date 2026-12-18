@@ -32,6 +32,9 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(start.isHittable)
         XCTAssertTrue(historia.isHittable)
         XCTAssertTrue(ustawienia.isHittable)
+        XCTAssertTrue(element(identifier: "home.title").exists)
+        XCTAssertTrue(element(identifier: "home.subtitle").exists)
+        XCTAssertTrue(element(identifier: "home.description").exists)
 
         ustawienia.tap()
         let apiKey = element(identifier: "settings.api-key")
@@ -40,7 +43,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
         app.navigationBars.buttons.firstMatch.tap()
         historia.tap()
-        let emptyHistory = element(identifier: "history.empty")
+        let emptyHistory = element(identifier: "history.empty.container")
         XCTAssertTrue(emptyHistory.waitForExistence(timeout: 3))
         XCTAssertEqual(emptyHistory.label, "Nie masz jeszcze zapisanych rozmów.")
         XCTAssertTrue(emptyHistory.isHittable)
@@ -49,10 +52,26 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @available(iOS 17.0, *)
     func testSystemowyAudytDostepnosci() throws {
-        try app.performAccessibilityAudit()
+        var findings: [String] = []
+        try app.performAccessibilityAudit { issue in
+            let elementDetails: String
+            if let element = issue.element {
+                let identifier = element.identifier.isEmpty ? "(brak)" : element.identifier
+                elementDetails = "rola=\(String(describing: element.elementType)), id=\(identifier)"
+            } else {
+                elementDetails = "element=(brak)"
+            }
+            findings.append("typ=\(String(describing: issue.auditType)), \(elementDetails)")
+            return true
+        }
+        XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
     }
 
     func testGlowneEkranyPrzyNajwiekszymRozmiarzeTekstu() throws {
+        let standardTitle = element(identifier: "home.title")
+        XCTAssertTrue(standardTitle.waitForExistence(timeout: 5))
+        let standardTitleHeight = standardTitle.frame.height
+
         app.terminate()
         app.launchArguments += [
             "-UIPreferredContentSizeCategoryName",
@@ -60,10 +79,16 @@ final class AccessibilityAuditTests: XCTestCase {
         ]
         app.launch()
 
+        let largeTitle = element(identifier: "home.title")
+        XCTAssertTrue(largeTitle.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(largeTitle.frame.height, standardTitleHeight)
+
         let start = element(identifier: "home.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         XCTAssertEqual(start.label, "Rozpocznij rozmowę")
         XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(element(identifier: "home.subtitle").exists)
+        XCTAssertTrue(element(identifier: "home.description").exists)
         XCTAssertTrue(element(identifier: "home.history").exists)
         XCTAssertTrue(element(identifier: "home.favorites").exists)
         XCTAssertTrue(element(identifier: "home.settings").exists)

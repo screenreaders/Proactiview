@@ -85,10 +85,9 @@ final class LiveAudioEngine: @unchecked Sendable {
             player.play()
             #if os(iOS)
             let session = AVAudioSession.sharedInstance()
-            let inputs = session.currentRoute.inputs.map { "\($0.portType.rawValue):\($0.portName)" }
-                .joined(separator: ",")
+            let inputTypes = session.currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ",")
             diagnosticHandler(
-                "audio: silnik uruchomiony=\(engine.isRunning) wejście=\(inputs.isEmpty ? "brak" : inputs) " +
+                "audio: silnik uruchomiony=\(engine.isRunning) typyWejścia=\(inputTypes.isEmpty ? "brak" : inputTypes) " +
                 "sampleRate=\(session.sampleRate) inputAvailable=\(session.isInputAvailable)"
             )
             #else
@@ -246,8 +245,10 @@ final class LiveAudioEngine: @unchecked Sendable {
         guard conversionError == nil,
               status != .error,
               output.frameLength > 0,
-              let samples = output.int16ChannelData?[0] else { return }
-        handler(Data(bytes: samples, count: Int(output.frameLength) * MemoryLayout<Int16>.size))
+              let samples = output.int16ChannelData?[0] else {
+            diagnosticHandler?("mikrofon: błąd konwersji PCM status=\(status.rawValue) typ=\(String(describing: conversionError.map { type(of: $0) }))")
+            return
+        }
         let diagnosticAndCount = lock.withLock { () -> ((@Sendable (String) -> Void)?, Int) in
             convertedBufferCount += 1
             let shouldLog = convertedBufferCount == 1 || convertedBufferCount.isMultiple(of: 25)
@@ -257,6 +258,7 @@ final class LiveAudioEngine: @unchecked Sendable {
             "mikrofon: bufor skonwertowany nr=\(diagnosticAndCount.1) " +
             "wejścieKlatki=\(source.frameLength) wyjścieKlatki=\(output.frameLength)"
         )
+        handler(Data(bytes: samples, count: Int(output.frameLength) * MemoryLayout<Int16>.size))
     }
 
     private func recordInputBuffer() {
@@ -315,9 +317,9 @@ final class LiveAudioEngine: @unchecked Sendable {
         ) { [weak self] note in
             guard let self else { return }
             let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? UInt.max
-            let route = session.currentRoute.inputs.map(\.portName).joined(separator: ",")
+            let route = session.currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ",")
             self.lock.withLock { self.diagnosticHandler }?(
-                "zdarzenie: zmiana trasy powód=\(reason) wejście=\(route)"
+                "zdarzenie: zmiana trasy powód=\(reason) typyWejścia=\(route)"
             )
         })
         observers.append(center.addObserver(
@@ -361,7 +363,7 @@ final class LiveAudioEngine: @unchecked Sendable {
                 )
             } catch {
                 self.lock.withLock { self.diagnosticHandler }?(
-                    "audio: błąd wznowienia nr \(attempt): \(error.localizedDescription)"
+                    "audio: błąd wznowienia nr \(attempt)"
                 )
             }
             self.scheduleHealthCheck(generation: generation, attempt: attempt + 1)
@@ -382,7 +384,7 @@ final class LiveAudioEngine: @unchecked Sendable {
             )
         } catch {
             lock.withLock { diagnosticHandler }?(
-                "audio: błąd natychmiastowego wznowienia: \(error.localizedDescription)"
+                "audio: błąd natychmiastowego wznowienia"
             )
         }
     }

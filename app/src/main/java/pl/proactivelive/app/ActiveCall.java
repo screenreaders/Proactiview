@@ -68,6 +68,8 @@ final class ActiveCall implements GeminiLive.Listener {
     private final CameraFrameQuality phoneCameraQuality;
     private final CameraFrameQuality metaCameraQuality;
     private final boolean localTtsEnabled;
+    private final LocalTtsVoiceSelection localTtsVoiceSelection;
+    private final VoicePlaybackSettings localTtsPlaybackSettings;
     private final List<HistoryStore.Entry> transcript;
     private final Map<Integer, HistoryStore.Entry> changes = new LinkedHashMap<>();
     private final StringBuilder userText = new StringBuilder();
@@ -120,7 +122,8 @@ final class ActiveCall implements GeminiLive.Listener {
 
     ActiveCall(Context context, ExecutorService storage, String instruction, String voiceName,
                CameraFrameQuality phoneCameraQuality, CameraFrameQuality metaCameraQuality,
-               boolean localTtsEnabled, boolean echoProtection,
+               boolean localTtsEnabled, LocalTtsVoiceSelection localTtsVoiceSelection,
+               VoicePlaybackSettings localTtsPlaybackSettings, boolean echoProtection,
                boolean microphoneAllowed, boolean cameraAllowed, HistoryStore.Conversation conversation,
                List<HistoryStore.Entry> history, Listener listener) {
         this.context = context;
@@ -131,6 +134,8 @@ final class ActiveCall implements GeminiLive.Listener {
         this.phoneCameraQuality = phoneCameraQuality == null ? CameraFrameQuality.DEFAULT : phoneCameraQuality;
         this.metaCameraQuality = metaCameraQuality == null ? CameraFrameQuality.DEFAULT : metaCameraQuality;
         this.localTtsEnabled = localTtsEnabled;
+        this.localTtsVoiceSelection = localTtsVoiceSelection;
+        this.localTtsPlaybackSettings = localTtsPlaybackSettings;
         localTtsResolved = !localTtsEnabled;
         id = conversation == null ? UUID.randomUUID().toString() : conversation.id();
         startedAt = conversation == null ? System.currentTimeMillis() : conversation.startedAt();
@@ -144,9 +149,11 @@ final class ActiveCall implements GeminiLive.Listener {
 
     void start(String key) {
         apiKey = key;
+        MediaDiagnostics.beginLiveCall(preferences);
         if (localTtsEnabled && localSpeaker == null) {
             Locale language = Locale.forLanguageTag(context.getString(R.string.prompt_language));
-            localSpeaker = new LocalTranscriptSpeaker(context, language, new LocalTranscriptSpeaker.Listener() {
+            localSpeaker = new LocalTranscriptSpeaker(context, language, localTtsVoiceSelection,
+                    localTtsPlaybackSettings, new LocalTranscriptSpeaker.Listener() {
                 @Override public void onAvailable() { main.post(ActiveCall.this::localTtsAvailable); }
                 @Override public void onUnavailable() { main.post(ActiveCall.this::localTtsUnavailable); }
             });
@@ -903,7 +910,13 @@ final class ActiveCall implements GeminiLive.Listener {
     }
 
     @Override
+    public void onMediaQueued(String mimeType, int byteCount) {
+        MediaDiagnostics.recordQueued(preferences, mimeType, byteCount);
+    }
+
+    @Override
     public void onEnded(int status) {
+        MediaDiagnostics.flush(preferences);
         listener.onCallEnded(status);
     }
 
@@ -924,6 +937,7 @@ final class ActiveCall implements GeminiLive.Listener {
     void close() {
         if (closed) return;
         closed = true;
+        MediaDiagnostics.flush(preferences);
         discardPendingLocalTtsAudio();
         main.removeCallbacksAndMessages(null);
         gemini.close();

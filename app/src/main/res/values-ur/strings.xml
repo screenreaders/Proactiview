@@ -155,19 +155,15 @@
     <string name="local_tts_unavailable">مناسب Android آف لائن آواز دستیاب نہیں۔ اس گفتگو میں Gemini آڈیو چلایا جائے گا۔</string>
 
     <string name="history_recording_switch">Gemini کی گفتگو محفوظ اور نقل کریں</string>
-    <string name="local_tts_catalog_button">دستیاب TTS انجن اور آوازیں دکھائیں</string>
+
     <string name="local_tts_catalog_default_suffix"> (سسٹم کی طے شدہ آواز)</string>
-    <string name="local_tts_catalog_empty">سسٹم نے کوئی TTS انجن یا آواز واپس نہیں کی۔</string>
+
     <string name="local_tts_catalog_engine">انجن: %1$s%2$s</string>
-    <string name="local_tts_catalog_engine_unavailable">اس انجن کی آوازیں نہیں پڑھی جا سکیں: %1$s</string>
+
     <string name="local_tts_catalog_loading">انسٹال شدہ TTS انجن اور آوازیں پڑھی جا رہی ہیں…</string>
-    <string name="local_tts_catalog_no_voices">اس انجن نے کوئی آواز رپورٹ نہیں کی۔</string>
+
     <string name="local_tts_catalog_offline">نیٹ ورک کے بغیر کام کرتا ہے</string>
     <string name="local_tts_catalog_online">نیٹ ورک کنکشن درکار ہو سکتا ہے</string>
-    <string name="local_tts_catalog_title">دستیاب TTS انجن اور آوازیں</string>
-    <string name="local_tts_catalog_voice">آواز: %1$s — %2$s — %3$s</string>
-    <string name="local_tts_system_settings">Android کی ترتیبات کھولیں</string>
-    <string name="local_tts_system_settings_unavailable">Android کی ترتیبات نہیں کھل سکیں۔</string>
     <string name="meta_camera_quality_heading">Meta چشمے کی تصویر کا معیار</string>
     <string name="meta_glasses_diagnostic">چشمے کا کنکشن آزمائیں</string>
     <string name="meta_glasses_diagnostic_busy">چشمے کا کیمرا پہلے سے استعمال میں ہے۔ گفتگو ختم کریں یا کیمرا روک کر دوبارہ کوشش کریں۔</string>
@@ -199,4 +195,17 @@
 
     <string name="key_show">API کلید دکھائیں</string>
     <string name="key_hide">API کلید چھپائیں</string>
+    <string name="welcome_title_meta">Vena AI میں خوش آمدید</string>
+    <string name="welcome_description_meta">Vena AI آپ کو Gemini 4 Live سے جوڑتا ہے۔ Gemini کیمرے کے منظر میں اہم تبدیلیاں بیان کر سکتا ہے۔ شروع کرنے کے لیے Gemini API کلید درج کریں。</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed system TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
+    <string name="local_tts_speed">مقامی آواز کی رفتار</string>
+    <string name="local_tts_speed_value">بولنے کی رفتار: %1$d%%</string>
+    <string name="local_tts_volume">مقامی آواز کا حجم</string>
+    <string name="local_tts_volume_value">بولنے کا حجم: %1$d%%</string>
 </resources>

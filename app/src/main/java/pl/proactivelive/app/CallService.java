@@ -79,7 +79,9 @@ public final class CallService extends Service implements ActiveCall.Listener {
     }
 
     ActiveCall begin(String key, String instruction, String voice, CameraFrameQuality phoneCameraQuality,
-                     CameraFrameQuality metaCameraQuality, boolean localTts, boolean echoProtection,
+                     CameraFrameQuality metaCameraQuality, boolean localTts,
+                     LocalTtsVoiceSelection localTtsVoiceSelection, VoicePlaybackSettings playbackSettings,
+                     boolean echoProtection,
                      HistoryStore.Conversation conversation, List<HistoryStore.Entry> entries) {
         if (call != null) return call;
         boolean microphone = hasPermission(Manifest.permission.RECORD_AUDIO);
@@ -93,7 +95,8 @@ public final class CallService extends Service implements ActiveCall.Listener {
             return null;
         }
         call = new ActiveCall(this, ((ProactiviewApp) getApplication()).captures, instruction, voice,
-                phoneCameraQuality, metaCameraQuality, localTts, echoProtection, microphone, camera, conversation, entries, this);
+                phoneCameraQuality, metaCameraQuality, localTts, localTtsVoiceSelection, playbackSettings,
+                echoProtection, microphone, camera, conversation, entries, this);
         call.start(key);
         return call;
     }

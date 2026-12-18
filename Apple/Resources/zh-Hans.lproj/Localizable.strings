@@ -147,6 +147,11 @@
 "settings.conversation_transcription_info" = "关闭后，新的发言不会保存，历史记录和收藏也会隐藏。重新开启后可恢复访问已保存的对话。";
 "settings.local_tts" = "使用本地语音朗读回复";
 "settings.local_tts_voice" = "系统语音";
+"settings.local_tts_speed" = "本地语音速度";
+"settings.local_tts_speed_value" = "语速：百分之 %d";
+"settings.local_tts_volume" = "本地语音音量";
+"settings.local_tts_volume_value" = "语音音量：百分之 %d";
+"settings.local_tts_adjustment_hint" = "使用滑块调整数值。";
 "settings.local_tts_info" = "使用设备上的系统语音朗读 Gemini 转写。如果没有适用于对话语言的语音，仍会播放 Gemini 音频。";
 "settings.local_tts_unavailable" = "没有可用的匹配系统语音。应用将播放 Gemini 音频。";
 "settings.local_tts_catalog" = "可用的 iOS 系统语音";
@@ -218,6 +223,9 @@
 "home.authors" = "作者";
 "home.diagnostics" = "诊断";
 "home.help" = "帮助";
+"home.whats_new" = "更新内容";
+"whats_new.version" = "%@ 版更新内容";
+"whats_new.content" = "Vena AI 现在有两个主要部分：Vena AI 和设置。你可以从主屏幕打开帮助、作者和诊断。Meta 摄像头诊断会在设备上检查一帧，不会将图像发送给 Gemini。";
 "help.title_mobile" = "移动版技巧";
 "help.shake" = "通话中摇动手机可关闭麦克风、摄像头和手电筒。再次摇动可恢复原状态。可以在设置中关闭此手势或调整灵敏度。 摇动手机还会暂停屏幕共享。";
 "help.history_mobile" = "在历史或收藏中，使用屏幕阅读器的操作菜单或长按一段对话。可以继续、重命名、分享、管理收藏、删除或多选。";

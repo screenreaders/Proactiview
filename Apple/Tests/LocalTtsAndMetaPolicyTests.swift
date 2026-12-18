@@ -6,6 +6,49 @@ import XCTest
 #endif
 
 final class LocalTtsAndMetaPolicyTests: XCTestCase {
+    func testMetaCameraDiagnosticStageCodesAreStableAndMatchAndroid() {
+        XCTAssertEqual(
+            CameraDiagnosticStage.allCases.map(\.code),
+            [
+                "not_run",
+                "sdk_initialization",
+                "app_registration",
+                "device_monitoring",
+                "device_connection",
+                "camera_permission_check",
+                "camera_permission_denied",
+                "session_create",
+                "session_start",
+                "session_paused",
+                "camera_capability",
+                "stream_start",
+                "stream_paused",
+                "stream_failure",
+                "first_frame",
+                "frame_decode",
+                "session_stop",
+                "complete",
+                "busy",
+                "unavailable"
+            ]
+        )
+    }
+
+    func testPolishGeminiPromptUsesSharedSystemInstructionAndMigratesLegacyDefault() throws {
+        let prompt = AppSettings.defaultSystemInstruction(for: "pl")
+        XCTAssertTrue(prompt.contains("1. TWOJA TOŻSAMOŚĆ I GŁÓWNE ZADANIE"))
+        XCTAssertTrue(prompt.contains("15. ROZPOCZĘCIE SESJI"))
+        XCTAssertFalse(prompt.contains("ANALIZA TECHNICZNA I ARCHITEKTURA VENA"))
+
+        let legacyPrompt = "Jesteś rzeczowym, przyjaznym asystentem wizualnym osoby niewidomej lub słabowidzącej. Mów w języku użytkownika. Jeśli użytkownik jeszcze się nie odezwał, mów po polsku. Gdy otrzymujesz obraz z kamery, z własnej inicjatywy wspominaj o istotnych zmianach związanych z tym, co użytkownik robi lub o co pyta. Gdy to przydatne, krótko opisuj położenie względem użytkownika lub kadru. Gdy szczegóły są niepewne, powiedz o tym i podaj krótką, konkretną wskazówkę, jak przesunąć lub obrócić aparat albo przedmiot, żeby w kadrze było widać więcej. Unikaj powtarzania opisu sceny, która się nie zmieniła."
+        let settingsData = try JSONSerialization.data(withJSONObject: [
+            "languageCode": "pl",
+            "systemInstruction": legacyPrompt
+        ])
+        let migrated = try JSONDecoder().decode(AppSettings.self, from: settingsData)
+        XCTAssertEqual(migrated.systemInstruction, prompt)
+    }
+
     func testChunkerEmitsCompleteSentenceAndFlushesOnlyRemainingTextAtTurnEnd() {
         var chunker = TranscriptTextChunker()
 
@@ -119,6 +162,29 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertEqual(restored.localTtsVoiceIdentifier, "com.apple.voice.premium.en-US.Samantha")
     }
 
+    func testLocalTtsSpeedAndVolumePersistThroughSettingsStore() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Proactiview-tts-controls-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = AppSettingsStore(fileURL: directory.appendingPathComponent("settings.json"))
+        var settings = try await store.load()
+        settings.localTtsSpeedPercent = 150
+        settings.localTtsVolumePercent = 35
+        try await store.save(settings)
+
+        let restored = try await store.load()
+        XCTAssertEqual(restored.localTtsSpeedPercent, 150)
+        XCTAssertEqual(restored.localTtsVolumePercent, 35)
+    }
+
+    func testLocalVoiceLanguageMatchingUsesPrimaryLanguageAndRejectsOtherLanguages() {
+        XCTAssertTrue(LocalTtsVoicePolicy.matchesLanguage("pl-PL", languageCode: "pl"))
+        XCTAssertTrue(LocalTtsVoicePolicy.matchesLanguage("en-US", languageCode: "en-GB"))
+        XCTAssertFalse(LocalTtsVoicePolicy.matchesLanguage("en-US", languageCode: "pl-PL"))
+    }
+
     func testVoicePolicySelectsBestAvailableVoiceForConversationLanguage() {
         let voices = [
             LocalVoiceDescriptor(identifier: "en-US", language: "en-US", quality: 5),
@@ -229,6 +295,28 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         )
     }
 
+    func testMetaPermissionRefreshInDiagnosticsChecksCurrentDATPermissionOnAppearanceAndReturnToApp() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let controller = try String(
+            contentsOf: root.appendingPathComponent("Sources/Services/MetaWearablesController.swift"),
+            encoding: .utf8
+        )
+        let diagnostics = try String(
+            contentsOf: root.appendingPathComponent("Sources/App/RootView.swift"),
+            encoding: .utf8
+        )
+        let view = diagnostics.split(separator: "private struct DiagnosticsView", maxSplits: 1)[1]
+            .split(separator: "private struct", maxSplits: 1)[0]
+
+        XCTAssertTrue(view.contains("refreshMetaCameraPermissionStatus()"))
+        XCTAssertTrue(view.contains("onChange(of: scenePhase)"))
+        XCTAssertTrue(view.contains("if phase == .active"))
+        XCTAssertTrue(controller.contains("wearables.checkPermissionStatus(.camera)"))
+        XCTAssertTrue(controller.contains("cameraPermissionCheckGeneration"))
+    }
+
     func testMetaDiagnosticPermissionQueryFailureIsUnavailable() {
         XCTAssertEqual(
             MetaConnectionDiagnosticPolicy.cameraPermissionResult(querySucceeded: false, granted: false),
@@ -283,6 +371,28 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertEqual(sharedAccessCount, 1)
     }
 #endif
+
+    func testLocalTtsPlaybackPreferencesRoundTripAndLegacyDefaults() throws {
+        let legacy = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        XCTAssertEqual(legacy.localTtsSpeedPercent, 100)
+        XCTAssertEqual(legacy.localTtsVolumePercent, 100)
+
+        let encodedSettings = try JSONDecoder().decode(AppSettings.self, from: Data("""
+        {"languageCode":"pl","systemInstruction":"instrukcja","localTtsSpeedPercent":150,"localTtsVolumePercent":25}
+        """.utf8))
+        let encoded = try JSONEncoder().encode(encodedSettings)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        XCTAssertEqual(object["localTtsSpeedPercent"] as? Int, 150)
+        XCTAssertEqual(object["localTtsVolumePercent"] as? Int, 25)
+    }
+
+    func testLocalTtsPlaybackPreferencesAreClampedToSupportedRanges() throws {
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data("""
+        {"localTtsSpeedPercent":999,"localTtsVolumePercent":-20}
+        """.utf8))
+        XCTAssertEqual(settings.localTtsSpeedPercent, 200)
+        XCTAssertEqual(settings.localTtsVolumePercent, 0)
+    }
 
     func testMetaCallbackRequiresTheAppSchemeAndActionParameter() throws {
         let callback = try XCTUnwrap(URL(string: "proactiviewmeta://callback?metaWearablesAction=register"))

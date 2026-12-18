@@ -155,19 +155,15 @@
     <string name="local_tts_unavailable">Suara Android offline yang cocok tidak tersedia. Audio Gemini akan diputar selama percakapan ini.</string>
 
     <string name="history_recording_switch">Simpan dan transkripsikan percakapan Gemini</string>
-    <string name="local_tts_catalog_button">Tampilkan mesin TTS dan suara yang tersedia</string>
+
     <string name="local_tts_catalog_default_suffix"> (default sistem)</string>
-    <string name="local_tts_catalog_empty">Sistem tidak mengembalikan mesin TTS atau suara apa pun.</string>
+
     <string name="local_tts_catalog_engine">Mesin: %1$s%2$s</string>
-    <string name="local_tts_catalog_engine_unavailable">Suara untuk mesin ini tidak dapat dibaca: %1$s</string>
+
     <string name="local_tts_catalog_loading">Membaca mesin TTS dan suara yang terpasang…</string>
-    <string name="local_tts_catalog_no_voices">Tidak ada suara yang dilaporkan untuk mesin ini.</string>
+
     <string name="local_tts_catalog_offline">berfungsi tanpa koneksi jaringan</string>
     <string name="local_tts_catalog_online">mungkin memerlukan koneksi jaringan</string>
-    <string name="local_tts_catalog_title">Mesin TTS dan suara yang tersedia</string>
-    <string name="local_tts_catalog_voice">Suara: %1$s — %2$s — %3$s</string>
-    <string name="local_tts_system_settings">Buka setelan Android</string>
-    <string name="local_tts_system_settings_unavailable">Setelan Android tidak dapat dibuka.</string>
     <string name="meta_camera_quality_heading">Kualitas gambar kacamata Meta</string>
     <string name="meta_glasses_diagnostic">Uji koneksi kacamata</string>
     <string name="meta_glasses_diagnostic_busy">Kamera kacamata sedang digunakan. Akhiri percakapan atau hentikan kamera, lalu coba lagi.</string>
@@ -199,4 +195,17 @@
 
     <string name="key_show">Tampilkan kunci API</string>
     <string name="key_hide">Sembunyikan kunci API</string>
+    <string name="welcome_title_meta">Selamat datang di Vena AI</string>
+    <string name="welcome_description_meta">Vena AI menghubungkan Anda dengan Gemini 4 Live. Gemini dapat menjelaskan perubahan penting pada tampilan kamera. Masukkan kunci API Gemini untuk memulai.</string>
+    <string name="local_tts_catalog_installed_button">Browse installed system voices</string>
+    <string name="local_tts_catalog_installed_title">Installed system TTS engines</string>
+    <string name="local_tts_catalog_installed_empty">No installed system TTS engine with installed voices was found.</string>
+    <string name="local_tts_catalog_languages_title">Languages: %1$s</string>
+    <string name="local_tts_catalog_voices_title">Installed voices: %1$s</string>
+    <string name="local_tts_catalog_back">Back</string>
+    <string name="local_tts_catalog_voice_row">%1$s — %2$s</string>
+    <string name="local_tts_speed">Kecepatan suara lokal</string>
+    <string name="local_tts_speed_value">Kecepatan bicara: %1$d%%</string>
+    <string name="local_tts_volume">Volume suara lokal</string>
+    <string name="local_tts_volume_value">Volume bicara: %1$d%%</string>
 </resources>

@@ -155,6 +155,11 @@
 "settings.conversation_transcription_info" = "Wenn deaktiviert, werden neue Äußerungen nicht gespeichert und Verlauf sowie Favoriten ausgeblendet. Durch erneutes Aktivieren erhältst du wieder Zugriff auf gespeicherte Gespräche.";
 "settings.local_tts" = "Antworten mit einer lokalen Stimme vorlesen";
 "settings.local_tts_voice" = "Systemstimme";
+"settings.local_tts_speed" = "Geschwindigkeit der lokalen Stimme";
+"settings.local_tts_speed_value" = "Sprechtempo: %d Prozent";
+"settings.local_tts_volume" = "Lautstärke der lokalen Stimme";
+"settings.local_tts_volume_value" = "Sprachlautstärke: %d Prozent";
+"settings.local_tts_adjustment_hint" = "Wert mit dem Schieberegler ändern.";
 "settings.local_tts_info" = "Liest Gemini-Transkripte mit einer auf dem Gerät verfügbaren Systemstimme vor. Ist keine Stimme für die Gesprächssprache verfügbar, wird weiterhin Gemini-Audio abgespielt.";
 "settings.local_tts_unavailable" = "Keine passende Systemstimme verfügbar. Die App spielt Gemini-Audio ab.";
 "settings.local_tts_catalog" = "Verfügbare iOS-Systemstimmen";
@@ -218,6 +223,9 @@
 "home.authors" = "Autorinnen und Autoren";
 "home.diagnostics" = "Diagnose";
 "home.help" = "Hilfe";
+"home.whats_new" = "Neuigkeiten";
+"whats_new.version" = "Neuigkeiten in Version %@";
+"whats_new.content" = "Vena AI hat jetzt zwei Hauptbereiche: Vena AI und Einstellungen. Hilfe, Autorinnen und Autoren sowie Diagnose sind über den Startbildschirm erreichbar. Die Meta-Kameradiagnose prüft ein Bild auf dem Gerät und sendet es nicht an Gemini.";
 "help.title_mobile" = "Tipps für Mobilgeräte";
 "help.shake" = "Schüttle das Telefon, um Mikrofon, Kamera und Taschenlampe auszuschalten. Erneutes Schütteln stellt den vorherigen Zustand wieder her. Geste und Empfindlichkeit findest du in den Einstellungen. Schütteln pausiert auch die Bildschirmfreigabe.";
 "help.history_mobile" = "Nutze im Verlauf oder in den Favoriten die Screenreader-Aktionen oder halte ein Gespräch gedrückt. Du kannst es fortsetzen, umbenennen, teilen, als Favorit markieren, löschen oder mehrere auswählen.";

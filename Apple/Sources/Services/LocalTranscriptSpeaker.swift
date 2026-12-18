@@ -7,6 +7,8 @@ final class LocalTranscriptSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private var chunker = TranscriptTextChunker()
     private var preferredVoiceIdentifier: String?
     private var selectedVoice: AVSpeechSynthesisVoice?
+    private var speechRatePercent = 100
+    private var volumePercent = 100
     private var lastReportedSpeakingState = false
 
     var onPlaybackActivity: ((Bool) -> Void)?
@@ -17,13 +19,21 @@ final class LocalTranscriptSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.delegate = self
     }
 
-    func configure(languageCode: String, preferredVoiceIdentifier: String? = nil) -> Bool {
+    func configure(
+        languageCode: String,
+        preferredVoiceIdentifier: String? = nil,
+        speechRatePercent: Int = 100,
+        volumePercent: Int = 100
+    ) -> Bool {
         self.preferredVoiceIdentifier = preferredVoiceIdentifier
+        self.speechRatePercent = min(200, max(50, speechRatePercent))
+        self.volumePercent = min(100, max(0, volumePercent))
         let systemVoices = AVSpeechSynthesisVoice.speechVoices()
         let requestedVoice = preferredVoiceIdentifier.flatMap { identifier in
             systemVoices.first { $0.identifier == identifier }
         }
-        if let requestedVoice {
+        if let requestedVoice,
+           LocalTtsVoicePolicy.matchesLanguage(requestedVoice.language, languageCode: languageCode) {
             selectedVoice = requestedVoice
             return true
         }
@@ -82,7 +92,9 @@ final class LocalTranscriptSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         for chunk in chunks where !chunk.isEmpty {
             let utterance = AVSpeechUtterance(string: chunk)
             utterance.voice = selectedVoice
-            utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+            let rate = AVSpeechUtteranceDefaultSpeechRate * Float(speechRatePercent) / 100
+            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, rate))
+            utterance.volume = Float(volumePercent) / 100
             synthesizer.speak(utterance)
         }
     }

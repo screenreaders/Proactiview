@@ -50,6 +50,32 @@ public final class LocalTtsVoicePolicyTest {
                 voices, Locale.forLanguageTag("pl-PL"), "pl-system").name());
     }
 
+    @Test
+    public void selectsTheExactVoiceChosenInTheLocalCatalog() {
+        List<LocalTtsVoicePolicy.VoiceCandidate> voices = List.of(
+                candidate("pl-best", "pl-PL", false, 500, 10),
+                candidate("pl-selected", "pl-PL", false, 200, 80));
+
+        assertEquals("pl-selected", LocalTtsVoicePolicy.selectExactOfflineVoice(
+                voices, "pl-PL", "pl-selected").name());
+    }
+
+    @Test
+    public void doesNotSilentlySubstituteWhenTheChosenVoiceIsMissing() {
+        List<LocalTtsVoicePolicy.VoiceCandidate> voices = List.of(
+                candidate("pl-best", "pl-PL", false, 500, 10));
+
+        assertNull(LocalTtsVoicePolicy.selectExactOfflineVoice(voices, "pl-PL", "pl-selected"));
+    }
+
+    @Test
+    public void doesNotMatchTheSameVoiceIdentifierInAnotherLocale() {
+        List<LocalTtsVoicePolicy.VoiceCandidate> voices = List.of(
+                candidate("same-id", "en-GB", false, 500, 10));
+
+        assertNull(LocalTtsVoicePolicy.selectExactOfflineVoice(voices, "en-US", "same-id"));
+    }
+
     private static LocalTtsVoicePolicy.VoiceCandidate candidate(
             String name, String languageTag, boolean requiresNetwork, int quality, int latency) {
         return new LocalTtsVoicePolicy.VoiceCandidate(name, Locale.forLanguageTag(languageTag),

@@ -104,6 +104,11 @@
 "settings.echo_protection" = "Dodatkowa ochrona przed echem";
 "settings.echo_protection_info" = "Po włączeniu mikrofon nie jest wysyłany podczas odtwarzania Gemini. Naturalne przerywanie głosem jest wtedy niedostępne.";
 "settings.local_tts" = "Czytaj odpowiedzi lokalnym głosem";
+"settings.local_tts_speed" = "Tempo głosu lokalnego";
+"settings.local_tts_speed_value" = "Tempo mowy: %d procent";
+"settings.local_tts_volume" = "Głośność głosu lokalnego";
+"settings.local_tts_volume_value" = "Głośność mowy: %d procent";
+"settings.local_tts_adjustment_hint" = "Zmienia tylko lokalnie odczytywaną odpowiedź, nie głośność urządzenia ani audio Gemini.";
 "settings.local_tts_voice" = "Głos systemowy";
 "settings.local_tts_info" = "Czyta transkrypcję Gemini głosem systemowym dostępnym na urządzeniu. Jeśli nie ma głosu dla języka rozmowy, odtwarzanie audio Gemini pozostaje włączone.";
 "settings.local_tts_unavailable" = "Brak zgodnego głosu systemowego. Aplikacja będzie odtwarzać audio Gemini.";
@@ -217,6 +222,9 @@
 "home.authors" = "Autorzy";
 "home.diagnostics" = "Diagnostyka";
 "home.help" = "Pomoc";
+"home.whats_new" = "Co nowego";
+"whats_new.version" = "Co nowego w wersji %@";
+"whats_new.content" = "Vena AI ma teraz dwie główne sekcje: Vena AI i Ustawienia. Z ekranu głównego otworzysz Pomoc, Autorów i Diagnostykę. Test kamery Meta sprawdza jedną klatkę na urządzeniu i nie wysyła obrazu do Gemini.";
 "help.title_mobile" = "Triki w wersji mobilnej";
 "help.shake" = "Potrząśnij telefonem podczas rozmowy, aby wyłączyć mikrofon, kamerę i latarkę. Potrząśnij ponownie, aby przywrócić poprzedni stan. Gest i jego czułość możesz zmienić w ustawieniach. Potrząśnięcie wstrzymuje także udostępnianie ekranu.";
 "help.history_mobile" = "W historii lub ulubionych użyj działań czytnika ekranu na danej rozmowie albo przytrzymaj ją. Możesz ją kontynuować, zmienić nazwę, udostępnić, dodać do ulubionych lub z nich usunąć, skasować albo zaznaczyć kilka rozmów.";
@@ -237,7 +245,7 @@
 "diagnostics.open_call" = "Otwórz ekran rozmowy";
 "diagnostics.meta" = "Okulary Meta";
 "diagnostics.meta_unavailable" = "Meta DAT jest niedostępny w tej wersji aplikacji.";
-"diagnostics.copy_report" = "Kopiuj raport diagnostyczny";
+"diagnostics.copy_report" = "Kopiuj log diagnostyczny";
 "diagnostics.report_copied" = "Skopiowano raport diagnostyczny. Nie zawiera klucza API ani treści rozmów.";
 "diagnostics.permission_granted" = "przyznane";
 "diagnostics.permission_denied" = "odmówiono";

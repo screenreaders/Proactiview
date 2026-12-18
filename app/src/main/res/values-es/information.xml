@@ -17,9 +17,8 @@
     <string name="call_message_send">Enviar</string>
     <string name="call_message_error">No se pudo enviar el mensaje.</string>
     <string name="settings_version">Estás usando la versión %1$s.</string>
-    <string name="settings_author">Creado por: %1$s</string>
-    <string name="settings_email_label">Correo electrónico:</string>
-    <string name="settings_email_error">No se pudo abrir una aplicación de correo.</string>
+
+
     <string name="authors">Autores</string>
     <string name="diagnostics">Diagnóstico</string>
     <string name="diagnostics_permissions_heading">Permisos y acceso</string>
@@ -35,10 +34,35 @@
     <string name="diagnostics_key_configured">configurada</string>
     <string name="diagnostics_key_missing">no configurada</string>
     <string name="diagnostics_connection_not_run">Conexión de Gemini: no probada. Esta pantalla no realizó ninguna solicitud de red.</string>
+    <string name="diagnostics_report_heading">Registro de diagnóstico — legible y seleccionable</string>
+    <string name="diagnostics_run_gemini_test">Probar la conexión con Gemini</string>
+    <string name="diagnostics_gemini_test_running">Comprobando la conexión con Gemini y descargando el catálogo de voces…</string>
+    <string name="diagnostics_gemini_test_no_key">No hay ninguna clave de API de Gemini guardada. No se envió la prueba.</string>
+    <plurals name="diagnostics_gemini_test_success"><item quantity="one">La conexión con Gemini funciona. Se descargó %1$d voz disponible.</item><item quantity="other">La conexión con Gemini funciona. Se descargaron %1$d voces disponibles.</item><item quantity="many">La conexión con Gemini funciona. Se descargaron %1$d voces disponibles.</item></plurals>
+    <string name="diagnostics_gemini_test_failed">La prueba de Gemini falló. Comprueba la clave de API y la conexión a Internet.</string>
     <string name="diagnostics_meta_heading">Gafas Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT no está disponible en esta compilación.</string>
     <string name="diagnostics_meta_registration">Estado del registro: %1$s</string>
     <string name="diagnostics_meta_camera_consent">Consentimiento para la cámara de las gafas Meta: %1$s</string>
     <string name="diagnostics_nearby_devices_permission">Permiso de dispositivos cercanos: %1$s</string>
     <string name="diagnostics_meta_test_not_run">Prueba de transmisión de la cámara de las gafas Meta: no realizada.</string>
+    <string name="diagnostics_run_phone_camera_test">Run phone camera test</string>
+    <string name="diagnostics_run_microphone_test">Run microphone test</string>
+    <string name="diagnostics_local_test_notice">Local tests only: camera images and microphone audio are not saved or sent.</string>
+    <string name="diagnostics_test_permission_required">Grant the requested Android permission to run this test. No test result has been recorded.</string>
+    <string name="diagnostics_phone_camera_test_running">Phone camera test is running…</string>
+    <string name="diagnostics_phone_camera_local_test_success">Local phone-camera test passed: captured a JPEG of %1$d bytes. It was not saved or sent.</string>
+    <string name="diagnostics_phone_camera_local_test_failed">Local phone-camera test failed. No image was saved or sent.</string>
+    <string name="diagnostics_phone_camera_live_queue">Latest conversation: %1$d JPEG frames (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_phone_camera_live_no_frames">Latest conversation: no phone-camera JPEG frame was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_microphone_test_running">Microphone test is running. Speak briefly; audio is not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_success">Local microphone test passed: captured %1$d audio bytes. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_local_test_failed">Local microphone test failed. Audio was not saved or sent.</string>
+    <string name="diagnostics_microphone_live_queue">Latest conversation: %1$d audio chunks (%2$d bytes) were accepted by the Gemini WebSocket queue. Server receipt is not confirmed.</string>
+    <string name="diagnostics_microphone_live_no_audio">Latest conversation: no microphone audio chunk was accepted by the Gemini WebSocket queue.</string>
+    <string name="diagnostics_live_call_not_run">No conversation has been recorded by this diagnostic screen yet.</string>
+    <string name="diagnostics_local_test_interrupted">The local test was interrupted before completion; no test result was recorded.</string>
+    <string name="diagnostics_local_test_call_active">End the live conversation before running a separate local test. The live queue result is shown above.</string>
+    <string name="author_vena_story_heading">Acerca de VENA</string>
+    <string name="author_vena_story">VENA nació de la experiencia personal de Tadeusz Rogowski como persona ciega y de su deseo de fomentar la autonomía y el acceso a la información. El proyecto se inspiró en Wena, una pastora blanca suiza y perra guía que lo acompañó durante 15 años. VENA busca ayudar a explorar el mundo, no sustituir la relación entre una persona y su perro guía.</string>
 </resources>
