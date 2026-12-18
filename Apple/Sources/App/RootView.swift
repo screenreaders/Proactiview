@@ -73,16 +73,16 @@ struct RootView: View {
         homeNavigationPath = [.whatsNew]
     }
 
-    private var whatsNewDestination: some View {
 #if os(iOS)
+    private var whatsNewDestination: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         WhatsNewView(version: version) {
             lastSeenMetaWhatsNewBuild = currentWhatsNewBuildIdentifier
         }
-#else
-        EmptyView()
-#endif
     }
+#else
+    private var whatsNewDestination: some View { EmptyView() }
+#endif
 
     private var standardNavigation: some View {
         NavigationStack(path: $homeNavigationPath) { homeList }
