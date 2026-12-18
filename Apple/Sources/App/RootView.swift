@@ -76,7 +76,7 @@ struct RootView: View {
 #if os(iOS)
     private var whatsNewDestination: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        WhatsNewView(version: version) {
+        return WhatsNewView(version: version) {
             lastSeenMetaWhatsNewBuild = currentWhatsNewBuildIdentifier
         }
     }

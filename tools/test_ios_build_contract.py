@@ -204,6 +204,10 @@ class PrivacySafeDiagnosticContractTests(unittest.TestCase):
 class MetaWhatsNewContractTests(unittest.TestCase):
     def test_meta_home_has_localized_release_notes_and_one_time_build_notice(self):
         root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        whats_new_destination = root_view.split(
+            "#if os(iOS)\n    private var whatsNewDestination: some View {", 1
+        )[1].split("#else", 1)[0]
+        self.assertIn("return WhatsNewView(version: version)", whats_new_destination)
         home = root_view.split("private var homeList: some View", 1)[1]
         meta_home = home.split("if isMetaVariant {", 1)[1].split("} else {", 1)[0]
         self.assertIn("NavigationLink(value: HomeRoute.whatsNew)", meta_home)
