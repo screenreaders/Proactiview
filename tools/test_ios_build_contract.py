@@ -162,10 +162,20 @@ class GeminiSystemPromptParityContractTests(unittest.TestCase):
         settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
         shared_resource = "../app/src/main/res/raw/gemini_system_instruction_pl.txt"
 
-        self.assertEqual(project.count(shared_resource), 3)
+        self.assertEqual(project.count(shared_resource), 5)
         self.assertIn("Bundle(for: AppSettingsBundleToken.self)", settings)
         self.assertIn("gemini_system_instruction_pl", settings)
         self.assertIn('if languageCode == "pl"', settings)
+        tests = (ROOT / "Apple/Tests/LocalTtsAndMetaPolicyTests.swift").read_text(encoding="utf-8")
+        self.assertIn("testPolishGeminiPromptUsesSharedSystemInstructionAndMigratesLegacyDefault", tests)
+        self.assertIn("Bundle(for: AppSettingsBundleToken.self)", tests)
+        self.assertIn("XCTAssertEqual(prompt, bundledPrompt)", tests)
+        self.assertIn('XCTAssertEqual(migrated.systemInstruction, prompt)', tests)
+        ui_tests = (ROOT / "Apple/UITests/AccessibilityAuditTests.swift").read_text(encoding="utf-8")
+        self.assertIn('arguments.contains("-ui-test-reset-state")', ui_tests)
+        self.assertIn('launchApp(with: ["-ui-test-reset-state"])', ui_tests)
+        self.assertIn("XCTAssertTrue(findings.isEmpty", ui_tests)
+        self.assertIn("XCTAssertGreaterThan(largeTitle.frame.height, standardTitleHeight)", ui_tests)
 
 
 class LocalTtsLanguageParityContractTests(unittest.TestCase):

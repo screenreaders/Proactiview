@@ -36,6 +36,15 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
 
     func testPolishGeminiPromptUsesSharedSystemInstructionAndMigratesLegacyDefault() throws {
         let prompt = AppSettings.defaultSystemInstruction(for: "pl")
+        let resourceURL = try XCTUnwrap(
+            Bundle(for: AppSettingsBundleToken.self).url(
+                forResource: "gemini_system_instruction_pl",
+                withExtension: "txt"
+            )
+        )
+        let bundledPrompt = try String(contentsOf: resourceURL, encoding: .utf8)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertEqual(prompt, bundledPrompt)
         XCTAssertTrue(prompt.contains("1. TWOJA TOŻSAMOŚĆ I GŁÓWNE ZADANIE"))
         XCTAssertTrue(prompt.contains("15. ROZPOCZĘCIE SESJI"))
         XCTAssertFalse(prompt.contains("ANALIZA TECHNICZNA I ARCHITEKTURA VENA"))

@@ -176,6 +176,8 @@ targets:
     hostApplication: Proactiview-iOS
     sources:
       - Tests
+    resources:
+      - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
     dependencies:
       - target: Proactiview-iOS
     settings:
@@ -193,6 +195,8 @@ targets:
     hostApplication: Proactiview-iOS-Meta
     sources:
       - Tests
+    resources:
+      - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
     dependencies:
       - target: Proactiview-iOS-Meta
     settings:

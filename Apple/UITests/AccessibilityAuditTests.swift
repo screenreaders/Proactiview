@@ -8,15 +8,24 @@ final class AccessibilityAuditTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
+    private func launchApp(with arguments: [String] = []) {
         app.launchArguments = [
             "-ProactiviewAppLanguage", "pl",
             "-AppleLanguages", "(pl)",
             "-AppleLocale", "pl_PL"
-        ]
+        ] + arguments
+        if arguments.contains("-ui-test-reset-state") {
+            for key in ["ProactiviewAppLanguage", "VenaAIMetaLastSeenWhatsNewBuild"] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+        }
         app.launch()
+    }
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        launchApp()
     }
 
     func testGlowneEkranyMajaDostepneKontrolki() throws {
@@ -42,8 +51,12 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(apiKey.waitForExistence(timeout: 3))
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
 
-        app.navigationBars.buttons.firstMatch.tap()
-        historia.tap()
+        app.terminate()
+        launchApp(with: ["-ui-test-reset-state"])
+        XCTAssertTrue(element(identifier: "home.history").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(identifier: "home.settings").exists)
+        let history = element(identifier: "home.history")
+        history.tap()
         let emptyHistory = element(identifier: "history.empty.container")
         XCTAssertTrue(emptyHistory.waitForExistence(timeout: 3))
         XCTAssertEqual(emptyHistory.label, "Nie masz jeszcze zapisanych rozmów.")
@@ -86,6 +99,10 @@ final class AccessibilityAuditTests: XCTestCase {
         let largeTitle = element(identifier: "home.title")
         XCTAssertTrue(largeTitle.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(largeTitle.frame.height, standardTitleHeight)
+
+        app.terminate()
+        launchApp(with: ["-ui-test-reset-state"])
+        XCTAssertTrue(element(identifier: "home.title").waitForExistence(timeout: 5))
 
         let start = element(identifier: "home.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5))
