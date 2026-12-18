@@ -92,7 +92,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         languageCode = Self.supportedLanguageCodes.contains(decodedLanguage) ? decodedLanguage : Self.defaultLanguageCode
         let decodedInstruction = try values.decodeIfPresent(String.self, forKey: .systemInstruction) ?? ""
         let normalizedInstruction = decodedInstruction.trimmingCharacters(in: .whitespacesAndNewlines)
-        let legacyPolishDefault = defaultSystemInstructions["pl"]!
+        let legacyPolishDefault = Self.defaultSystemInstructions["pl"]!
         let isPolishDefault = normalizedInstruction == legacyPolishDefault
             || normalizedInstruction == Self.defaultSystemInstruction(for: "pl")
         systemInstruction = normalizedInstruction.isEmpty || isPolishDefault

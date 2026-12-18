@@ -878,7 +878,11 @@ final class AppModel: ObservableObject {
             try? file.write(contentsOf: line)
             try? file.close()
         } else {
-            try line.write(to: url, options: .atomic)
+            do {
+                try line.write(to: url, options: .atomic)
+            } catch {
+                FileHandle.standardOutput.write(Data("PROACTIVIEW_DIAG_FILE_WRITE_FAILED\n".utf8))
+            }
         }
     }
 
