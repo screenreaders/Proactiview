@@ -58,6 +58,18 @@ class MetaSimulatorSigningTests(unittest.TestCase):
         self.assertIn("test \"$DISPLAY_NAME\" = 'Vena AI'", package_step)
         self.assertNotIn("Proactiview-iOS-tests.xcresult", failure_upload_step)
 
+    def test_xcodegen_bootstrap_uses_a_pinned_prebuilt_release_with_checksum(self) -> None:
+        step = workflow_step("Install XcodeGen when needed")
+        self.assertIn("XCODEGEN_VERSION=2.49.1", step)
+        self.assertIn(
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip",
+            step,
+        )
+        self.assertIn("85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b", step)
+        self.assertIn("shasum -a 256", step)
+        self.assertIn("ditto -x -k", step)
+        self.assertNotIn("brew install xcodegen", step)
+
     def test_simulator_tests_use_ad_hoc_signing_without_disabling_signing(self) -> None:
         test_step = workflow_step("Run iOS Meta unit and UI tests on a simulator")
 

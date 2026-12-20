@@ -50,7 +50,16 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+            XCODEGEN_VERSION=2.49.1
+            XCODEGEN_URL="https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+            XCODEGEN_SHA256=85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+            XCODEGEN_ZIP="$RUNNER_TEMP/xcodegen.zip"
+            curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 20 --max-time 120 "$XCODEGEN_URL" -o "$XCODEGEN_ZIP"
+            printf '%s  %s\n' "$XCODEGEN_SHA256" "$XCODEGEN_ZIP" | shasum -a 256 --check -
+            ditto -x -k "$XCODEGEN_ZIP" "$RUNNER_TEMP"
+            echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/xcodegen/bin:$PATH"
           fi
           xcodegen --version
 
