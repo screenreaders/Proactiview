@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Supplemental source contracts for system TTS settings navigation."""
+"""Supplemental source contracts for the installed Android TTS catalog."""
 
 from pathlib import Path
 import unittest
@@ -13,17 +13,17 @@ EN_STRINGS = ROOT / "app/src/main/res/values/strings.xml"
 class AndroidTtsSettingsContractTests(unittest.TestCase):
     def test_tts_button_does_not_open_unrelated_accessibility_settings(self) -> None:
         source = MAIN_ACTIVITY.read_text(encoding="utf-8")
-        method = source.split("private void openSystemTtsSettings()", 1)[1].split("\n    private ", 1)[0]
+        catalog = source.split("private void showLocalTtsCatalog()", 1)[1].split("private void showLocalTtsEngines(", 1)[0]
 
-        self.assertIn("new Intent(Settings.ACTION_SETTINGS)", method)
-        self.assertNotIn("Settings.ACTION_ACCESSIBILITY_SETTINGS", method)
+        self.assertIn("showLocalTtsEngines(entries)", catalog)
+        self.assertNotIn("Settings.ACTION_ACCESSIBILITY_SETTINGS", catalog)
 
     def test_button_label_and_guidance_name_android_settings_target(self) -> None:
         polish = PL_STRINGS.read_text(encoding="utf-8")
         english = EN_STRINGS.read_text(encoding="utf-8")
 
-        self.assertIn('name="local_tts_system_settings">Otwórz ustawienia Androida', polish)
-        self.assertIn('name="local_tts_system_settings">Open Android settings', english)
+        self.assertIn('name="local_tts_catalog_installed_button">Pokaż zainstalowane głosy systemowe', polish)
+        self.assertIn('name="local_tts_catalog_installed_button">Browse installed system voices', english)
         self.assertIn("Synteza mowy", polish)
         self.assertIn("Text-to-speech", english)
 

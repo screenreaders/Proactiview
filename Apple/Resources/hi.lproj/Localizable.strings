@@ -219,6 +219,12 @@
 "meta.voice_call_active" = "Gemini Live बातचीत पहले से सक्रिय है।";
 "meta.voice_invocation_failed" = "Meta के वॉइस लॉन्च अनुरोध की पुष्टि नहीं हो सकी।";
 "call.camera_source_meta" = "Meta चश्मे का कैमरा";
+"call.message_open" = "टेक्स्ट संदेश लिखें";
+"call.message_title" = "Gemini को टेक्स्ट संदेश भेजें";
+"call.message_hint" = "संदेश लिखें";
+"call.message_send" = "भेजें";
+"call.message_error" = "संदेश नहीं भेजा जा सका। Gemini कनेक्शन जाँचें।";
+"history.share" = "बातचीत साझा करें";
 
 "home.authors" = "लेखक";
 "home.diagnostics" = "निदान";

@@ -141,6 +141,12 @@
 "settings.shortcut_screen_global" = "اختصار عام لمشاركة الشاشة";
 "settings.shortcut_hangup_global" = "اختصار عام لإنهاء المكالمة";
 "call.camera_source_meta" = "كاميرا نظارات Meta";
+"call.message_open" = "كتابة رسالة نصية";
+"call.message_title" = "إرسال رسالة نصية إلى Gemini";
+"call.message_hint" = "اكتب رسالة";
+"call.message_send" = "إرسال";
+"call.message_error" = "تعذر إرسال الرسالة. تحقق من الاتصال بـ Gemini.";
+"history.share" = "مشاركة المحادثة";
 "common.no" = "لا";
 "common.yes" = "نعم";
 "meta.camera_permission_denied" = "لم يُمنح إذن الوصول إلى كاميرا نظارات Meta.";

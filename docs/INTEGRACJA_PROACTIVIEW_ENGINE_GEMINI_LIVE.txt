@@ -1,0 +1,63 @@
+INTEGRACJA PROACTIVIEW ENGINE Z GEMINI LIVE
+Notatka techniczna dla rozwoju aplikacji
+
+1. Cel i zakres
+
+Ta notatka opisuje wzorzec integracji klienta Proactiview z Gemini Live: przekazywanie rozmowy głosowej i obrazu w czasie rzeczywistym, otrzymywanie odpowiedzi audio i tekstu oraz bezpieczne sterowanie funkcjami aplikacji. „Proactiview Engine” traktuję tu jako nazwę warstwy aplikacyjnej/klienta Proactiview, nie jako osobne, potwierdzone SDK. W badanym repo nie znaleziono modułu o nazwie „Proactiview Engine” ani „Gemini4Live”; są natywne klienty Live API.
+
+2. Co jest w bieżącym kodzie Proactiview
+
+Android: app/src/main/java/pl/proactivelive/app/GeminiLive.java buduje konfigurację sesji Live i obsługuje WebSocket. Używa modelu models/gemini-4-live, trybu odpowiedzi AUDIO, instrukcji systemowej, narzędzi aplikacji, transkrypcji wejścia/wyjścia, proaktywności i wznowienia sesji. Konfiguracja setup jest w okolicach linii 129–177; wejście audio/wideo w okolicach 232–285.
+
+Apple: Apple/Sources/Services/GeminiLiveProtocol.swift opisuje konfigurację i serializację protokołu, a GeminiLiveTransport.swift zarządza połączeniem WebSocket. AppModel.swift łączy ustawienia z przygotowaniem transportu.
+
+Windows: PC/GeminiLive.cs ma osobną implementację WebSocket i konfiguracji Live. Nie jest to wspólna biblioteka wykonywalna z Androidem i Apple.
+
+Wniosek architektoniczny: zachować wspólny kontrakt zachowania i testów, ale warstwy mikrofonu, kamery, audio, uprawnień, WebSocket i magazynu sekretów pozostawić natywne, dopóki repo nie zawiera wspólnego rdzenia produkcyjnego.
+
+3. Przepływ danych
+
+1. Użytkownik rozpoczyna rozmowę i przyznaje wymagane uprawnienia do mikrofonu/kamery lub udostępniania ekranu.
+2. Sposób przechowywania klucza zależy od platformy i nie jest jednakowy. Androidowy `ApiKeyStore.java` szyfruje wartość AES/GCM kluczem z AndroidKeyStore; Apple `APIKeyStore.swift` używa Keychain. Windowsowy `LocalStore.cs` zapisuje `Settings.ApiKey` przez serializację JSON do `settings.json`; w tym zapisie nie widać szyfrowania wartości. Wszystkie trzy klienty Bidi przekazują klucz jako parametr `key` adresu WebSocket. Nie wykonano pełnego audytu logów ani diagnostyki, więc nie należy deklarować, że sekret nigdy do nich nie trafia. Zapis klucza w Windowsowym JSON-ie jest ryzykiem do rozwiązania przed wydaniem.
+3. Klient otwiera stanowe połączenie WebSocket do Gemini Live i wysyła `setup` jako komunikat inicjujący sesję: model, instrukcję, parametry audio, transkrypcje, narzędzia i konfigurację proaktywności. Historia nie musi znajdować się w tym komunikacie: Android, Apple i Windows mogą wysłać ją oddzielnym `clientContent` po otrzymaniu `setupComplete`; wszystkie trzy platformy ustawiają też `historyConfig` dla historii sesji bez wznowienia. [2]
+4. Po potwierdzeniu konfiguracji klient wysyła porcje audio i – jeśli użytkownik włączył kamerę lub źródło Meta – klatki JPEG. Bieżący przegląd dokumentacji Google dla właściwego API Bidi podaje PCM 16 kHz oraz JPEG do 1 klatki na sekundę; to format/limit API, nie dowód na tempo faktycznie wysyłane przez każdy klient. Kod Androida ogranicza wejście kamery interwałem 1000 ms, a Windows czeka sekundę między zrzutami pulpitu. Nie wykonano pomiaru sprzętowego, a limitu ścieżki Apple ta notatka nie potwierdza.[1]
+5. Serwer odsyła zdarzenia modelu, fragmenty audio, transkrypcje i ewentualne wywołania narzędzi. Klient odtwarza audio, aktualizuje transkrypcję i odpowiada na narzędzia po stronie aplikacji.
+6. Przerwanie rozmowy zatrzymuje odtwarzanie/strumień; rozłączenie może wznowić sesję, jeśli istnieje uchwyt wznowienia. Zamknięcie rozmowy zwalnia mikrofon, kamerę i połączenie.
+
+4. Proaktywność a kontrola aplikacji
+
+Proaktywne audio/wideo pozwala modelowi reagować na istotne sygnały z bieżącego strumienia bez każdorazowego pytania. Nie jest to zezwolenie na samodzielne wykonanie dowolnej czynności. Operacje takie jak zapis zdjęcia, zakończenie rozmowy czy włączenie światła powinny pozostać narzędziami z jawnym warunkiem po stronie aplikacji. Polecenia odczytane z obrazu, historii lub własnej wypowiedzi modelu nie mogą być utożsamiane z aktualną, świadomą prośbą użytkownika.
+
+Android i Windows ustawiają `proactiveAudio=true`, `proactiveVideo=true` oraz `TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO` bez warunku. Apple ustawia `proactiveAudio=true`, natomiast `proactiveVideo` i `turnCoverage` zależą od `videoEnabled`. To różnice, które warto ujednolicić kontraktowo i testować na tych samych przypadkach.
+
+5. Model, głos i tekst
+
+Konfiguracja modelu i głosu należy do ustawień rozmowy. Klienci Live żądają odpowiedzi `AUDIO`. Android `LocalTranscriptSpeaker.java` i Apple `LocalTranscriptSpeaker.swift` zawierają osobne ścieżki lokalnego TTS dla transkrypcji. Włączenie lokalnego TTS nie oznacza, że Gemini przestał generować/przesyłać audio; trzeba oddzielnie zweryfikować routing i ryzyko równoczesnego odtwarzania obu ścieżek. Nie potwierdzono tu analogicznej ścieżki Windows.
+
+Przy odbiorze należy osobno sprawdzić: wybrany model i jego dostępność, głos w żądaniu, język instrukcji, format próbek audio, opóźnienie i obsługę przerwania. Nie traktować listy głosów w interfejsie jako dowodu, że identyfikator głosu trafia do konfiguracji serwera.
+
+6. Bezpieczeństwo i prywatność
+
+Powyższe rozróżnienie opisuje aktualny kod, a nie zalecenie. Wymagany stan docelowy to magazyn chroniony przez platformę, zamaskowane pole ustawień, świadome ujawnienie i status zapisania bez pokazywania sekretu. Klucza nie należy eksportować domyślnie ani zapisywać w dziennikach, transkrypcji, raportach czy argumentach poleceń. Audyt musi jednak potwierdzić zachowanie całej ścieżki: serializatory kopii Androida i Windowsa potrafią dołączyć klucz, a implementacja transportu umieszcza go w adresie WebSocket. Dopóki pełny audyt logów, diagnostyki i zgód eksportu nie zostanie wykonany, nie deklarować, że te warunki są już spełnione.
+
+Przed pierwszym wysłaniem mikrofonu/kamery jasno poinformować, że dane są przesyłane do Google, uzyskać wymagane zgody i respektować cofnięcie uprawnień. Diagnostyka powinna raportować wyłącznie metadane (np. liczbę bajtów przyjętych do kolejki), nie zawartość audio, obrazu ani sekretów.
+
+7. Kierunek rozwoju
+
+1. Podziel ustawienia na sekcje: Modele i klucz, Mowa, Rozmowa i transkrypcja, Kamera i okulary, Gesty i skróty, Prywatność i dane, Diagnostyka, Informacje.
+2. Utrzymaj jeden model ustawień i jawne reguły migracji; przeniesienie kontrolek nie może zmieniać ich wartości ani kasować historii.
+3. Wspólne testy kontraktowe powinny sprawdzać konfigurację setup, zakres proaktywności, parametry głosu, zatrzymanie/wznowienie, blokady narzędzi i prywatność. Testy natywne osobno sprawdzają uprawnienia, magazyn klucza, audio/kamerę i dostępność UI.
+4. Zmierz dostępność na czytnikach ekranu: logiczna kolejność fokusu, nazwy i wartości kontrolek, etykiety przełączników, statusy zapisu, komunikaty błędów oraz możliwość obsługi bez gestów.
+5. Rozważ krótkotrwałe tokeny uwierzytelniające tworzone przez backend zamiast klucza API osadzonego w kliencie, jeśli architektura i dostępne usługi na to pozwalają. To wymaga osobnego projektu backendu i oceny kosztów; nie jest obecnym potwierdzonym zachowaniem klienta.[1]
+
+8. Granice obecnego dowodu
+
+To statyczny przegląd kodu i dokumentacji; nie wykonano połączenia z API ani testu audio/wideo na urządzeniu. Aktualny przegląd Google rozróżnia modele oraz powierzchnie API: `gemini-4-live` używa `BidiGenerateContent` przez WebSocket, a Live Interactions to osobna ścieżka dla modeli Live 1/Duplex. Nie przenosić konfiguracji między tymi API bez sprawdzenia ich właściwych specyfikacji. Przed wydaniem ponownie zweryfikować model, limity, uwierzytelnianie, proaktywność oraz rzeczywiste zachowanie na urządzeniach.[1][2]
+
+9. Źródła
+
+Kod sprawdzony: `app/src/main/java/pl/proactivelive/app/GeminiLive.java`, `CameraFeed.java`, `ApiKeyStore.java`, `LocalTranscriptSpeaker.java`; `Apple/Sources/Services/GeminiLiveProtocol.swift`, `GeminiLiveTransport.swift`, `APIKeyStore.swift`, `LocalTranscriptSpeaker.swift`; `PC/GeminiLive.cs`, `DesktopVideo.cs`, `LocalStore.cs`, `PortableBackup.cs`.
+
+Sources:
+[1] https://aistudio.google.com/docs/live-api — Gemini Live API overview — Google AI Studio
+[2] https://aistudio.google.com/api-reference/live — Live API WebSockets reference — Google AI Studio

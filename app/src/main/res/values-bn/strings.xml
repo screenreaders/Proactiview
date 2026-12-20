@@ -3,6 +3,14 @@
     <string name="start_call">কথোপকথন শুরু করুন</string>
     <string name="shortcut_short">Gemini-এর সঙ্গে কথা বলুন</string>
     <string name="settings">সেটিংস</string>
+    <string name="settings_section_models">মডেল ও সংযোগ</string>
+    <string name="settings_section_speech">কথন</string>
+    <string name="settings_section_conversation">কথোপকথন ও ইতিহাস</string>
+    <string name="settings_section_camera">ক্যামেরা ও চশমা</string>
+    <string name="settings_section_gestures">ইশারা ও শর্টকাট</string>
+    <string name="settings_section_photos">ছবি ও স্ক্রিনশট</string>
+    <string name="settings_section_backup">ডেটা ব্যাকআপ</string>
+    <string name="settings_section_about">পরিকল্পনা ও তথ্য</string>
     <string name="voice_heading">সহকারীর কণ্ঠ</string>
     <string name="meta_glasses_heading">Meta চশমা</string>
     <string name="meta_glasses_info">চালু থাকলে, চশমা সংযুক্ত থাকা অবস্থায় Proactiview চশমার ক্যামেরা ব্যবহার করবে এবং সংযোগ বিচ্ছিন্ন হলে ফোনের ক্যামেরায় যাবে। বন্ধ থাকলে সবসময় ফোনের ক্যামেরা ব্যবহার হবে।</string>
@@ -19,7 +27,7 @@
     <string name="voice_preview_error">কণ্ঠের নমুনা চালানো গেল না। ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
     <string name="echo_protection">প্রতিধ্বনি থেকে অতিরিক্ত সুরক্ষা</string>
     <string name="echo_protection_info">Gemini নিজের কথা বারবার থামিয়ে দিলে পরের কলের আগে এই বিকল্পটি চালু করুন। Gemini কথা বলার সময় অ্যাপ মাইক্রোফোনের শব্দ পাঠানো বন্ধ রাখবে এবং কথা শেষ হলে আবার পাঠাবে।</string>
-    <string name="api_settings">API কী</string>
+
     <string name="key_missing">কথোপকথন শুরু করতে একটি Gemini API কী লিখুন।</string>
     <string name="key_field">Gemini API কী</string>
     <string name="key_paste">ক্লিপবোর্ড থেকে কী পেস্ট করুন</string>
@@ -89,7 +97,7 @@
     <string name="settings_save_error">সেটিংস সংরক্ষণ করা যায়নি।</string>
     <string name="welcome_title">Proactiview-এ স্বাগতম</string>
     <string name="welcome_description">Proactiview আপনাকে Gemini 4 Live-এর সঙ্গে কথা বলতে দেয়। Proactive Video ব্যবহার করে Gemini প্রশ্ন ছাড়াই ক্যামেরার ছবির গুরুত্বপূর্ণ পরিবর্তন বর্ণনা করতে পারে। শুরু করতে Gemini API কী লিখুন।</string>
-    <string name="backup_heading">ডেটার ব্যাকআপ</string>
+
     <string name="backup_notice">আপনি কথোপকথনের ইতিহাস ও অ্যাপের সেটিংসসহ একটি ফাইল ইমপোর্ট ও এক্সপোর্ট করতে পারেন।</string>
     <string name="backup_import">ইতিহাস ও সেটিংস ইমপোর্ট করুন</string>
     <string name="backup_export">ইতিহাস ও সেটিংস এক্সপোর্ট করুন</string>

@@ -1,7 +1,0 @@
-<!-- Required for the standard flavor's API 26 support; Meta starts at API 29. -->
-<resources>
-    <style name="AppTheme" parent="BaseAppTheme">
-        <item name="android:navigationBarColor">#F5F8F5</item>
-        <item name="android:windowLightNavigationBar">true</item>
-    </style>
-</resources>

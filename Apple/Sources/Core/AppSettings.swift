@@ -71,6 +71,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var localTtsSpeedPercent = 100
     var localTtsVolumePercent = 100
     var conversationTranscriptionEnabled = true
+    var windowsCameraId = ""
+    var friendlyCaptureNames = true
+    var captureNameDateTime = true
 
     static let availableVoices = [
         "", "Aoede", "Charon", "Fenrir", "Kore", "Leda", "Orus", "Puck", "Zephyr"
@@ -81,7 +84,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         case globalMicrophoneShortcut, globalCameraShortcut, globalScreenShortcut, globalHangUpShortcut
         case globalPhotoShortcut, cameraFrameQuality, phoneCameraFrameQuality, metaCameraFrameQuality
         case automaticCameraSource, localTtsEnabled, localTtsSpeedPercent, localTtsVolumePercent
-        case conversationTranscriptionEnabled
+        case conversationTranscriptionEnabled, windowsCameraId, friendlyCaptureNames, captureNameDateTime
     }
 
     init() {
@@ -121,6 +124,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         localTtsSpeedPercent = min(200, max(50, try values.decodeIfPresent(Int.self, forKey: .localTtsSpeedPercent) ?? 100))
         localTtsVolumePercent = min(100, max(0, try values.decodeIfPresent(Int.self, forKey: .localTtsVolumePercent) ?? 100))
         conversationTranscriptionEnabled = try values.decodeIfPresent(Bool.self, forKey: .conversationTranscriptionEnabled) ?? true
+        windowsCameraId = try values.decodeIfPresent(String.self, forKey: .windowsCameraId) ?? ""
+        friendlyCaptureNames = try values.decodeIfPresent(Bool.self, forKey: .friendlyCaptureNames) ?? true
+        captureNameDateTime = try values.decodeIfPresent(Bool.self, forKey: .captureNameDateTime) ?? true
     }
 }
 

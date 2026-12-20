@@ -1,7 +1,7 @@
 import XCTest
 #if canImport(ProactiviewMeta)
 @testable import ProactiviewMeta
-#else
+#elseif canImport(Proactiview)
 @testable import Proactiview
 #endif
 

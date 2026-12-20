@@ -1,4 +1,6 @@
 import Foundation
+import VenaArchiveCore
+
 
 struct TranscriptEntry: Codable, Equatable, Identifiable, Sendable {
     var id: UUID
@@ -50,6 +52,8 @@ struct PortableSettings: Codable, Equatable, Sendable {
     var windowsCameraId: String?
     var echoProtection: Bool?
     var prompts: [String: String]?
+    var friendlyCaptureNames: Bool?
+    var captureNameDateTime: Bool?
 
     init(
         apiKey: String? = nil,
@@ -57,7 +61,9 @@ struct PortableSettings: Codable, Equatable, Sendable {
         language: String? = nil,
         windowsCameraId: String? = nil,
         echoProtection: Bool? = nil,
-        prompts: [String: String]? = nil
+        prompts: [String: String]? = nil,
+        friendlyCaptureNames: Bool? = nil,
+        captureNameDateTime: Bool? = nil
     ) {
         self.apiKey = apiKey
         self.voice = voice
@@ -65,16 +71,13 @@ struct PortableSettings: Codable, Equatable, Sendable {
         self.windowsCameraId = windowsCameraId
         self.echoProtection = echoProtection
         self.prompts = prompts
+        self.friendlyCaptureNames = friendlyCaptureNames
+        self.captureNameDateTime = captureNameDateTime
     }
 }
 
 struct PortableArchive: Codable, Equatable, Sendable {
     static let maximumBytes = 32 * 1024 * 1024
-    private static let supportedLanguages: Set<String> = [
-        "ar", "bn", "de", "en", "es", "fr", "hi", "id", "ja", "pl", "pt", "ru", "ur", "zh-Hans"
-    ]
-    private static let allowedAPIKeyCharacters = CharacterSet(charactersIn:
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-")
 
     var format: String
     var version: Int
@@ -84,41 +87,70 @@ struct PortableArchive: Codable, Equatable, Sendable {
     func validate() throws {
         guard format == "Proactiview" else { throw ArchiveError.unsupportedFormat }
         guard version == 1 else { throw ArchiveError.unsupportedVersion(version) }
-        guard Set(conversations.map(\.id)).count == conversations.count else {
-            throw ArchiveError.duplicateConversationID
+        var packedUUIDs: [UInt8] = []
+        var timestamps: [Int64] = []
+        for conversation in conversations {
+            var uuidBytes = conversation.id.uuid
+            withUnsafeBytes(of: &uuidBytes) { bytes in
+                packedUUIDs.append(contentsOf: bytes)
+            }
+            timestamps.append(conversation.updatedAt)
         }
-        guard conversations.allSatisfy({
-            (-62_135_596_800_000...253_402_300_799_999).contains($0.updatedAt)
-        }) else {
+        let result = packedUUIDs.withUnsafeBufferPointer { uuidBuffer in
+            timestamps.withUnsafeBufferPointer { timestampBuffer in
+                vena_archive_validate_conversations(
+                    uuidBuffer.baseAddress,
+                    uuidBuffer.count,
+                    timestampBuffer.baseAddress,
+                    timestampBuffer.count
+                )
+            }
+        }
+        switch result {
+        case Int32(VENA_ARCHIVE_VALID.rawValue):
+            break
+        case Int32(VENA_ARCHIVE_INVALID_CONVERSATION_ID.rawValue):
+            throw ArchiveError.invalidConversationID
+        case Int32(VENA_ARCHIVE_INVALID_CONVERSATION_DATE.rawValue):
             throw ArchiveError.invalidConversationDate
+        case Int32(VENA_ARCHIVE_DUPLICATE_CONVERSATION_ID.rawValue):
+            throw ArchiveError.duplicateConversationID
+        default:
+            throw ArchiveError.invalidConversationID
         }
         guard let voice = settings.voice,
               Self.isValidVoiceIdentifier(voice),
               let language = settings.language,
-              language.isEmpty || Self.supportedLanguages.contains(language),
+              language.isEmpty || Self.isSupportedLanguageCode(language),
               settings.windowsCameraId != nil,
               settings.echoProtection != nil,
               let prompts = settings.prompts,
-              prompts.keys.allSatisfy({ Self.supportedLanguages.contains($0) }) else {
+              prompts.keys.allSatisfy({ Self.isSupportedLanguageCode($0) }) else {
             throw ArchiveError.invalidSettings
         }
-        if let apiKey = settings.apiKey, !apiKey.isEmpty,
-           !apiKey.unicodeScalars.allSatisfy({
-               $0.value < 128 && Self.allowedAPIKeyCharacters.contains($0)
-           }) {
+        if let apiKey = settings.apiKey, !Self.isValidAPIKey(apiKey) {
             throw ArchiveError.invalidSettings
         }
     }
 
-    private static func isValidVoiceIdentifier(_ value: String) -> Bool {
-        let scalars = Array(value.unicodeScalars)
-        guard value.utf16.count <= 256,
-              scalars.first.map({ $0.value > 0x20 }) ?? true,
-              scalars.last.map({ $0.value > 0x20 }) ?? true else {
-            return false
+    private static func isSupportedLanguageCode(_ value: String) -> Bool {
+        let bytes = Array(value.utf8)
+        return bytes.withUnsafeBufferPointer { buffer in
+            vena_archive_language_supported(buffer.baseAddress, buffer.count) == 1
         }
-        return scalars.allSatisfy {
-            $0.value > 0x1F && !((0x7F...0x9F).contains($0.value))
+    }
+
+    private static func isValidAPIKey(_ value: String) -> Bool {
+        let bytes = Array(value.utf8)
+        return bytes.withUnsafeBufferPointer { buffer in
+            vena_archive_api_key_valid(buffer.baseAddress, buffer.count) == 1
+        }
+    }
+
+    private static func isValidVoiceIdentifier(_ value: String) -> Bool {
+        let bytes = Array(value.utf8)
+        return bytes.withUnsafeBufferPointer { buffer in
+            vena_archive_voice_identifier_valid(buffer.baseAddress, buffer.count) == 1
         }
     }
 }
@@ -127,6 +159,7 @@ enum ArchiveError: LocalizedError, Equatable {
     case unsupportedFormat
     case unsupportedVersion(Int)
     case duplicateConversationID
+    case invalidConversationID
     case invalidConversationDate
     case invalidSettings
     case archiveTooLarge
@@ -139,6 +172,8 @@ enum ArchiveError: LocalizedError, Equatable {
             return "Wersja archiwum Proactiview \(version) nie jest obsługiwana."
         case .duplicateConversationID:
             return "Archiwum Proactiview zawiera powtórzone identyfikatory rozmów."
+        case .invalidConversationID:
+            return "Archiwum Proactiview zawiera nieprawidłowy identyfikator rozmowy."
         case .invalidConversationDate:
             return "Archiwum Proactiview zawiera nieprawidłową datę rozmowy."
         case .invalidSettings:

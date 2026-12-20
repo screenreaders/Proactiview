@@ -10,13 +10,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 record PortableBackup(String apiKey, String voice, boolean echoProtection, String language,
@@ -24,8 +21,6 @@ record PortableBackup(String apiKey, String voice, boolean echoProtection, Strin
         Boolean friendlyCaptureNames, Boolean captureNameDateTime) {
     private static final String FORMAT = "Proactiview";
     private static final int MAX_BYTES = 32 * 1024 * 1024;
-    private static final Set<String> LANGUAGES = new HashSet<>(Arrays.asList(
-            "ar", "bn", "de", "en", "es", "fr", "hi", "id", "ja", "pl", "pt", "ru", "ur", "zh-Hans"));
 
     record SavedConversation(String id, long updatedAt, String name, boolean favorite,
             List<HistoryStore.Entry> transcript) {}
@@ -73,22 +68,22 @@ record PortableBackup(String apiKey, String voice, boolean echoProtection, Strin
         Map<String, String> prompts = new LinkedHashMap<>();
         for (Iterator<String> names = savedPrompts.keys(); names.hasNext();) {
             String name = names.next();
-            if (!LANGUAGES.contains(name)) throw new JSONException("Invalid prompt language");
+            if (!PortableArchiveNative.isSupportedLanguageCode(name)) throw new JSONException("Invalid prompt language");
             prompts.put(name, string(savedPrompts, name));
         }
-        Set<String> seen = new HashSet<>();
         List<SavedConversation> conversations = new ArrayList<>();
         JSONArray items = root.getJSONArray("conversations");
+        UUID[] conversationIds = new UUID[items.length()];
+        long[] conversationDates = new long[items.length()];
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.getJSONObject(i);
             String rawId = string(item, "id");
-            String id = UUID.fromString(rawId).toString();
-            if (!id.equalsIgnoreCase(rawId) || id.equals("00000000-0000-0000-0000-000000000000")
-                    || !seen.add(id)) throw new JSONException("Invalid conversation ID");
+            UUID parsedId = UUID.fromString(rawId);
+            String id = parsedId.toString();
+            if (!id.equalsIgnoreCase(rawId)) throw new JSONException("Invalid conversation ID");
             long updatedAt = number(item, "updatedAt");
-            if (updatedAt < -62135596800000L || updatedAt > 253402300799999L) {
-                throw new JSONException("Invalid conversation date");
-            }
+            conversationIds[i] = parsedId;
+            conversationDates[i] = updatedAt;
             JSONArray lines = item.getJSONArray("transcript");
             List<HistoryStore.Entry> transcript = new ArrayList<>();
             for (int j = 0; j < lines.length(); j++) {
@@ -98,14 +93,29 @@ record PortableBackup(String apiKey, String voice, boolean echoProtection, Strin
             conversations.add(new SavedConversation(id, updatedAt, string(item, "name"),
                     bool(item, "favorite"), transcript));
         }
-        return new PortableBackup(settings.has("apiKey") ? string(settings, "apiKey") : null, string(settings, "voice"),
+        int conversationPolicy = PortableArchiveNative.validateConversations(conversationIds, conversationDates);
+        if (conversationPolicy == PortableArchiveNative.INVALID_CONVERSATION_ID) {
+            throw new JSONException("Invalid conversation ID");
+        }
+        if (conversationPolicy == PortableArchiveNative.INVALID_CONVERSATION_DATE) {
+            throw new JSONException("Invalid conversation date");
+        }
+        if (conversationPolicy == PortableArchiveNative.DUPLICATE_CONVERSATION_ID) {
+            throw new JSONException("Duplicate conversation ID");
+        }
+        if (conversationPolicy != PortableArchiveNative.VALID) throw new JSONException("Invalid conversations");
+        String voice = string(settings, "voice");
+        if (!PortableArchiveNative.isValidVoiceIdentifier(voice)) throw new JSONException("Invalid voice");
+        String apiKey = settings.has("apiKey") ? string(settings, "apiKey") : null;
+        if (!PortableArchiveNative.isValidApiKey(apiKey)) throw new JSONException("Invalid API key");
+        return new PortableBackup(apiKey, voice,
                 bool(settings, "echoProtection"), language, string(settings, "windowsCameraId"), prompts, conversations,
                 settings.has("friendlyCaptureNames") ? bool(settings, "friendlyCaptureNames") : null,
                 settings.has("captureNameDateTime") ? bool(settings, "captureNameDateTime") : null);
     }
 
     static boolean supportsLanguage(String language) {
-        return language.isEmpty() || LANGUAGES.contains(language);
+        return language != null && PortableArchiveNative.supportsLanguage(language);
     }
 
     private static String string(JSONObject object, String name) throws JSONException {

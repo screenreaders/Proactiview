@@ -3,6 +3,14 @@
     <string name="start_call">گفتگو شروع کریں</string>
     <string name="shortcut_short">Gemini سے بات کریں</string>
     <string name="settings">ترتیبات</string>
+    <string name="settings_section_models">ماڈلز اور کنکشن</string>
+    <string name="settings_section_speech">آواز</string>
+    <string name="settings_section_conversation">گفتگو اور تاریخ</string>
+    <string name="settings_section_camera">کیمرہ اور چشمے</string>
+    <string name="settings_section_gestures">اشارے اور شارٹ کٹس</string>
+    <string name="settings_section_photos">تصاویر اور اسکرین شاٹس</string>
+    <string name="settings_section_backup">ڈیٹا بیک اپ</string>
+    <string name="settings_section_about">پلان اور معلومات</string>
     <string name="voice_heading">معاون کی آواز</string>
     <string name="meta_glasses_heading">Meta چشمے</string>
     <string name="meta_glasses_info">چالو ہونے پر Proactiview، چشمے منسلک رہنے تک ان کا کیمرا استعمال کرے گا اور رابطہ منقطع ہونے پر فون کے کیمرے پر منتقل ہوجائے گا۔ بند ہونے پر ہمیشہ فون کا کیمرا استعمال ہوگا۔</string>
@@ -19,7 +27,7 @@
     <string name="voice_preview_error">آواز کا نمونہ نہیں چل سکا۔ انٹرنیٹ کنکشن چیک کریں۔</string>
     <string name="echo_protection">بازگشت سے اضافی تحفظ</string>
     <string name="echo_protection_info">اگر Gemini بار بار اپنی ہی بات کاٹتا ہے تو اگلی کال کے لیے یہ اختیار فعال کریں۔ Gemini کے بولتے وقت ایپ مائیکروفون کی آواز بھیجنا روک دے گی اور بات ختم ہونے پر دوبارہ بھیجنا شروع کرے گی۔</string>
-    <string name="api_settings">API کلید</string>
+
     <string name="key_missing">گفتگو شروع کرنے کے لیے Gemini API کلید درج کریں۔</string>
     <string name="key_field">Gemini API کلید</string>
     <string name="key_paste">کلپ بورڈ سے کلید چسپاں کریں</string>
@@ -89,7 +97,7 @@
     <string name="settings_save_error">ترتیبات محفوظ نہیں ہو سکیں۔</string>
     <string name="welcome_title">Proactiview میں خوش آمدید</string>
     <string name="welcome_description">Proactiview آپ کو Gemini 4 Live سے جوڑتا ہے۔ Proactive Video کے ساتھ Gemini کیمرے کے منظر میں اہم تبدیلی خود بتا سکتا ہے، چاہے آپ نے کوئی سوال نہ کیا ہو۔ شروع کرنے کے لیے Gemini API کلید درج کریں۔</string>
-    <string name="backup_heading">ڈیٹا کا بیک اپ</string>
+
     <string name="backup_notice">آپ گفتگو کی سرگزشت اور ایپ کی ترتیبات پر مشتمل فائل درآمد اور برآمد کر سکتے ہیں۔</string>
     <string name="backup_import">سرگزشت اور ترتیبات درآمد کریں</string>
     <string name="backup_export">سرگزشت اور ترتیبات برآمد کریں</string>

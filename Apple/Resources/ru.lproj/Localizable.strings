@@ -219,6 +219,12 @@
 "meta.voice_call_active" = "Разговор Gemini Live уже активен.";
 "meta.voice_invocation_failed" = "Не удалось подтвердить запрос на запуск голосовой команды Meta.";
 "call.camera_source_meta" = "Камера очков Meta";
+"call.message_open" = "Написать сообщение";
+"call.message_title" = "Отправить текстовое сообщение Gemini";
+"call.message_hint" = "Введите сообщение";
+"call.message_send" = "Отправить";
+"call.message_error" = "Не удалось отправить сообщение. Проверьте подключение к Gemini.";
+"history.share" = "Поделиться разговором";
 
 "home.authors" = "Авторы";
 "home.diagnostics" = "Диагностика";

@@ -1264,7 +1264,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         screen(Screen.SETTINGS, R.string.settings, true);
         if (message != 0) setNotice(message);
 
-        add(content, heading(R.string.api_settings, 20), 8);
+        add(content, heading(R.string.settings_section_models, 20), 8);
         EditText key = keyEditor();
         add(content, key, 4);
         addKeyVisibilityControl(content, key);
@@ -1311,14 +1311,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         prompt.setText(promptForEditor(promptDrafts, promptLanguage, storedPrompt, defaultPrompt));
         capturePromptDraft = () -> retainPromptDraft(promptDrafts, promptLanguage, previous.instruction(),
                 prompt.getText().toString(), defaultPrompt);
-        TextView promptHeading = heading(R.string.system_prompt, 20);
-        promptHeading.setLabelFor(prompt.getId());
-        add(content, promptHeading, 20);
-        add(content, prompt, 4);
-        add(content, button(R.string.reset_system_prompt, ButtonStyle.SECONDARY,
-                () -> prompt.setText(defaultPrompt)), 4);
-
-        add(content, heading(R.string.voice_heading, 20), 20);
+        add(content, heading(R.string.settings_section_speech, 20), 8);
         Button voice = button(0, ButtonStyle.SECONDARY, null);
         setVoiceChoice(voice, previous.voice());
         voice.setOnClickListener(view -> chooseVoice(voice, normalizeKey(key.getText())));
@@ -1379,12 +1372,29 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         });
         add(content, button(R.string.local_tts_catalog_installed_button, ButtonStyle.SECONDARY,
                 this::showLocalTtsCatalog), 4);
+        add(content, heading(R.string.settings_section_conversation, 20), 20);
+        CheckBox echoProtection = new CheckBox(this);
+        echoProtection.setText(R.string.echo_protection);
+        echoProtection.setTextColor(INK);
+        echoProtection.setTextSize(17);
+        echoProtection.setMinHeight(dp(48));
+        echoProtection.setChecked(previous.echoProtection());
+        add(content, echoProtection, 4);
+        add(content, label(R.string.echo_protection_info, 15), 0);
+        TextView promptHeading = heading(R.string.system_prompt, 20);
+        promptHeading.setLabelFor(prompt.getId());
+        add(content, promptHeading, 8);
+        add(content, prompt, 4);
+        add(content, button(R.string.reset_system_prompt, ButtonStyle.SECONDARY,
+                () -> prompt.setText(defaultPrompt)), 4);
+
         Switch recordHistory = new Switch(this);
         recordHistory.setText(R.string.history_recording_switch);
         recordHistory.setMinHeight(dp(48));
         recordHistory.setChecked(historyRecordingEnabled());
         add(content, recordHistory, 12);
 
+        add(content, heading(R.string.settings_section_camera, 20), 20);
         ProactiviewApp app = (ProactiviewApp) getApplication();
         boolean savedMetaCameraSource = preferences.getBoolean(
                 WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, true);
@@ -1447,15 +1457,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         metaCameraQuality.check(metaCameraQualityLevels.get(previous.metaCameraQuality().ordinal()).getId());
         add(content, metaCameraQuality, 4);
 
-        CheckBox echoProtection = new CheckBox(this);
-        echoProtection.setText(R.string.echo_protection);
-        echoProtection.setTextColor(INK);
-        echoProtection.setTextSize(17);
-        echoProtection.setMinHeight(dp(48));
-        echoProtection.setChecked(previous.echoProtection());
-        add(content, echoProtection, 20);
-        add(content, label(R.string.echo_protection_info, 15), 0);
-
+        add(content, heading(R.string.settings_section_gestures, 20), 20);
         Switch shakeEnabled = new Switch(this);
         shakeEnabled.setText(R.string.shake_enabled);
         shakeEnabled.setTextSize(17);
@@ -1495,20 +1497,20 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             }
         });
 
-        add(content, button(R.string.open_billing, ButtonStyle.SECONDARY,
-                () -> openInBrowser("https://aistudio.google.com/billing")), 20);
         add(content, button(R.string.shortcut_pin, ButtonStyle.SECONDARY, this::pinConversationShortcut), 8);
+        add(content, heading(R.string.settings_section_photos, 20), 16);
         boolean savedFriendlyNames = preferences.getBoolean(CallPhoto.FRIENDLY_PREFERENCE, true);
         boolean savedDateInName = preferences.getBoolean(CallPhoto.DATE_PREFERENCE, true);
         CheckBox friendlyNames = captureOption(R.string.capture_friendly_names, savedFriendlyNames, 16);
         CheckBox dateInName = captureOption(R.string.capture_date_name, savedDateInName, 4);
+        add(content, heading(R.string.capture_open, 20), 16);
         captureFolderPath = label(0, 15);
         add(content, captureFolderPath, 8);
         updateCaptureFolderPath();
         add(content, button(R.string.capture_open, ButtonStyle.SECONDARY, this::openCaptures), 16);
         add(content, button(R.string.capture_change, ButtonStyle.SECONDARY, this::chooseCaptureFolder), 4);
         add(content, button(R.string.capture_default, ButtonStyle.SECONDARY, () -> setCaptureFolderDraft("")), 4);
-        add(content, heading(R.string.backup_heading, 20), 20);
+        add(content, heading(R.string.settings_section_backup, 20), 20);
         add(content, label(R.string.backup_notice, 15), 0);
         add(content, button(R.string.backup_import, ButtonStyle.SECONDARY, () -> pickBackup(IMPORT_BACKUP)), 8);
         CheckBox includeKey = new CheckBox(this);
@@ -1520,15 +1522,18 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         add(content, includeKey, 8);
         add(content, button(R.string.backup_export, ButtonStyle.SECONDARY,
                 () -> pickBackup(includeKey.isChecked() ? EXPORT_BACKUP_WITH_KEY : EXPORT_BACKUP)), 0);
+        add(content, heading(R.string.settings_section_about, 20), 20);
+        add(content, button(R.string.open_billing, ButtonStyle.SECONDARY,
+                () -> openInBrowser("https://aistudio.google.com/billing")), 8);
+        TextView version = label(0, 15);
+        version.setText(getString(R.string.settings_version, installedVersion));
+        add(content, version, 6);
 
         Button save = button(R.string.save, ButtonStyle.PRIMARY, null);
         LinearLayout actions = column();
         content.removeView(notice);
         add(actions, notice, 0);
         add(actions, save, 0);
-        TextView version = label(0, 15);
-        version.setText(getString(R.string.settings_version, installedVersion));
-        add(actions, version, 6);
         pinActions(actions, false);
         Supplier<SettingsValues> edited = () -> new SettingsValues((String) voice.getTag(),
                 normalizePrompt(prompt.getText().toString(), defaultPrompt), echoProtection.isChecked(),
@@ -2135,7 +2140,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             voicePreview.stop();
             boolean useDemo = id.isEmpty() || (voices.isEmpty() && VOICE_DEMOS.contains(id));
             stop.setEnabled(true);
-            voicePreview.play(id, key, getString(R.string.voice_sample_text), useDemo, message -> {
+            voicePreview.play(id, key, voiceSampleText(), useDemo, message -> {
                 stop.setEnabled(false);
                 if (message != 0) Toast.makeText(this, message, Toast.LENGTH_LONG).show();
             });
@@ -2150,6 +2155,11 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         picker.setContentView(layout);
         picker.show();
         if (window != null) window.setLayout(-1, -1);
+    }
+
+    private String voiceSampleText() {
+        String sample = getString(R.string.voice_sample_text);
+        return isMetaVariant() ? sample.replace("Proactiview", getString(R.string.app_name)) : sample;
     }
 
     private String voiceLabel(String voiceName) {

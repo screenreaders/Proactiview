@@ -3,6 +3,14 @@
     <string name="start_call">Rozpocznij rozmowę</string>
     <string name="shortcut_short">Rozmowa z Gemini</string>
     <string name="settings">Ustawienia</string>
+    <string name="settings_section_models">Modele i połączenie</string>
+    <string name="settings_section_speech">Mowa</string>
+    <string name="settings_section_conversation">Rozmowa i historia</string>
+    <string name="settings_section_camera">Kamera i okulary</string>
+    <string name="settings_section_gestures">Gesty i skróty</string>
+    <string name="settings_section_photos">Zdjęcia i zrzuty ekranu</string>
+    <string name="settings_section_backup">Kopia danych</string>
+    <string name="settings_section_about">Plan i informacje</string>
     <string name="voice_heading">Głos asystenta</string>
     <string name="meta_glasses_heading">Okulary Meta</string>
     <string name="meta_glasses_info">Najpierw zarejestruj Vena AI w Meta AI, a potem sparuj tam okulary. Przycisk rejestracji otwiera Meta AI, ale sam nie łączy okularów. Gdy są połączone, aplikacja użyje ich kamery; po rozłączeniu przełączy się na kamerę telefonu.</string>
@@ -47,7 +55,7 @@
     <string name="voice_preview_error">Nie udało się odtworzyć próbki głosu. Sprawdź połączenie z internetem.</string>
     <string name="echo_protection">Dodatkowa ochrona przed echem</string>
     <string name="echo_protection_info">Jeśli Gemini przerywa własne wypowiedzi, włącz tę opcję przed następną rozmową. Aplikacja wstrzyma przesyłanie dźwięku z mikrofonu, gdy Gemini mówi, i wznowi je po wypowiedzi.</string>
-    <string name="api_settings">Klucz API</string>
+
     <string name="key_missing">Wprowadź klucz API Gemini, aby rozpocząć rozmowę.</string>
     <string name="key_field">Klucz API Gemini</string>
     <string name="key_paste">Wklej klucz ze schowka</string>
@@ -119,7 +127,7 @@
     <string name="settings_save_error">Nie udało się zapisać ustawień.</string>
     <string name="welcome_title">Witaj w Vena AI</string>
     <string name="welcome_description">Vena AI łączy Cię z Gemini 4 Live. Dzięki Proactive Video Gemini może samodzielnie opisać istotną zmianę w obrazie z kamery, nawet gdy o nic nie pytasz. Aby zacząć, wprowadź klucz API Gemini.</string>
-    <string name="backup_heading">Kopia danych</string>
+
     <string name="backup_notice">Możesz zaimportować oraz wyeksportować plik zawierający historię rozmów i ustawienia aplikacji.</string>
     <string name="backup_import">Zaimportuj historię i ustawienia</string>
     <string name="backup_export">Wyeksportuj historię i ustawienia</string>

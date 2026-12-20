@@ -17,6 +17,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var isUsingMetaCamera = false
     @Published private(set) var isScreenSharing = false
     @Published private(set) var isSavingPhoto = false
+    @Published private(set) var isComposingMessage = false
     @Published var isTranscriptVisible = true
     @Published private(set) var settings = AppSettings()
     @Published private(set) var assistantVoices: [GeminiVoiceOption] = AppSettings.availableVoices.map {
@@ -60,6 +61,9 @@ final class AppModel: ObservableObject {
     private var voicePreviewPlayer: AVAudioPlayer?
     private var voicePreviewGeneration = UUID()
     private var shakeRestoreState: (microphone: Bool, camera: Bool, light: Bool)?
+    private var cameraWasEnabledBeforeMessageComposition = false
+    private var lightWasEnabledBeforeMessageComposition = false
+    private var cameraStartInProgress = false
 
     init(
         store: ConversationStore = ConversationStore(),
@@ -219,8 +223,11 @@ final class AppModel: ObservableObject {
                 apiKey: includeAPIKey ? try keyStore.read() : nil,
                 voice: settings.voiceName,
                 language: settings.languageCode,
+                windowsCameraId: settings.windowsCameraId,
                 echoProtection: settings.echoProtection,
-                prompts: [settings.languageCode: settings.systemInstruction]
+                prompts: [settings.languageCode: settings.systemInstruction],
+                friendlyCaptureNames: settings.friendlyCaptureNames,
+                captureNameDateTime: settings.captureNameDateTime
             ),
             conversations: conversations
         )
@@ -244,6 +251,9 @@ final class AppModel: ObservableObject {
             importedSettings.systemInstruction = importedInstruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? AppSettings.defaultSystemInstruction(for: importedSettings.languageCode)
                 : importedInstruction
+            importedSettings.windowsCameraId = archive.settings.windowsCameraId ?? ""
+            importedSettings.friendlyCaptureNames = archive.settings.friendlyCaptureNames ?? importedSettings.friendlyCaptureNames
+            importedSettings.captureNameDateTime = archive.settings.captureNameDateTime ?? importedSettings.captureNameDateTime
             try await settingsStore.save(importedSettings)
             let importedConversations = try await store.mergeImported(archive.conversations)
             AppLocalization.setLanguage(importedSettings.languageCode)
@@ -260,6 +270,12 @@ final class AppModel: ObservableObject {
             presentedError = error.localizedDescription
             return false
         }
+    }
+
+    private var localizedVoiceSampleText: String {
+        let localized = L("settings.voice_sample_text")
+        let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Proactiview"
+        return localized.replacingOccurrences(of: "Proactiview", with: displayName)
     }
 
     func loadAssistantVoices(languageCode: String? = nil) async {
@@ -304,7 +320,7 @@ final class AppModel: ObservableObject {
             let data = try await GeminiVoiceService.preview(
                 voice: voice,
                 apiKey: key,
-                sampleText: L("settings.voice_sample_text")
+                sampleText: localizedVoiceSampleText
             )
             guard voicePreviewGeneration == generation else { return }
             let player = try AVAudioPlayer(data: data)
@@ -331,6 +347,18 @@ final class AppModel: ObservableObject {
         voicePreviewPlayer?.stop()
         voicePreviewPlayer = nil
         previewingVoiceID = nil
+    }
+
+    func shareableConversationText(_ conversation: Conversation) -> String {
+        let title = conversation.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? L("call.default_name")
+            : conversation.name
+        return ConversationShareFormatter.format(
+            name: title,
+            transcript: conversation.transcript,
+            userLabel: L("speaker.user"),
+            geminiLabel: L("speaker.gemini")
+        )
     }
 
     func toggleFavorite(_ id: UUID) async {
@@ -500,6 +528,68 @@ final class AppModel: ObservableObject {
         await saveLiveConversationIfNeeded()
     }
 
+    func sendTextMessage(_ text: String) async -> Bool {
+        let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !message.isEmpty, callState == .connected else {
+            presentedError = L("call.message_error")
+            return false
+        }
+        do {
+            try await transport.sendText(message)
+            activeTranscriptSpeaker = nil
+            appendTranscript(gemini: false, text: message)
+            return true
+        } catch {
+            presentedError = L("call.message_error")
+            return false
+        }
+    }
+
+    func setComposingMessage(_ composing: Bool) async -> Bool {
+        if composing {
+            guard !isComposingMessage, callState == .connected else { return false }
+            isComposingMessage = true
+            cameraWasEnabledBeforeMessageComposition = isCameraEnabled || cameraStartInProgress
+            lightWasEnabledBeforeMessageComposition = isLightEnabled
+            guard isCameraEnabled else { return true }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            if isUsingMetaCamera {
+                let stopped = await metaWearables.stopCamera()
+                guard stopped else {
+                    isComposingMessage = false
+                    cameraWasEnabledBeforeMessageComposition = false
+                    lightWasEnabledBeforeMessageComposition = false
+                    presentedError = metaWearables.lastError ?? L("meta.session_stop_timeout")
+                    return false
+                }
+                isUsingMetaCamera = false
+                activeMetaCameraQuality = nil
+            } else {
+                camera.stop()
+            }
+#else
+            camera.stop()
+#endif
+            isCameraEnabled = false
+            isLightEnabled = false
+            return true
+        }
+
+        guard isComposingMessage else { return true }
+        isComposingMessage = false
+        let restoreCamera = cameraWasEnabledBeforeMessageComposition
+        let restoreLight = lightWasEnabledBeforeMessageComposition
+        cameraWasEnabledBeforeMessageComposition = false
+        lightWasEnabledBeforeMessageComposition = false
+        guard restoreCamera, callState == .connected, isCameraRequestedEnabled else { return true }
+        await applyCameraState(enabled: true)
+        if restoreLight, isCameraEnabled, !isUsingMetaCamera {
+            do { try await setLight(enabled: true) }
+            catch { presentedError = error.localizedDescription }
+        }
+        return true
+    }
+
     func toggleMicrophone() {
         isMicrophoneEnabled.toggle()
         audio.setCaptureEnabled(
@@ -511,7 +601,8 @@ final class AppModel: ObservableObject {
     }
 
     func handleShakeGesture() async {
-        guard callState == .connecting || callState == .connected || callState == .reconnecting else { return }
+        guard !isComposingMessage,
+              callState == .connecting || callState == .connected || callState == .reconnecting else { return }
         if let restore = shakeRestoreState {
             shakeRestoreState = nil
             if restore.microphone != isMicrophoneEnabled { toggleMicrophone() }
@@ -601,9 +692,12 @@ final class AppModel: ObservableObject {
             callSounds.play(.disable)
             return
         }
+        guard !isComposingMessage, !cameraStartInProgress else { return }
+        cameraStartInProgress = true
+        defer { cameraStartInProgress = false }
 #if canImport(MWDATCore) && canImport(MWDATCamera)
         if await startMetaCameraIfPreferred() {
-            callSounds.play(.enable)
+            if !isComposingMessage { callSounds.play(.enable) }
             return
         }
         if isUsingMetaCamera {
@@ -624,6 +718,10 @@ final class AppModel: ObservableObject {
             let position: LiveCameraController.CameraPosition = isUsingFrontCamera ? .front : .back
             try await camera.start(position: position, quality: settings.phoneCameraFrameQuality) { [transport] jpeg in
                 Task { await transport.sendVideo(jpeg) }
+            }
+            guard !isComposingMessage else {
+                camera.stop()
+                return
             }
             isCameraEnabled = true
             isCameraRequestedEnabled = true
@@ -1051,8 +1149,11 @@ final class AppModel: ObservableObject {
     }
 
     private func startMetaCameraIfPreferred() async -> Bool {
-        guard settings.automaticCameraSource, metaWearables.isDeviceConnected else { return false }
+        guard !isComposingMessage,
+              settings.automaticCameraSource,
+              metaWearables.isDeviceConnected else { return false }
         let permissionGranted = await metaWearables.checkCameraPermission()
+        guard !isComposingMessage else { return true }
         let source = CameraSourcePolicy.preferredSource(
             automaticSelectionEnabled: settings.automaticCameraSource,
             connectionStateKnown: true,
@@ -1090,6 +1191,15 @@ final class AppModel: ObservableObject {
                     await transport.sendVideo(jpeg)
                 }
             }
+            if isComposingMessage {
+                let stopped = await metaWearables.stopCamera()
+                isUsingMetaCamera = false
+                activeMetaCameraQuality = nil
+                if !stopped {
+                    presentedError = metaWearables.lastError ?? L("meta.session_stop_timeout")
+                }
+                return true
+            }
             isUsingMetaCamera = true
             activeMetaCameraQuality = settings.metaCameraFrameQuality
             isCameraEnabled = true
@@ -1112,7 +1222,9 @@ final class AppModel: ObservableObject {
 #endif
 
     private func startDefaultCamera() async {
-        guard !isCameraEnabled else { return }
+        guard !isComposingMessage, !isCameraEnabled, !cameraStartInProgress else { return }
+        cameraStartInProgress = true
+        defer { cameraStartInProgress = false }
 #if canImport(MWDATCore) && canImport(MWDATCamera)
         if await startMetaCameraIfPreferred() { return }
 #endif
@@ -1120,6 +1232,10 @@ final class AppModel: ObservableObject {
         do {
             try await camera.start(position: position, quality: settings.phoneCameraFrameQuality) { [transport] jpeg in
                 Task { await transport.sendVideo(jpeg) }
+            }
+            guard !isComposingMessage else {
+                camera.stop()
+                return
             }
             isUsingFrontCamera = position == .front
             isCameraEnabled = true

@@ -1,7 +1,7 @@
 import XCTest
 #if canImport(ProactiviewMeta)
 @testable import ProactiviewMeta
-#else
+#elseif canImport(Proactiview)
 @testable import Proactiview
 #endif
 
@@ -51,6 +51,36 @@ final class PortableArchiveTests: XCTestCase {
         XCTAssertEqual(archive.settings.language, "pl")
     }
 
+    func testEksportArchiwumZachowujeOpcjonalneUstawieniaNazewnictwaZdjec() throws {
+        let settings = PortableSettings(
+            voice: "Kore",
+            language: "pl",
+            windowsCameraId: "",
+            echoProtection: true,
+            prompts: ["pl": "Pomagaj zwięźle."],
+            friendlyCaptureNames: false,
+            captureNameDateTime: true
+        )
+        let archive = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: settings,
+            conversations: []
+        )
+
+        let encoded = try JSONEncoder().encode(archive)
+        let decoded = try JSONDecoder().decode(PortableArchive.self, from: encoded)
+
+        XCTAssertEqual(decoded.settings.friendlyCaptureNames, false)
+        XCTAssertEqual(decoded.settings.captureNameDateTime, true)
+        try decoded.validate()
+
+        let crossPlatformJSON = String(decoding: encoded, as: UTF8.self)
+        XCTAssertTrue(crossPlatformJSON.contains("\"friendlyCaptureNames\":false"))
+        XCTAssertTrue(crossPlatformJSON.contains("\"captureNameDateTime\":true"))
+        XCTAssertTrue(crossPlatformJSON.contains("\"windowsCameraId\":\"\""))
+    }
+
     func testOdrzucaNieznanaWersje() throws {
         let archive = PortableArchive(
             format: "Proactiview",
@@ -87,6 +117,107 @@ final class PortableArchiveTests: XCTestCase {
         XCTAssertThrowsError(try archive.validate())
     }
 
+    func testSharedCPolicyAcceptsEveryPortableLanguage() throws {
+        let supportedLanguages = ["ar", "bn", "de", "en", "es", "fr", "hi", "id", "ja", "pl", "pt", "ru", "ur", "zh-Hans"]
+        for language in supportedLanguages {
+            let archive = PortableArchive(
+                format: "Proactiview",
+                version: 1,
+                settings: PortableSettings(
+                    voice: "Kore",
+                    language: language,
+                    windowsCameraId: "",
+                    echoProtection: true,
+                    prompts: [language: "Shared policy test"]
+                ),
+                conversations: []
+            )
+            XCTAssertNoThrow(try archive.validate(), "Language: \(language)")
+        }
+    }
+
+    func testSharedCPolicyRejectsUnsupportedLanguageAndPromptKeys() throws {
+        let invalidLanguage = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: PortableSettings(
+                voice: "Kore",
+                language: "pt-BR",
+                windowsCameraId: "",
+                echoProtection: true,
+                prompts: ["pl": "Prompt"]
+            ),
+            conversations: []
+        )
+        XCTAssertThrowsError(try invalidLanguage.validate()) { error in
+            XCTAssertEqual(error as? ArchiveError, .invalidSettings)
+        }
+
+        let invalidPromptLanguage = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: PortableSettings(
+                voice: "Kore",
+                language: "en",
+                windowsCameraId: "",
+                echoProtection: true,
+                prompts: ["pt-BR": "Prompt"]
+            ),
+            conversations: []
+        )
+        XCTAssertThrowsError(try invalidPromptLanguage.validate()) { error in
+            XCTAssertEqual(error as? ArchiveError, .invalidSettings)
+        }
+    }
+
+    func testSharedCPolicyValidatesVoiceIdentifierUTF16Boundaries() throws {
+        let validVoice = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: PortableSettings(
+                voice: String(repeating: "😀", count: 128),
+                language: "en",
+                windowsCameraId: "",
+                echoProtection: true,
+                prompts: ["en": "Prompt"]
+            ),
+            conversations: []
+        )
+        XCTAssertNoThrow(try validVoice.validate())
+
+        let tooLongVoice = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: PortableSettings(
+                voice: String(repeating: "😀", count: 129),
+                language: "en",
+                windowsCameraId: "",
+                echoProtection: true,
+                prompts: ["en": "Prompt"]
+            ),
+            conversations: []
+        )
+        XCTAssertThrowsError(try tooLongVoice.validate()) { error in
+            XCTAssertEqual(error as? ArchiveError, .invalidSettings)
+        }
+
+        let controlCharacterVoice = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: PortableSettings(
+                voice: "Kore\n",
+                language: "en",
+                windowsCameraId: "",
+                echoProtection: true,
+                prompts: ["en": "Prompt"]
+            ),
+            conversations: []
+        )
+        XCTAssertThrowsError(try controlCharacterVoice.validate()) { error in
+            XCTAssertEqual(error as? ArchiveError, .invalidSettings)
+        }
+    }
+
     func testImportArchiwumOdrzucaPowtorzoneIdRozmow() throws {
         let id = UUID(uuidString: "1BB447ED-1D39-4B8F-A708-B018FF9A7F87")!
         let archive = PortableArchive(
@@ -101,6 +232,22 @@ final class PortableArchiveTests: XCTestCase {
 
         XCTAssertThrowsError(try archive.validate()) { error in
             XCTAssertEqual(error as? ArchiveError, .duplicateConversationID)
+        }
+    }
+
+    func testImportArchiwumOdrzucaZeroweIdRozmowy() throws {
+        let archive = PortableArchive(
+            format: "Proactiview",
+            version: 1,
+            settings: validPortableSettings(),
+            conversations: [Conversation(
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!,
+                name: "Zerowy identyfikator"
+            )]
+        )
+
+        XCTAssertThrowsError(try archive.validate()) { error in
+            XCTAssertEqual(error as? ArchiveError, .invalidConversationID)
         }
     }
 

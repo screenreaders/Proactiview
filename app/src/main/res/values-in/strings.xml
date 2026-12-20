@@ -3,6 +3,14 @@
     <string name="start_call">Mulai percakapan</string>
     <string name="shortcut_short">Bicara dengan Gemini</string>
     <string name="settings">Setelan</string>
+    <string name="settings_section_models">Model dan koneksi</string>
+    <string name="settings_section_speech">Suara</string>
+    <string name="settings_section_conversation">Percakapan dan riwayat</string>
+    <string name="settings_section_camera">Kamera dan kacamata</string>
+    <string name="settings_section_gestures">Gestur dan pintasan</string>
+    <string name="settings_section_photos">Foto dan tangkapan layar</string>
+    <string name="settings_section_backup">Cadangan data</string>
+    <string name="settings_section_about">Paket dan informasi</string>
     <string name="voice_heading">Suara asisten</string>
     <string name="meta_glasses_heading">Kacamata Meta</string>
     <string name="meta_glasses_info">Jika diaktifkan, Proactiview menggunakan kamera kacamata selama terhubung dan beralih ke kamera ponsel saat terputus. Jika dinonaktifkan, kamera ponsel selalu digunakan.</string>
@@ -19,7 +27,7 @@
     <string name="voice_preview_error">Sampel suara tidak dapat diputar. Periksa koneksi internet Anda.</string>
     <string name="echo_protection">Perlindungan gema tambahan</string>
     <string name="echo_protection_info">Jika Gemini terus memotong ucapannya sendiri, aktifkan opsi ini untuk panggilan berikutnya. Aplikasi menjeda pengiriman audio mikrofon saat Gemini berbicara dan melanjutkannya setelah selesai.</string>
-    <string name="api_settings">Kunci API</string>
+
     <string name="key_missing">Masukkan kunci API Gemini untuk memulai percakapan.</string>
     <string name="key_field">Kunci API Gemini</string>
     <string name="key_paste">Tempel kunci dari papan klip</string>
@@ -89,7 +97,7 @@
     <string name="settings_save_error">Setelan tidak dapat disimpan.</string>
     <string name="welcome_title">Selamat datang di Proactiview</string>
     <string name="welcome_description">Proactiview menghubungkan Anda dengan Gemini 4 Live. Dengan Proactive Video, Gemini dapat menjelaskan perubahan penting pada tampilan kamera tanpa perlu ditanya. Masukkan kunci API Gemini untuk memulai.</string>
-    <string name="backup_heading">Cadangan data</string>
+
     <string name="backup_notice">Anda dapat mengimpor dan mengekspor file yang berisi riwayat percakapan dan setelan aplikasi.</string>
     <string name="backup_import">Impor riwayat dan setelan</string>
     <string name="backup_export">Ekspor riwayat dan setelan</string>

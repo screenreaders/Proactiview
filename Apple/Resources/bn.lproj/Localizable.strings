@@ -203,6 +203,12 @@
 "meta.voice_call_active" = "Gemini Live কথোপকথন ইতিমধ্যে চলছে।";
 "meta.voice_invocation_failed" = "Meta-র ভয়েসে অ্যাপ চালু করার অনুরোধ নিশ্চিত করা যায়নি।";
 "call.camera_source_meta" = "Meta চশমার ক্যামেরা";
+"call.message_open" = "টেক্সট বার্তা লিখুন";
+"call.message_title" = "Gemini-কে টেক্সট বার্তা পাঠান";
+"call.message_hint" = "বার্তা লিখুন";
+"call.message_send" = "পাঠান";
+"call.message_error" = "বার্তাটি পাঠানো যায়নি। Gemini সংযোগ পরীক্ষা করুন।";
+"history.share" = "কথোপকথন শেয়ার করুন";
 "settings.conversation_transcription" = "Gemini কথোপকথনের প্রতিলিপি";
 "settings.conversation_transcription_hint" = "কথোপকথনের লেখা ইতিহাসে সংরক্ষণ করে। এটি বন্ধ করলে নতুন প্রতিলিপি সংরক্ষণ বন্ধ হবে, তবে সংরক্ষিত কথোপকথন মুছে যাবে না।";
 "settings.conversation_transcription_info" = "বন্ধ থাকলে নতুন বক্তব্য সংরক্ষিত হয় না এবং ইতিহাস ও পছন্দের তালিকা আড়াল থাকে। আবার চালু করলে সংরক্ষিত কথোপকথনে প্রবেশাধিকার ফিরে আসে।";

@@ -3,6 +3,14 @@
     <string name="start_call">会話を始める</string>
     <string name="shortcut_short">Gemini と話す</string>
     <string name="settings">設定</string>
+    <string name="settings_section_models">モデルと接続</string>
+    <string name="settings_section_speech">音声</string>
+    <string name="settings_section_conversation">会話と履歴</string>
+    <string name="settings_section_camera">カメラとメガネ</string>
+    <string name="settings_section_gestures">ジェスチャーとショートカット</string>
+    <string name="settings_section_photos">写真とスクリーンショット</string>
+    <string name="settings_section_backup">データのバックアップ</string>
+    <string name="settings_section_about">プランと情報</string>
     <string name="voice_heading">アシスタントの声</string>
     <string name="meta_glasses_heading">Meta グラス</string>
     <string name="meta_glasses_info">有効にすると、メガネが接続されている間はそのカメラを使用し、切断されるとスマートフォンのカメラに切り替わります。無効にすると、常にスマートフォンのカメラを使用します。</string>
@@ -19,7 +27,7 @@
     <string name="voice_preview_error">音声サンプルを再生できませんでした。インターネット接続を確認してください。</string>
     <string name="echo_protection">追加のエコー対策</string>
     <string name="echo_protection_info">Gemini が自分の発話を何度も中断する場合は、次の通話の前に有効にしてください。Gemini が話している間はマイク音声の送信を一時停止し、話し終わると再開します。</string>
-    <string name="api_settings">API キー</string>
+
     <string name="key_missing">会話を始めるには Gemini API キーを入力してください。</string>
     <string name="key_field">Gemini API キー</string>
     <string name="key_paste">クリップボードからキーを貼り付け</string>
@@ -89,7 +97,7 @@
     <string name="settings_save_error">設定を保存できませんでした。</string>
     <string name="welcome_title">Proactiview へようこそ</string>
     <string name="welcome_description">Proactiview では Gemini 4 Live と会話できます。Proactive Video を使うと、質問しなくても Gemini がカメラ映像の重要な変化を説明します。Gemini API キーを入力して始めます。</string>
-    <string name="backup_heading">データのバックアップ</string>
+
     <string name="backup_notice">会話履歴とアプリの設定を含むファイルをインポート、エクスポートできます。</string>
     <string name="backup_import">履歴と設定をインポート</string>
     <string name="backup_export">履歴と設定をエクスポート</string>

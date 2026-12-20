@@ -219,6 +219,12 @@
 "meta.voice_call_active" = "Gemini Live 对话已在进行中。";
 "meta.voice_invocation_failed" = "无法确认 Meta 语音启动请求。";
 "call.camera_source_meta" = "Meta 眼镜相机";
+"call.message_open" = "编写文字消息";
+"call.message_title" = "向 Gemini 发送文字消息";
+"call.message_hint" = "输入消息";
+"call.message_send" = "发送";
+"call.message_error" = "无法发送消息。请检查 Gemini 连接。";
+"history.share" = "分享对话";
 
 "home.authors" = "作者";
 "home.diagnostics" = "诊断";

@@ -3,6 +3,14 @@
     <string name="start_call">Iniciar conversa</string>
     <string name="shortcut_short">Conversar com o Gemini</string>
     <string name="settings">Configurações</string>
+    <string name="settings_section_models">Modelos e ligação</string>
+    <string name="settings_section_speech">Voz</string>
+    <string name="settings_section_conversation">Conversa e histórico</string>
+    <string name="settings_section_camera">Câmara e óculos</string>
+    <string name="settings_section_gestures">Gestos e atalhos</string>
+    <string name="settings_section_photos">Fotografias e capturas de ecrã</string>
+    <string name="settings_section_backup">Cópia de segurança dos dados</string>
+    <string name="settings_section_about">Plano e informações</string>
     <string name="voice_heading">Voz do assistente</string>
     <string name="meta_glasses_heading">Óculos Meta</string>
     <string name="meta_glasses_info">Quando ativada, o Proactiview usa a câmera dos óculos enquanto estiverem conectados e muda para a câmera do celular se forem desconectados. Quando desativada, usa sempre a câmera do celular.</string>
@@ -19,7 +27,7 @@
     <string name="voice_preview_error">Não foi possível reproduzir a amostra de voz. Verifique a conexão com a Internet.</string>
     <string name="echo_protection">Proteção extra contra eco</string>
     <string name="echo_protection_info">Se o Gemini interromper a própria fala, ative esta opção para a próxima chamada. O app pausa o envio do áudio do microfone enquanto o Gemini fala e o retoma depois.</string>
-    <string name="api_settings">Chave de API</string>
+
     <string name="key_missing">Insira uma chave de API do Gemini para iniciar uma conversa.</string>
     <string name="key_field">Chave de API do Gemini</string>
     <string name="key_paste">Colar chave da área de transferência</string>
@@ -89,7 +97,7 @@
     <string name="settings_save_error">Não foi possível salvar as configurações.</string>
     <string name="welcome_title">Boas-vindas ao Proactiview</string>
     <string name="welcome_description">O Proactiview conecta você ao Gemini 4 Live. Com o vídeo proativo, o Gemini pode descrever mudanças importantes na imagem da câmera mesmo sem uma pergunta. Digite sua chave da API Gemini para começar.</string>
-    <string name="backup_heading">Backup de dados</string>
+
     <string name="backup_notice">Você pode importar e exportar um arquivo com o histórico de conversas e as configurações do aplicativo.</string>
     <string name="backup_import">Importar histórico e configurações</string>
     <string name="backup_export">Exportar histórico e configurações</string>

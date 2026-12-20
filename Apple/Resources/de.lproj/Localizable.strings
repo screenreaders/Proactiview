@@ -219,6 +219,12 @@
 "meta.voice_call_active" = "Ein Gemini-Live-Gespräch ist bereits aktiv.";
 "meta.voice_invocation_failed" = "Die Meta-Sprachstartanfrage konnte nicht bestätigt werden.";
 "call.camera_source_meta" = "Meta-Brillenkamera";
+"call.message_open" = "Nachricht schreiben";
+"call.message_title" = "Textnachricht an Gemini senden";
+"call.message_hint" = "Nachricht eingeben";
+"call.message_send" = "Senden";
+"call.message_error" = "Nachricht konnte nicht gesendet werden. Prüfe die Gemini-Verbindung.";
+"history.share" = "Gespräch teilen";
 
 "home.authors" = "Autorinnen und Autoren";
 "home.diagnostics" = "Diagnose";

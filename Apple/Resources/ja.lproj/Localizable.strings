@@ -219,6 +219,12 @@
 "meta.voice_call_active" = "Gemini Live の会話はすでに進行中です。";
 "meta.voice_invocation_failed" = "Meta の音声起動リクエストを確認できませんでした。";
 "call.camera_source_meta" = "Meta グラスのカメラ";
+"call.message_open" = "メッセージを作成";
+"call.message_title" = "Gemini にテキストメッセージを送信";
+"call.message_hint" = "メッセージを入力";
+"call.message_send" = "送信";
+"call.message_error" = "メッセージを送信できませんでした。Gemini の接続を確認してください。";
+"history.share" = "会話を共有";
 
 "home.authors" = "作者";
 "home.diagnostics" = "診断";

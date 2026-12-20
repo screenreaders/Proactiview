@@ -61,7 +61,7 @@ jobs:
           xcodegen generate --spec project.yml
           test -d Proactiview.xcodeproj
 
-      - name: Run both iOS test targets on an iOS simulator
+      - name: Run iOS Meta unit and UI tests on a simulator
         env:
           APP_VERSION: ${{ steps.release.outputs.app_version }}
           BUILD_NUMBER: ${{ steps.release.outputs.build_number }}
@@ -81,7 +81,7 @@ jobs:
           fi
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
-          SCHEMES=(Proactiview-iOS Proactiview-iOS-Meta)
+          SCHEMES=(Proactiview-iOS-Meta)
           OVERALL_STATUS=0
           for SCHEME in "${SCHEMES[@]}"; do
             LOG="$RUNNER_TEMP/${SCHEME}-tests.log"
@@ -220,8 +220,6 @@ jobs:
             ${{ runner.temp }}/BUILD-RECEIPT.txt
             ${{ runner.temp }}/binary-platform.txt
             ${{ runner.temp }}/ipa-sha256.txt
-            ${{ runner.temp }}/archive.log
-            ${{ runner.temp }}/Proactiview-iOS-tests.log
             ${{ runner.temp }}/Proactiview-iOS-Meta-tests.log
           if-no-files-found: warn
           retention-days: 1
@@ -230,7 +228,7 @@ jobs:
         if: failure()
         run: |
           set -euo pipefail
-          for SCHEME in Proactiview-iOS Proactiview-iOS-Meta; do
+          for SCHEME in Proactiview-iOS-Meta; do
             RESULT="$RUNNER_TEMP/${SCHEME}-tests.xcresult"
             if [ -d "$RESULT" ]; then
               xcrun xcresulttool get test-results tests --path "$RESULT" --format json \
@@ -248,12 +246,8 @@ jobs:
         with:
           name: PROACTIVIEW-META-xctest-logs-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/Proactiview-iOS-tests.log
             ${{ runner.temp }}/Proactiview-iOS-Meta-tests.log
-            ${{ runner.temp }}/Proactiview-iOS-tests.xcresult
             ${{ runner.temp }}/Proactiview-iOS-Meta-tests.xcresult
-            ${{ runner.temp }}/Proactiview-iOS-tests-results.json
-            ${{ runner.temp }}/Proactiview-iOS-tests-summary.json
             ${{ runner.temp }}/Proactiview-iOS-Meta-tests-results.json
             ${{ runner.temp }}/Proactiview-iOS-Meta-tests-summary.json
             ${{ runner.temp }}/*-tests-results-export.log

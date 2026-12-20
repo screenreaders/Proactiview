@@ -55,16 +55,14 @@ During a call, the app sends microphone audio and frames from the active video s
 
 The data file is UTF-8 JSON, up to 32 MiB. Its top-level fields are `format` (`"Proactiview"`), `version` (`1`), `settings`, and `conversations`.
 
-- `settings` contains `voice`, `language`, `windowsCameraId`, `echoProtection`, `prompts`, and the optional `friendlyCaptureNames` and `captureNameDateTime` switches, plus `apiKey` if included. The `prompts` object maps language tags to system instructions. Empty voice and language values select the defaults. Android camera-quality and local-TTS choices are device-local and are not included in this portable format.
+- `settings` contains `voice`, `language`, `windowsCameraId`, `echoProtection`, `prompts`, and the optional `friendlyCaptureNames` and `captureNameDateTime` switches, plus `apiKey` if included. The `prompts` object maps language tags to system instructions. Empty voice and language values select the defaults. Android camera-quality and local-TTS choices are device-local and are not included in this portable format. iPhone and iPad photo library preferences remain platform-local.
 - Each conversation contains `id` (UUID), `updatedAt` (Unix milliseconds), `name`, `favorite`, and `transcript`. Each transcript entry has `gemini` and `text`. Entries are stored in conversation order.
 
 ## Build from source
 
 ### Android
 
-Install JDK 17 and Android SDK 35. From the repository root, run `gradlew.bat :app:assembleDebug :app:lintDebug` on Windows or `./gradlew :app:assembleDebug :app:lintDebug` on macOS and Linux. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-
-The experimental Meta Wearables variant is built with `./gradlew :app:assembleMetaDebug`. It is debug-signed, uses Meta Developer Mode configuration, and is configured with application ID `info.screenreaders.vena`. Its displayed version is suffixed `-meta-test`; this is a test build, not a release. Standard keeps `pl.proactivelive.app`, so the two Android variants can be installed side by side. The new Meta ID does not update installations using its previous ID.
+This repository builds one mobile Android application: Vena AI with Meta Wearables integration. Install JDK 17 and Android SDK 35. From the repository root, run `gradlew.bat :app:assembleDebug :app:lintDebug` on Windows or `./gradlew :app:assembleDebug :app:lintDebug` on macOS and Linux. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `info.screenreaders.vena`; the app requires Android API 29 or later. Local debug builds use Meta Developer Mode configuration and are not release-signed.
 
 ### Windows
 
@@ -76,7 +74,7 @@ To publish a self-contained executable, run this command.
 dotnet publish PC/Proactiview.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o PC/release
 ```
 
-### iPhone, iPad, and Mac
+### iPhone and iPad
 
-The native SwiftUI implementation is maintained in [`Apple/`](Apple/). Follow the [Apple build and architecture guide](Apple/README.md) for requirements and build steps. The optional Meta glasses camera is available in the separate `Proactiview-iOS-Meta` scheme and requires iOS 17.2 or later. The mobile apps are configured for version 0.1.0, build 8; Android uses versionCode 29 as recorded in [`version.properties`](version.properties). A new build-8 iOS IPA has not yet been generated. The Meta CI workflow packages an unsigned test IPA, not an App Store release.
+Vena AI for iPhone and iPad is built from the sole XcodeGen scheme `Proactiview-iOS-Meta`, with Meta Wearables DAT support. Follow [`Apple/README.md`](Apple/README.md) for requirements and build steps. The app requires iOS 17.2 or later and uses bundle identifier `info.screenreaders.vena`. Mobile version 0.1.0, build 10, and Android versionCode 31 are recorded in [`version.properties`](version.properties). The existing macOS desktop target remains separate and is not part of this mobile release. The existing Meta CI workflow tests the Meta scheme and packages an unsigned iPhoneOS IPA; it is not an App Store release and requires signing before device installation.
 

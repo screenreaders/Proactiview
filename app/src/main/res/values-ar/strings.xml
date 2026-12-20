@@ -3,6 +3,14 @@
     <string name="start_call">بدء محادثة</string>
     <string name="shortcut_short">التحدث مع Gemini</string>
     <string name="settings">الإعدادات</string>
+    <string name="settings_section_models">النماذج والاتصال</string>
+    <string name="settings_section_speech">الصوت</string>
+    <string name="settings_section_conversation">المحادثة والسجل</string>
+    <string name="settings_section_camera">الكاميرا والنظارات</string>
+    <string name="settings_section_gestures">الإيماءات والاختصارات</string>
+    <string name="settings_section_photos">الصور ولقطات الشاشة</string>
+    <string name="settings_section_backup">نسخ البيانات احتياطيًا</string>
+    <string name="settings_section_about">الخطة والمعلومات</string>
     <string name="voice_heading">صوت المساعد</string>
     <string name="meta_glasses_heading">نظارات Meta</string>
     <string name="meta_glasses_info">عند تفعيل هذا الخيار، يستخدم Proactiview كاميرا النظارات ما دامت متصلة، وينتقل إلى كاميرا الهاتف عند انقطاعها. عند إيقافه، تُستخدم كاميرا الهاتف دائمًا.</string>
@@ -19,7 +27,7 @@
     <string name="voice_preview_error">تعذّر تشغيل عينة الصوت. تحقّق من الاتصال بالإنترنت.</string>
     <string name="echo_protection">حماية إضافية من الصدى</string>
     <string name="echo_protection_info">إذا كان Gemini يقاطع نفسه، فعّل هذا الخيار قبل المكالمة التالية. يوقف التطبيق إرسال صوت الميكروفون مؤقتًا أثناء حديث Gemini ويستأنفه بعد انتهاء الحديث.</string>
-    <string name="api_settings">مفتاح واجهة برمجة التطبيقات</string>
+
     <string name="key_missing">أدخل مفتاح Gemini API لبدء محادثة.</string>
     <string name="key_field">مفتاح Gemini API</string>
     <string name="key_paste">لصق المفتاح من الحافظة</string>
@@ -89,7 +97,7 @@
     <string name="settings_save_error">تعذّر حفظ الإعدادات.</string>
     <string name="welcome_title">مرحبًا بك في Proactiview</string>
     <string name="welcome_description">يتيح لك Proactiview التحدث مع Gemini 4 Live. باستخدام Proactive Video يمكن لـ Gemini وصف تغير ملحوظ في صورة الكاميرا دون أن تطرح سؤالًا. أدخل مفتاح Gemini API للبدء.</string>
-    <string name="backup_heading">نسخة احتياطية</string>
+
     <string name="backup_notice">يمكنك استيراد وتصدير ملف يحتوي على سجل المحادثات وإعدادات التطبيق.</string>
     <string name="backup_import">استيراد سجل المحادثات والإعدادات</string>
     <string name="backup_export">تصدير سجل المحادثات والإعدادات</string>

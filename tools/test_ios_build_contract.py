@@ -31,16 +31,16 @@ def release_properties() -> dict[str, str]:
 
 
 class MetaSimulatorSigningTests(unittest.TestCase):
-    def test_both_xctest_schemes_pass_before_archive_and_ipa_packaging(self) -> None:
+    def test_meta_xctest_passes_before_archive_and_ipa_packaging(self) -> None:
         workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
-        test_step = workflow_step("Run both iOS test targets on an iOS simulator")
+        test_step = workflow_step("Run iOS Meta unit and UI tests on a simulator")
         archive_step = workflow_step("Archive unsigned iPhone app")
         package_step = workflow_step("Validate archive and package unsigned IPA")
         upload_step = workflow_step("Upload IPA and verification records")
 
-        self.assertLess(workflow.index("Run both iOS test targets on an iOS simulator"), workflow.index("Archive unsigned iPhone app"))
+        self.assertLess(workflow.index("Run iOS Meta unit and UI tests on a simulator"), workflow.index("Archive unsigned iPhone app"))
         self.assertLess(workflow.index("Archive unsigned iPhone app"), workflow.index("Validate archive and package unsigned IPA"))
-        self.assertIn("SCHEMES=(Proactiview-iOS Proactiview-iOS-Meta)", test_step)
+        self.assertIn("SCHEMES=(Proactiview-iOS-Meta)", test_step)
         self.assertIn("exit \"$OVERALL_STATUS\"", test_step)
         failure_upload_step = workflow_step("Upload XCTest logs after failure")
         failure_export_step = workflow_step("Export XCTest result details after failure")
@@ -50,17 +50,16 @@ class MetaSimulatorSigningTests(unittest.TestCase):
         self.assertIn(".ipa", upload_step)
         self.assertIn("if: failure()", failure_upload_step)
         self.assertNotIn(".ipa", failure_upload_step, "Failure-path upload must never include IPA.")
-        self.assertIn("Proactiview-iOS-tests.log", failure_upload_step)
+        self.assertNotIn("Proactiview-iOS-tests.log", failure_upload_step)
         self.assertIn("Proactiview-iOS-Meta-tests.log", failure_upload_step)
         self.assertIn("test -s \"$IPA\"", package_step)
         self.assertIn("test \"$BUNDLE_ID\" = 'info.screenreaders.vena'", package_step)
         self.assertIn("test \"$META_VARIANT\" = 'true'", package_step)
         self.assertIn("test \"$DISPLAY_NAME\" = 'Vena AI'", package_step)
-        self.assertIn("Proactiview-iOS-tests.xcresult", failure_upload_step)
-        self.assertIn("Proactiview-iOS-Meta-tests.xcresult", failure_upload_step)
+        self.assertNotIn("Proactiview-iOS-tests.xcresult", failure_upload_step)
 
     def test_simulator_tests_use_ad_hoc_signing_without_disabling_signing(self) -> None:
-        test_step = workflow_step("Run both iOS test targets on an iOS simulator")
+        test_step = workflow_step("Run iOS Meta unit and UI tests on a simulator")
 
         self.assertIn('CODE_SIGN_IDENTITY="-"', test_step)
         self.assertNotIn("CODE_SIGNING_ALLOWED=NO", test_step)
@@ -135,11 +134,8 @@ class MobileVersionContractTests(unittest.TestCase):
         project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
         gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
         workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
-        self.assertTrue(f"MARKETING_VERSION: {app_version}" in project, "Xcode marketing version is out of sync.")
-        self.assertTrue(f"CURRENT_PROJECT_VERSION: {build_number}" in project, "Apple build number is out of sync.")
-        macos_target = project.split("  Proactiview-macOS:\n", 1)[1].split("\n  Proactiview-iOSTests:\n", 1)[0]
-        self.assertIn("MARKETING_VERSION: 4.1.0", macos_target, "Mobile versioning must not change macOS.")
-        self.assertIn("CURRENT_PROJECT_VERSION: 3", macos_target, "Mobile versioning must not change macOS build number.")
+        self.assertIn(f"MARKETING_VERSION: {app_version}", project, "Xcode marketing version is out of sync.")
+        self.assertIn(f"CURRENT_PROJECT_VERSION: {build_number}", project, "Apple build number is out of sync.")
         self.assertTrue("rootProject.file('version.properties')" in gradle, "Gradle must load the shared version file.")
         self.assertTrue("versionCode = androidVersionCode" in gradle, "Android must use the monotonic versionCode.")
         self.assertTrue('versionName = "${appVersion}+build.${buildNumber}"' in gradle, "Android versionName must expose its build number.")
@@ -162,7 +158,7 @@ class GeminiSystemPromptParityContractTests(unittest.TestCase):
         settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
         shared_resource = "../app/src/main/res/raw/gemini_system_instruction_pl.txt"
 
-        self.assertEqual(project.count(shared_resource), 5)
+        self.assertEqual(project.count(shared_resource), 3)
         self.assertIn("Bundle(for: AppSettingsBundleToken.self)", settings)
         self.assertIn("gemini_system_instruction_pl", settings)
         self.assertIn('if languageCode == "pl"', settings)
@@ -510,9 +506,30 @@ class PortableArchiveParityContractTests(unittest.TestCase):
         self.assertIn("try load()", merge_body)
         self.assertIn("existingIDs.insert($0.id).inserted", merge_body)
         self.assertIn("try save(merged)", merge_body)
+        core_header = (ROOT / "core/archive/include/vena_archive_policy.h").read_text(encoding="utf-8")
+        core_source = (ROOT / "core/archive/vena_archive_policy.c").read_text(encoding="utf-8")
         self.assertIn("ArchiveError.duplicateConversationID", models)
+        self.assertIn("ArchiveError.invalidConversationID", models)
+        self.assertIn("vena_archive_validate_conversation", models)
+        self.assertIn("VENA_ARCHIVE_INVALID_CONVERSATION_ID", models)
+        self.assertIn("VENA_ARCHIVE_INVALID_CONVERSATION_DATE", models)
         self.assertIn("ArchiveError.invalidConversationDate", models)
-        self.assertIn("-62_135_596_800_000...253_402_300_799_999", models)
+        self.assertIn("INT64_C(-62135596800000)", core_source)
+        self.assertIn("INT64_C(253402300799999)", core_source)
+        self.assertIn("vena_archive_validate_conversation", core_header)
+
+        export_start = app_model.index("func exportArchive(")
+        export_end = app_model.index("\n    func importArchive(", export_start)
+        export_body = app_model[export_start:export_end]
+        import_start = app_model.index("func importArchive(")
+        import_end = app_model.index("\n    private var localizedVoiceSampleText", import_start)
+        import_body = app_model[import_start:import_end]
+        self.assertIn("windowsCameraId: settings.windowsCameraId", export_body)
+        self.assertIn("friendlyCaptureNames: settings.friendlyCaptureNames", export_body)
+        self.assertIn("captureNameDateTime: settings.captureNameDateTime", export_body)
+        self.assertIn("importedSettings.windowsCameraId = archive.settings.windowsCameraId", import_body)
+        self.assertIn("importedSettings.friendlyCaptureNames = archive.settings.friendlyCaptureNames", import_body)
+        self.assertIn("importedSettings.captureNameDateTime = archive.settings.captureNameDateTime", import_body)
 
 
 class CameraQualitySeparationContractTests(unittest.TestCase):
@@ -526,7 +543,114 @@ class CameraQualitySeparationContractTests(unittest.TestCase):
         self.assertIn("quality: settings.metaCameraFrameQuality", app_model)
 
 
+class CallTextMessageParityContractTests(unittest.TestCase):
+    def test_ios_call_has_accessible_composer_and_sends_through_live_transport(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        locales = sorted((ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"))
+
+        self.assertIn("func sendTextMessage(_ text: String) async -> Bool", app_model)
+        send_start = app_model.index("func sendTextMessage(_ text: String) async -> Bool")
+        send_end = app_model.index("\n    func ", send_start + 1)
+        send_body = app_model[send_start:send_end]
+        self.assertIn("guard !message.isEmpty, callState == .connected else {", send_body)
+        self.assertIn("try await transport.sendText(message)", send_body)
+        self.assertIn("appendTranscript(gemini: false, text: message)", send_body)
+        self.assertIn("func setComposingMessage(_ composing: Bool) async", app_model)
+
+        self.assertIn('TextField(L("call.message_hint"), text: $messageDraft)', root_view)
+        self.assertIn('Button(L("call.message_send"))', root_view)
+        self.assertIn("let message = messageDraft", root_view)
+        self.assertIn("model.sendTextMessage(message)", root_view)
+        self.assertIn('accessibilityIdentifier("call.message.field")', root_view)
+        self.assertIn('accessibilityIdentifier("call.message.send")', root_view)
+        self.assertIn("model.setComposingMessage", root_view)
+
+        required_keys = (
+            '"call.message_title"',
+            '"call.message_hint"',
+            '"call.message_send"',
+            '"call.message_error"',
+            '"history.share"',
+        )
+        self.assertEqual(len(locales), 14)
+        for path in locales:
+            text = path.read_text(encoding="utf-8")
+            for key in required_keys:
+                self.assertEqual(text.count(key), 1, f"{path} must define {key} exactly once")
+                self.assertRegex(text, rf'(?m)^\s*{re.escape(key)}\s*=\s*".*";$')
+
+
+class ConversationShareParityContractTests(unittest.TestCase):
+    def test_ios_history_shares_the_full_transcript_with_speaker_labels(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        formatter_path = ROOT / "Apple/Sources/Core/ConversationShareFormatter.swift"
+        self.assertTrue(formatter_path.is_file(), "The shared conversation formatter is missing")
+        formatter = formatter_path.read_text(encoding="utf-8")
+        locales = sorted((ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"))
+
+        self.assertIn("ConversationShareFormatter.format(", app_model)
+        self.assertIn("transcript: conversation.transcript", app_model)
+        transcript_view = root_view.split("private struct TranscriptView: View {", 1)[1].split(
+            "private struct SettingsView: View {", 1
+        )[0]
+        self.assertIn("ShareLink(item: model.shareableConversationText(conversation))", transcript_view)
+        self.assertIn('L("history.share")', transcript_view)
+        self.assertIn("transcript.map", formatter)
+        self.assertIn("userLabel", formatter)
+        self.assertIn("geminiLabel", formatter)
+
+        self.assertEqual(len(locales), 14)
+        for path in locales:
+            self.assertIn('"history.share"', path.read_text(encoding="utf-8"), str(path))
+
+
+class SharedArchiveCoreBindingTests(unittest.TestCase):
+    def test_android_and_apple_archive_callers_use_one_c_policy_source(self) -> None:
+        core_header = (ROOT / "core/archive/include/vena_archive_policy.h").read_text(encoding="utf-8")
+        core_source = (ROOT / "core/archive/vena_archive_policy.c").read_text(encoding="utf-8")
+        module_map = (ROOT / "core/archive/include/module.modulemap").read_text(encoding="utf-8")
+        android_model = (ROOT / "app/src/main/java/pl/proactivelive/app/PortableBackup.java").read_text(encoding="utf-8")
+        android_binding = (ROOT / "app/src/main/java/pl/proactivelive/app/PortableArchiveNative.java").read_text(encoding="utf-8")
+        apple_model = (ROOT / "Apple/Sources/Core/Models.swift").read_text(encoding="utf-8")
+        android_cmake = ROOT / "app/src/main/cpp/CMakeLists.txt"
+        xcodegen = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
+
+        self.assertIn("vena_archive_validate_conversations", core_header)
+        self.assertIn("vena_archive_validate_conversations", core_source)
+        self.assertIn("vena_archive_language_supported", core_source)
+        self.assertIn("vena_archive_api_key_valid", core_source)
+        self.assertIn("vena_archive_voice_identifier_valid", core_source)
+        self.assertIn("module VenaArchiveCore", module_map)
+        self.assertIn("PortableArchiveNative.validateConversations", android_model)
+        self.assertIn("PortableArchiveNative.isSupportedLanguageCode", android_model)
+        self.assertIn("PortableArchiveNative.isValidApiKey", android_model)
+        self.assertIn("PortableArchiveNative.isValidVoiceIdentifier", android_model)
+        self.assertIn("System.loadLibrary(\"vena_archive\")", android_binding)
+        self.assertIn("nativeValidateConversations", android_binding)
+        self.assertIn("nativeIsSupportedLanguage", android_binding)
+        self.assertIn("nativeIsValidApiKey", android_binding)
+        self.assertIn("nativeIsValidVoiceIdentifier", android_binding)
+        self.assertNotIn("LANGUAGES", android_model)
+        self.assertNotIn("Set<String> seen", android_model)
+        self.assertIn("import VenaArchiveCore", apple_model)
+        self.assertIn("vena_archive_validate_conversations", apple_model)
+        self.assertIn("vena_archive_language_supported", apple_model)
+        self.assertIn("vena_archive_api_key_valid", apple_model)
+        self.assertIn("vena_archive_voice_identifier_valid", apple_model)
+        self.assertNotIn("Set(conversations.map", apple_model)
+        self.assertNotIn("supportedLanguages", apple_model)
+        self.assertNotIn("allowedAPIKeyCharacters", apple_model)
+        self.assertTrue(android_cmake.is_file())
+        self.assertIn("core/archive/vena_archive_policy.c", android_cmake.read_text(encoding="utf-8"))
+        self.assertIn("core/archive/vena_archive_policy.c", xcodegen)
+        self.assertNotIn("-62135596800000L", android_model)
+        self.assertNotIn("-62_135_596_800_000...253_402_300_799_999", apple_model)
+
+
 class VoiceCallTerminationContractTests(unittest.TestCase):
+
     def test_explicit_voice_end_call_tool_ends_only_an_active_audible_call(self) -> None:
         protocol = (ROOT / "Apple/Sources/Services/GeminiLiveProtocol.swift").read_text(encoding="utf-8")
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")

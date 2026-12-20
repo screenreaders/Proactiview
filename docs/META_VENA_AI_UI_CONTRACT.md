@@ -6,8 +6,8 @@ Status: lokalny kontrakt roboczy, 17.12.2026. Zakres: wyłącznie wariant Meta w
 
 - Krótka nazwa UI: `Vena AI`.
 - Pełne rozwinięcie: `Virtual Eyes, Narrating Assistant` — bez dopisywania „AI” do rozwinięcia.
-- Zmiana nazwy i nawigacji dotyczy tylko Android Meta i iOS Meta. Standard oraz macOS zachowują swój dotychczasowy wariant, etykiety, ustawienia i nawigację.
-- Użytkownik wcześniej wskazał `info.screenreaders.vena` jako docelowy identyfikator; potwierdził ponownie obowiązek jego ustawienia na Android Meta i iOS Meta. Konfiguracje kandydatów build 9 ustawiają tę wartość. Standard oraz macOS zachowują swoje ID; instalacje pod poprzednim ID nie są aktualizowane jako ten sam pakiet.
+- Zmiana nazwy i nawigacji dotyczy Android Meta i iOS Meta. Zachowany target macOS nie jest wariantem mobilnym.
+- Android Meta/iOS Meta używają `info.screenreaders.vena`; zmiana package/bundle ID oznacza nową tożsamość instalacji, nie aktualizację pod starym ID.
 
 ## Główna nawigacja
 
@@ -24,7 +24,7 @@ Status: lokalny kontrakt roboczy, 17.12.2026. Zakres: wyłącznie wariant Meta w
 
 - Marka/nagłówek: wyświetla `Vena AI`; pełne rozwinięcie może być podtytułem/informacją o aplikacji, ale nie zastępuje krótkiej nazwy karty.
 - Start rozmowy: zachowuje dotychczasowy warunek obecności klucza i istniejący komunikat/ścieżkę konfiguracji, jeśli klucza brakuje.
-- Historia i Ulubione: widoczne i dostępne tylko wtedy, gdy zapisywanie transkrypcji jest włączone. OFF blokuje tworzenie nowych zapisów i wejście do obu widoków, ale nie kasuje istniejącego archiwum. Po ponownym ON zachowane rozmowy wracają.
+- Historia i Ulubione: widoczne i dostępne tylko wtedy, gdy zapisywanie transkrypcji jest włączone. OFF blokuje tworzenie nowych zapisów i wejście do obu widoków, ale nie kasuje istniejącego archiwum. Po ponownym ON zachowane rozmowy wracają. Zapisany transkrypt można udostępnić z ekranu szczegółów przez natywny panel udostępniania; udostępniana treść zawiera tytuł, role mówców i wpisy w oryginalnej kolejności, bez ustawień ani klucza API.
 - Pomoc: bezpośrednie wejście z tej karty; zachować istniejącą treść Androida i udostępnić równoważny ekran iOS Meta. Pomoc ma opisywać faktyczne działanie, nie obiecywać funkcji niedostępnych dla platformy.
 - Autorzy: osobny ekran i przycisk. Zachować trzy zatwierdzone atrybucje, bez wymyślania brakujących danych; e-maile są linkami z nazwami dostępnymi dla czytnika.
 - Diagnostyka i testy: osobny ekran z możliwością uruchomienia pojedynczych testów i skopiowania zredagowanego raportu. Przejście z innej sekcji nie może wywoływać niezamówionych uprawnień ani zmieniać ustawień.
@@ -33,7 +33,7 @@ Status: lokalny kontrakt roboczy, 17.12.2026. Zakres: wyłącznie wariant Meta w
 
 ### Ekran rozmowy
 
-- Zachować wszystkie istniejące akcje i warunki: start/koniec, mikrofon, kamera, zmiana źródła obrazu, światło, zdjęcie, tekstowe wysłanie wiadomości, menu dodatkowych akcji, live transcript, TTS, gest potrząśnięcia i platformowe skróty.
+- Zachować wszystkie istniejące akcje i warunki: start/koniec, mikrofon, kamera, zmiana źródła obrazu, światło, zdjęcie, tekstowe wysłanie wiadomości, menu dodatkowych akcji, live transcript, TTS, gest potrząśnięcia i platformowe skróty. Na iOS formularz tekstowy jest dostępny podczas połączenia, wysyła tekst przez Gemini Live, pauzuje aktywną kamerę na czas redagowania i przywraca ją po zamknięciu; wpis trafia do historii wyłącznie zgodnie z ustawieniem zapisu transkrypcji.
 - Zachować bieżące uprawnienia żądane przy użyciu danej funkcji; nie prosić o wszystkie zgody przy starcie.
 - Status „klucz zapisany” jest odrębny od statusu „Gemini połączone”. Połączenie potwierdza tylko rzeczywista odpowiedź produkcyjnego klienta.
 - Sterowanie ekranem/udostępnianie pozostaje tylko na platformie, która je obecnie obsługuje.

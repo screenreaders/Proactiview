@@ -90,17 +90,11 @@ class AndroidVenaAiDiagnosticsAndVoiceContractTests(unittest.TestCase):
         source = MAIN.read_text(encoding="utf-8")
         gemini = (ROOT / "app/src/main/java/pl/proactivelive/app/GeminiLive.java").read_text(encoding="utf-8")
 
-        source_prompt = Path("/mnt/c/Users/Admin/Desktop/vena-ai/VENA_Gemini_Live_prompt_nakazowy.txt")
-        self.assertTrue(source_prompt.is_file(), "The user's updated Gemini instruction was not found.")
-        wrapped = source_prompt.read_text(encoding="utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
-        marker_start = "=== PROMPT SYSTEMOWY ===\n"
-        marker_end = "\n=== KONIEC PROMPTU SYSTEMOWEGO ===\n"
-        self.assertTrue(wrapped.startswith("\n" + marker_start))
-        self.assertTrue(wrapped.endswith(marker_end))
-        expected_prompt = "\n".join(wrapped[len("\n" + marker_start):-len(marker_end)].splitlines()[2:]) + "\n"
-        self.assertEqual(prompt, expected_prompt)
         self.assertIn("1. TWOJA TOŻSAMOŚĆ I GŁÓWNE ZADANIE", prompt)
         self.assertIn("30. NADRZĘDNA ZASADA", prompt)
+        self.assertNotIn("TRYB WYKONAWCZY", prompt)
+        self.assertNotIn("=== PROMPT SYSTEMOWY ===", prompt)
+        self.assertNotIn("=== KONIEC PROMPTU SYSTEMOWEGO ===", prompt)
         self.assertIn("R.raw.gemini_system_instruction_pl", source)
         self.assertIn("String defaultPrompt = defaultAssistantInstruction();", source)
         self.assertIn("String instruction = preferences.getString(systemPromptKey(), defaultAssistantInstruction());", source)

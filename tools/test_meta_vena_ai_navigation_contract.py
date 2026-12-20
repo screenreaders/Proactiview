@@ -15,15 +15,13 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         meta = (ROOT / "app/src/meta/res/values/strings.xml").read_text(encoding="utf-8")
         gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
 
-        self.assertIn('<string name="app_name" translatable="false">Proactiview</string>', standard)
+        self.assertIn('<string name="app_name" translatable="false">Vena AI</string>', standard)
         self.assertIn('<string name="app_name" translatable="false">Vena AI</string>', meta)
         self.assertNotIn("app_full_name", meta)
-        self.assertIn("resValue('bool', 'is_meta_variant', 'false')", gradle)
+
         self.assertIn("resValue('bool', 'is_meta_variant', 'true')", gradle)
-        meta_locales = sorted((ROOT / "app/src/meta/res").glob("values-*/strings.xml"))
-        self.assertEqual(len(meta_locales), 0)
+        self.assertNotIn("applicationIdSuffix", gradle)
         self.assertIn("applicationId = 'info.screenreaders.vena'", gradle)
-        self.assertNotIn("applicationIdSuffix = '.metatest'", gradle)
         self.assertIn("versionNameSuffix = '-meta-test'", gradle)
         self.assertIn("buildNumber=", (ROOT / "version.properties").read_text(encoding="utf-8"))
 
@@ -120,7 +118,6 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         apple_policy = (ROOT / "Apple/Sources/Core/MetaConnectionDiagnosticPolicy.swift").read_text(encoding="utf-8")
         integration = (ROOT / "app/src/main/java/pl/proactivelive/app/WearablesIntegration.java").read_text(encoding="utf-8")
         meta_integration = (ROOT / "app/src/meta/java/pl/proactivelive/app/WearablesIntegrationFactory.java").read_text(encoding="utf-8")
-        standard_integration = (ROOT / "app/src/standard/java/pl/proactivelive/app/WearablesIntegrationFactory.java").read_text(encoding="utf-8")
         android = (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8")
         meta_controller = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")
         ios_controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
@@ -137,14 +134,12 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertEqual(set(expected), set(re.findall(r'= "([a-z_]+)"', apple_policy.split("enum MetaConnectionDiagnosticPolicy", 1)[0])))
         self.assertIn("lastConnectionDiagnosticStageCode", integration)
         self.assertIn("controller.lastConnectionDiagnosticStageCode()", meta_integration)
-        self.assertIn('return "not_applicable"', standard_integration)
         self.assertIn("integration.lastConnectionDiagnosticStageCode()", android)
         report = android.split("private String buildDiagnosticsReport()", 1)[1].split("private void addMetaPrimaryNavigation()", 1)[0]
         stage_line = report.index('report.append("\\nMeta DAT diagnostic stage code: ")')
         availability_branch_end = report.index("return report.toString()")
         self.assertLess(stage_line, availability_branch_end)
         self.assertEqual(report.count("integration.lastConnectionDiagnosticStageCode()"), 1)
-        self.assertIn('return "not_applicable"', standard_integration)
         error_callback_start = meta_controller.index("override fun onError(message: String)")
         error_callback = meta_controller[error_callback_start:error_callback_start + 800]
         self.assertIn("STREAM_FAILURE", error_callback)
@@ -255,8 +250,8 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
         meta = project.split("  Proactiview-iOS-Meta:\n", 1)[1].split("\n  Proactiview-macOS:", 1)[0]
         self.assertIn("CFBundleDisplayName: Vena AI", meta)
-        self.assertIn("PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena", meta)
-        self.assertEqual(meta.count("PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena"), 2)
+        self.assertIn('PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena', meta)
+        self.assertEqual(meta.count('PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena'), 2)
         self.assertNotIn("pl.proactivelive.app.meta", meta)
         self.assertIn("VenaMetaVariant: true", meta)
         self.assertIn("infoDictionary?[\"VenaMetaVariant\"] as? Bool", (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8"))
@@ -293,7 +288,10 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
         key_section = activity.split("private void showSettings", 1)[1].split("private void", 1)[0]
 
-        self.assertLess(key_section.index("R.string.api_settings"), key_section.index("keyEditor()"))
+        self.assertLess(
+            key_section.index("R.string.settings_section_models"),
+            key_section.index("keyEditor()"),
+        )
         self.assertIn('"AndroidKeyStore"', key_store)
         self.assertTrue(
             'accessibilityIdentifier("settings.api-key")' in root_view,

@@ -217,6 +217,12 @@
 "meta.voice_call_active" = "Já há uma conversa Gemini Live ativa.";
 "meta.voice_invocation_failed" = "Não foi possível confirmar a solicitação de inicialização por voz do Meta.";
 "call.camera_source_meta" = "Câmera dos óculos Meta";
+"call.message_open" = "Escrever mensagem";
+"call.message_title" = "Enviar mensagem de texto para o Gemini";
+"call.message_hint" = "Digite uma mensagem";
+"call.message_send" = "Enviar";
+"call.message_error" = "Não foi possível enviar a mensagem. Verifique a conexão com o Gemini.";
+"history.share" = "Compartilhar conversa";
 "settings.meta_credit" = "Crédito pela integração com a Meta";
 
 "home.authors" = "Autores";

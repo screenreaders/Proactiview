@@ -7,8 +7,9 @@ options:
 settings:
   base:
     SWIFT_VERSION: 5.10
+    SWIFT_INCLUDE_PATHS: "$(inherited) $(SRCROOT)/../core/archive/include"
     MARKETING_VERSION: 0.1.0
-    CURRENT_PROJECT_VERSION: 9
+    CURRENT_PROJECT_VERSION: 10
     CODE_SIGN_STYLE: Automatic
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
@@ -18,52 +19,6 @@ packages:
     exactVersion: 1.1.1
 
 targets:
-  Proactiview-iOS:
-    type: application
-    platform: iOS
-    deploymentTarget: "17.0"
-    sources:
-      - Sources
-      - path: Resources
-    resources:
-      - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
-    info:
-      path: Supporting/iOS-Info.plist
-      properties:
-        CFBundleDisplayName: Proactiview
-        CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        ITSAppUsesNonExemptEncryption: false
-        UILaunchScreen: {}
-        NSMicrophoneUsageDescription: Proactiview używa mikrofonu do prowadzenia rozmowy głosowej z Gemini.
-        NSCameraUsageDescription: Proactiview używa kamery, aby Gemini mogło opisywać otoczenie.
-        NSPhotoLibraryAddUsageDescription: Proactiview zapisuje zdjęcia wykonane podczas rozmowy w albumie Proactiview.
-        UIBackgroundModes:
-          - audio
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app
-        PRODUCT_NAME: Proactiview
-        DEVELOPMENT_TEAM: 24746SFK95
-        TARGETED_DEVICE_FAMILY: "1,2"
-        SUPPORTS_MACCATALYST: NO
-      configs:
-        Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app.debug
-    scheme:
-      testTargets:
-        - Proactiview-iOSTests
-        - Proactiview-iOSUITests
 
   Proactiview-iOS-Meta:
     type: application
@@ -71,6 +26,7 @@ targets:
     deploymentTarget: "17.2"
     sources:
       - Sources
+      - path: ../core/archive/vena_archive_policy.c
       - path: Resources
     resources:
       - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
@@ -138,6 +94,9 @@ targets:
     scheme:
       testTargets:
         - Proactiview-iOS-MetaTests
+        - Proactiview-iOS-MetaUITests
+
+
 
   Proactiview-macOS:
     type: application
@@ -145,6 +104,7 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - Sources
+      - path: ../core/archive/vena_archive_policy.c
       - path: Resources
     resources:
       - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
@@ -169,25 +129,6 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Supporting/Proactiview-macOS.entitlements
     scheme: {}
 
-  Proactiview-iOSTests:
-    type: bundle.unit-test
-    platform: iOS
-    deploymentTarget: "17.0"
-    hostApplication: Proactiview-iOS
-    sources:
-      - Tests
-    resources:
-      - path: ../app/src/main/res/raw/gemini_system_instruction_pl.txt
-    dependencies:
-      - target: Proactiview-iOS
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        DEVELOPMENT_TEAM: 24746SFK95
-        PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app.tests
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Proactiview.app/Proactiview"
-        BUNDLE_LOADER: "$(TEST_HOST)"
-
   Proactiview-iOS-MetaTests:
     type: bundle.unit-test
     platform: iOS
@@ -207,17 +148,17 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ProactiviewMeta.app/ProactiviewMeta"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
-  Proactiview-iOSUITests:
+  Proactiview-iOS-MetaUITests:
     type: bundle.ui-testing
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "17.2"
     sources:
       - UITests
     dependencies:
-      - target: Proactiview-iOS
+      - target: Proactiview-iOS-Meta
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         DEVELOPMENT_TEAM: 24746SFK95
-        PRODUCT_BUNDLE_IDENTIFIER: pl.proactivelive.app.uitests
-        TEST_TARGET_NAME: Proactiview-iOS
+        PRODUCT_BUNDLE_IDENTIFIER: info.screenreaders.vena.meta.uitests
+        TEST_TARGET_NAME: Proactiview-iOS-Meta

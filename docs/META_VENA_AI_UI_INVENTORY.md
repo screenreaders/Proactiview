@@ -5,8 +5,8 @@ Stan bazowy: 17.12.2026, repozytorium `/home/ubuntu/projekty/Proactiview`, gał�
 ## Tożsamość i granice zmian
 
 - Nowa nazwa widoczna dla wariantu Meta: `Vena AI`; pełna nazwa: `Virtual Eyes, Narrating Assistant`.
-- Android Meta: bazowy applicationId `info.screenreaders.vena` (Standard pozostaje `pl.proactivelive.app`); `versionName` wynika z `0.1.0`, build `9` i suffixu `-meta-test`; versionCode `30`.
-- iOS Meta: bundle ID `info.screenreaders.vena` w Debug i Release, wersja `0.1.0`, build `9`.
+- Android Meta: bazowy applicationId `info.screenreaders.vena`; `versionName` wynika z `0.1.0`, build `10` i suffixu `-meta-test`; versionCode `31`.
+- iOS Meta: bundle ID `info.screenreaders.vena` w Debug i Release, wersja `0.1.0`, build `10`.
 - W stanie bazowym 17.12 użytkownik wcześniej wskazał przyszły identyfikator `info.screenreaders.vena`, ale nie został wdrożony. Decyzję o migracji potwierdził ponownie 18.12; lokalna konfiguracja kandydata jest już zmieniona. Zmiana package/bundle ID oznacza nową tożsamość instalacji, nie aktualizację pod starym ID; warianty DAT pozostają bez zmian. Etykieta `Proactiview` pozostaje bez zmian w aplikacji Standard/macOS.
 - Android używa wspólnego `MainActivity` dla flavorów; nowa nawigacja i marka muszą być jawnie warunkowane flavor `meta`. iOS współdzieli `RootView`; nowe zachowanie musi być ograniczone do bundle ID wariantu Meta.
 
@@ -37,7 +37,13 @@ Klucz jest szyfrowany AES/GCM; klucz AES jest w Android Keystore, a szyfrogram i
 - Klucz jest przechowywany w Keychain (`APIKeyStore.swift`); klient Gemini Live używa WebSocket (`GeminiLiveTransport.swift`). Pole ustawień należy wyświetlać jako pole tajne, nie jako jawny tekst.
 - iOS ma już listę trzech autorów w Ustawieniach: Paulina Gajoch, Tadeusz Rogowski/Ray-Ban Meta i Kazimierz Parzych. Brakuje osobnego wejścia/ekranu Autorzy.
 
-### Szczegółowa mapa zastanych opcji i reguł
+## Zmiany lokalnego kandydata — 19.12.2026
+
+- Dodano do iOS dostępny przycisk otwierający formularz wiadomości tekstowej podczas połączenia Gemini Live. Wysyłka przechodzi przez `GeminiLiveTransport.sendText`; wiadomość trafia do transkryptu dopiero po udanym wysłaniu. Przy redagowaniu zatrzymywana jest aktywna kamera i przywracana po zamknięciu formularza. Zmiany kodu i ich lokalizacje są w repo; nie są jeszcze zweryfikowane buildem Apple ani UI VoiceOver.
+- Ekran zapisanego transkryptu ma teraz `ShareLink`; treść udostępnienia obejmuje tytuł, wszystkie wpisy w kolejności oraz etykietę mówcy. Nowe etykiety są w 14 lokalizacjach Apple.
+- Weryfikacja dostępna lokalnie: pełne kontrakty Python 86/86 PASS; hostowy Swift harness PASS (2 przypadki formatowania transkryptu i payload tekstowej tury Gemini); `swiftc -frontend -parse` PASS. To nie jest XCTest, type-check Apple SDK, build iOS ani IPA.
+
+## Szczegółowa mapa zastanych opcji i reguł
 
 Poniższy wykaz dotyczy produkcyjnych ekranów i kontrolek, nie tylko nazw klas. Wartości wymagają zachowania przy przenoszeniu do nowego podziału.
 

@@ -1,0 +1,66 @@
+USTAWIENIA – PROPONOWANY PODZIAŁ
+
+1. Modele i połączenie
+   - Klucz API Gemini: wprowadź, wklej, pokaż/ukryj, usuń.
+   - Status konfiguracji bez ujawniania klucza.
+   - Linki do utworzenia klucza i strony rozliczeń.
+   - Wybór modelu tylko wtedy, gdy rzeczywiście obsługiwany przez tę wersję aplikacji.
+
+2. Mowa
+   - Głos odpowiedzi Gemini i próbka głosu.
+   - Lokalny głos systemowy, wybór dostępnego głosu, tempo i głośność.
+   - Informacja, czy głos lokalny wymaga sieci; wyjaśnienie działania zastępczego.
+   - Ochrona przed echem.
+
+3. Rozmowa i historia
+   - Język rozmowy/instrukcji i edycja instrukcji systemowej.
+   - Przywrócenie domyślnej instrukcji.
+   - Transkrypcja i zapisywanie historii rozmów.
+
+4. Kamera i okulary
+   - Jakość obrazu z kamery telefonu oraz z Meta.
+   - Automatyczny wybór źródła obrazu.
+   - Rejestracja/wyrejestrowanie okularów, stan połączenia i uprawnienie kamery.
+   - Diagnostyka połączenia urządzenia.
+
+5. Gesty i skróty
+   - Gest potrząśnięcia, czułość.
+   - Skróty klawiaturowe podczas połączeń (na platformach, które je obsługują).
+   - Przypięcie skrótu rozpoczęcia rozmowy.
+
+6. Zdjęcia i zrzuty ekranu
+   - Automatyczne, przyjazne nazwy i data/godzina w nazwach.
+   - Folder zapisu: otwórz, wybierz, przywróć domyślny.
+
+7. Kopia danych
+   - Import i eksport.
+   - Osobny, domyślnie wyłączony wybór dołączenia klucza; ostrzeżenie przed eksportem sekretu.
+
+8. Diagnostyka i prywatność
+   - Diagnostyka mikrofonu, kamery, okularów i Gemini.
+   - Jasna informacja, jakie audio/obrazy są wysyłane do Google oraz kiedy.
+   - Raport bez kluczy, audio, obrazów i treści prywatnych.
+
+9. Informacje
+   - Wersja aplikacji, autorzy, licencje i informacje o wydaniu.
+
+ZASADY NAWIGACJI I DOSTĘPNOŚCI
+
+- Każda sekcja ma nagłówek nawigacyjny, nie tylko tekst wyróżniony wizualnie.
+- Przy czytniku ekranu każda kontrolka ma nazwę, typ, aktualną wartość i krótką wskazówkę; status zapisu i błędy są ogłaszane.
+- Kolejność fokusu odpowiada kolejności sekcji. Nie chowaj ustawień za gestem ani najechaniem kursorem.
+- Zmiana struktury nie zmienia kluczy ustawień, wartości domyślnych ani zachowania zapisu. Nie usuwa historii ani danych.
+- Pomoc zostaje dostępna bezpośrednio w głównym widoku rozmowy, a nie przeniesiona do Ustawień.
+- Sekcje warunkowe (np. Meta lub skróty globalne) pokazują się wyłącznie na platformach, na których dana funkcja istnieje; nie pokazują martwych kontrolek.
+
+UWAGA O ZAKRESIE
+
+To rekomendowany docelowy układ, nie stwierdzenie, że wszystkie sekcje zostały już wdrożone. Aktualny przegląd kodu pokazuje różne struktury i niepełne pokrycie propozycji:
+
+- Android ma osiem nagłówków w Ustawieniach: Modele i połączenie, Mowa, Rozmowa i historia, Kamera i okulary, Gesty i skróty, Zdjęcia i zrzuty ekranu, Kopia danych, Plan i informacje. Diagnostyka jest osobnym ekranem, a nie sekcją Ustawień. Ustawienia nie zawierają obecnie osobnego wyboru lokalnego głosu TTS w tym widoku; lokalny katalog ma osobny ekran.
+- Apple ma sekcje API, rozmowa, kamera (iOS), gesty, dane, rozliczenia bez nagłówka i informacje; Meta jest warunkową sekcją iOS. W sekcji rozmowy mieszczą się wybór głosu Gemini, język, instrukcja, transkrypcja, echo i lokalny TTS. Diagnostyka jest osobnym ekranem. Eksport klucza jest domyślnie wyłączony.
+- Windows buduje ustawienia jako pojedynczą listę kontrolek, bez nagłówków grup zgodnych z powyższą taksonomią. Ma pola klucza, głosu, języka/instrukcji, ochrony echa, skrótów rozmowy i zdjęć, folderu oraz kopii; wersja, autor i dane znajdują się na końcu widoku. W tej ścieżce eksport domyślnie dołącza klucz.
+- Androidowy wybór dołączenia klucza do kopii jest domyślnie zaznaczony. To stan bieżącego kodu, sprzeczny z zaleceniem punktu 7; zmiana na domyślnie wyłączony wymaga osobnej, jawnej poprawki i aktualizacji testów. W Windows metoda eksportu również domyślnie przyjmuje `includeApiKey=true`; sprawdź zachowanie kontrolki w `WelcomeAndBackup.cs` przed zmianą.
+- Diagnostyka mikrofonu, kamery i Gemini istnieje na Androidzie, a Apple pokazuje statusy i kopiuje raport; nie jest to jedna wspólna sekcja ustawień. Wersja i autorzy są w Ustawieniach Apple i Windows, a Android pokazuje wersję; propozycja wymienia też licencje i informacje o wydaniu, których obecność w każdej platformie wymaga osobnego sprawdzenia.
+
+Przed przenosinami sporządź macierz kontrolka → platforma → obecne miejsce → docelowa sekcja, uwzględnij elementy warunkowe oraz osobne ekrany, a potem sprawdź, czy każda istniejąca kontrolka ma dokładnie jedno miejsce docelowe. Sama zgodność nazw sekcji nie dowodzi kompletności ani zgodności zachowania.

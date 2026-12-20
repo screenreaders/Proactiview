@@ -218,6 +218,12 @@
 "meta.voice_call_active" = "A Gemini Live conversation is already active.";
 "meta.voice_invocation_failed" = "Could not acknowledge the Meta voice launch request.";
 "call.camera_source_meta" = "Meta glasses camera";
+"call.message_open" = "Write a message";
+"call.message_title" = "Send a text message to Gemini";
+"call.message_hint" = "Type a message";
+"call.message_send" = "Send";
+"call.message_error" = "Could not send the message. Check the Gemini connection.";
+"history.share" = "Share conversation";
 
 "home.authors" = "Authors";
 "home.diagnostics" = "Diagnostics";

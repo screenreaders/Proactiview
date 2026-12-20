@@ -1,13 +1,13 @@
-# Proactiview for Apple platforms
+# Vena AI for iPhone and iPad with Meta glasses
 
-This directory contains the native SwiftUI implementation of Proactiview for iPhone, iPad, and Mac. It shares the product behavior and Gemini Live protocol with the Android and Windows applications while following Apple platform conventions and accessibility APIs.
+- The native SwiftUI implementation of Vena AI for iPhone and iPad, including the Meta Wearables DAT camera integration. The portable product behavior and Gemini Live protocol are shared with Android and Windows where practical; UI, permissions, camera/audio lifecycle, and vendor SDK integration remain native adapters.
+- The existing Proactiview macOS desktop target is retained separately; removing the mobile Standard variants does not remove that desktop app.
 
 ## Highlights
 
 - Gemini Live voice conversations with immediate user interruption.
-- Camera streaming, camera switching, flashlight control, and photo capture on iPhone and iPad; an optional Meta glasses camera source is available in the dedicated iOS variant.
-- Primary-screen sharing, photo capture, and configurable call shortcuts on Mac.
-- Background audio conversations on iPhone and iPad, subject to iOS camera suspension rules.
+- iPhone and iPad camera streaming, switching, flashlight control, and photo capture, with Meta glasses as an available camera source.
+- Background audio conversations, subject to iOS camera suspension rules.
 - Local conversation history, favorites, portable archives, and conversation continuation.
 - Assistant voice discovery and seven-day sample caching.
 - Fourteen interface languages with per-language system instructions.
@@ -17,13 +17,12 @@ This directory contains the native SwiftUI implementation of Proactiview for iPh
 ## Requirements
 
 - macOS 14 or later for development.
-- Xcode 16 or later for the standard iOS and macOS targets.
+- Xcode 26.4 or later for Meta Wearables DAT 1.1.1; the iOS Meta workflow runs on the macOS 26 image.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.38 or later.
-- For Meta Wearables DAT 1.1.1, use Xcode 26.4 or later; the iOS Meta workflow runs on the macOS 26 image.
 - Signing is required to install an app on a physical iPhone. The CI test IPA is intentionally unsigned.
 - A Gemini API key entered by the user at runtime; it is not included in the repository or IPA.
 
-The standard iOS and iPadOS target supports iOS 17.0 or later. The Meta Wearables variant requires iOS 17.2 or later. The macOS application supports macOS 14 or later. The mobile apps use marketing version 0.1.0 and explicit build number 9, recorded in the repository-level `version.properties`; Android uses monotonic versionCode 30.
+The app uses marketing version 0.1.0 and build number 10 from the repository-level `version.properties`; Android uses monotonic versionCode 31.
 
 ## Generate and open the project
 
@@ -33,19 +32,28 @@ xcodegen generate
 open Proactiview.xcodeproj
 ```
 
-Select your development team in Xcode before running on a physical device. The standard app keeps bundle identifier `pl.proactivelive.app`; the iOS Debug configuration uses `pl.proactivelive.app.debug`. The Meta Vena AI variant is configured with bundle identifier `info.screenreaders.vena` in both Debug and Release.
+The sole iOS application target and scheme is `Proactiview-iOS-Meta`. Its display name is `Vena AI`, and its bundle identifier is `info.screenreaders.vena` in Debug and Release.
 
-For a compile-only validation that does not require signing:
+For compile-only validation on a Mac:
 
 ```bash
 xcodebuild \
   -project Proactiview.xcodeproj \
-  -scheme Proactiview-iOS \
+  -scheme Proactiview-iOS-Meta \
   -configuration Debug \
   -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO \
   build
+```
 
+Run the `Proactiview-iOS-Meta` test scheme to execute the Meta app's unit and accessibility tests.
+
+## macOS desktop target (separate from mobile)
+
+The existing Proactiview macOS application remains available and is not part of the Vena AI iPhone/iPad Meta build. Generate the project with XcodeGen, then build the desktop scheme without signing:
+
+```bash
+xcodegen generate
 xcodebuild \
   -project Proactiview.xcodeproj \
   -scheme Proactiview-macOS \
@@ -55,15 +63,15 @@ xcodebuild \
   build
 ```
 
-Run the `Proactiview-iOS` test plan from Xcode to execute the portable archive tests and the VoiceOver-oriented UI checks.
+Its desktop version remains 4.1.0, build 3; mobile version changes do not update it.
 
 ## Meta glasses test build
 
-Use the separate `Proactiview-iOS-Meta` scheme. Its iPhone display name is `Vena AI`, its bundle identifier is `info.screenreaders.vena`, and the current candidate is configured as version 0.1.0, build 9, not an App Store release. The XcodeGen definition pins Meta Wearables DAT to 1.1.1. The workflow archives the app, runs the standard `Proactiview-iOS` and `Proactiview-iOS-Meta` XCTest schemes on an iOS simulator, then packages an unsigned `VENA-AI-META-0.1.0-build-9-unsigned.ipa`; it does not use Apple signing certificates, provisioning profiles, or production Meta credentials. The workflow reads the shared mobile metadata and validates the archived app's version, build, and bundle identifier before packaging.
+The existing GitHub Actions workflow generates the project, tests the Meta scheme on an iOS simulator, archives the iPhone app, validates its metadata and device platform, and packages an unsigned `VENA-AI-META-0.1.0-build-10-unsigned.ipa`. It does not use Apple signing certificates, provisioning profiles, or production Meta credentials. The workflow reads shared mobile metadata and validates the archived app's version, build, and bundle identifier before packaging.
 
 For a device test, install the Meta AI companion app and pair the glasses. In Meta AI, open **Settings > Your glasses > Developer Mode** and enable Developer Mode for the glasses. Meta may also require the Meta AI account to be authorized as a test user for a verified Wearables Developer Center project. This variant uses Meta Developer Mode values (`MetaAppID=0`, `ClientToken=0`); do not replace them with real credentials in this public repository.
 
-The Gemini API key is separate from Meta registration: enter it in Proactiview at runtime. It is stored in Apple Keychain and must not be sent in chat or committed. Meta DAT analytics and crash reporting are opted out with `MWDAT.Analytics.OptOut=true`.
+The Gemini API key is separate from Meta registration: enter it in Vena AI at runtime. It is stored in Apple Keychain and must not be sent in chat or committed. Meta DAT analytics and crash reporting are opted out with `MWDAT.Analytics.OptOut=true`.
 
 ## Project layout
 
@@ -71,8 +79,8 @@ The Gemini API key is separate from Meta registration: enter it in Proactiview a
 - `Sources/Core` contains settings, localization, conversation models, persistence, and portable archives.
 - `Sources/Services` contains Gemini Live transport, audio, camera, screen capture, shortcuts, Keychain storage, and accessibility announcements.
 - `Resources` contains localized strings, the privacy manifest, app icons, and call sounds.
-- `Tests` and `UITests` contain portable archive and accessibility checks.
-- `Supporting` contains sandbox entitlements and App Store export settings.
+- `Tests` contains portable archive, policy, and accessibility checks.
+- `Supporting` contains entitlements and application metadata.
 - `project.yml` is the canonical XcodeGen project definition. Generated Xcode project files are intentionally ignored.
 
 ## Privacy and security
@@ -85,4 +93,4 @@ Never commit API keys, signing certificates, provisioning profiles, exported arc
 
 ## Accessibility
 
-Accessibility is a release requirement, not a follow-up task. Changes to interactive views should be tested with VoiceOver on a physical iPhone and with VoiceOver on Mac. Preserve concise labels, meaningful values, custom actions for secondary commands, and direct navigation between conversation entries. Additional implementation notes are available in `docs/DOSTEPNOSC.md`.
+Accessibility is a release requirement, not a follow-up task. Changes to interactive views should be tested with VoiceOver on a physical iPhone. Preserve concise labels, meaningful values, custom actions for secondary commands, and direct navigation between conversation entries. Additional implementation notes are available in `docs/DOSTEPNOSC.md`.

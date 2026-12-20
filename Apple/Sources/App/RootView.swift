@@ -503,6 +503,10 @@ private struct CallView: View {
     @State private var didAttemptAutomaticStart = false
 #if os(iOS)
     @State private var shakeDetector = ShakeDetector()
+    @State private var showsMessageComposer = false
+    @State private var messageDraft = ""
+    @State private var isSendingMessage = false
+    @FocusState private var messageFieldFocused: Bool
 #elseif os(macOS)
     @State private var shortcutMonitor = MacCallShortcutMonitor()
 #endif
@@ -564,6 +568,14 @@ private struct CallView: View {
         }
         .padding()
         .navigationTitle(L("call.title"))
+#if os(iOS)
+        .sheet(isPresented: $showsMessageComposer, onDismiss: {
+            messageFieldFocused = false
+            Task { _ = await model.setComposingMessage(false) }
+        }) {
+            messageComposerSheet
+        }
+#endif
         .task {
             guard startsAutomatically, !didAttemptAutomaticStart else { return }
             didAttemptAutomaticStart = true
@@ -590,6 +602,70 @@ private struct CallView: View {
     }
 
 #if os(iOS)
+    private var messageComposerSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                TextField(L("call.message_hint"), text: $messageDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.sentences)
+                    .focused($messageFieldFocused)
+                    .accessibilityLabel(L("call.message_hint"))
+                    .accessibilityIdentifier("call.message.field")
+                    .disabled(isSendingMessage)
+                    .submitLabel(.send)
+                    .onSubmit(sendMessage)
+
+                Button(L("call.message_send")) {
+                    sendMessage()
+                }
+                .buttonStyle(.borderedProminent)
+                .frame(minHeight: 44)
+                .disabled(
+                    isSendingMessage
+                        || messageDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        || model.callState != .connected
+                )
+                .accessibilityIdentifier("call.message.send")
+
+                Spacer(minLength: 0)
+            }
+            .padding()
+            .navigationTitle(L("call.message_title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("common.cancel")) { showsMessageComposer = false }
+                        .accessibilityIdentifier("call.message.cancel")
+                }
+            }
+            .task { messageFieldFocused = true }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func openMessageComposer() {
+        guard model.callState == .connected, !showsMessageComposer else { return }
+        Task {
+            guard await model.setComposingMessage(true) else { return }
+            showsMessageComposer = true
+        }
+    }
+
+    private func sendMessage() {
+        let message = messageDraft
+        guard !isSendingMessage, model.callState == .connected,
+              !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        isSendingMessage = true
+        Task {
+            let sent = await model.sendTextMessage(message)
+            isSendingMessage = false
+            if sent {
+                messageDraft = ""
+                showsMessageComposer = false
+            }
+        }
+    }
+
     private func configureShakeDetector() {
         guard model.settings.shakeEnabled else {
             shakeDetector.stop()
@@ -722,6 +798,16 @@ private struct CallView: View {
                 )
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
+#if os(iOS)
+            Button {
+                openMessageComposer()
+            } label: {
+                Label(L("call.message_open"), systemImage: "text.bubble")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .disabled(model.callState != .connected)
+            .accessibilityIdentifier("call.message.open")
+#endif
         }
         .buttonStyle(.bordered)
     }
@@ -886,6 +972,7 @@ private struct HistoryView: View {
 }
 
 private struct TranscriptView: View {
+    @EnvironmentObject private var model: AppModel
     let conversation: Conversation
 
     var body: some View {
@@ -903,6 +990,14 @@ private struct TranscriptView: View {
         .navigationTitle(conversation.name)
         .safeAreaInset(edge: .bottom) {
             HStack {
+                ShareLink(item: model.shareableConversationText(conversation)) {
+                    Label(L("history.share"), systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+                .disabled(conversation.transcript.isEmpty)
+                .accessibilityIdentifier("history.share")
+
                 Spacer()
                 NavigationLink {
                     CallView(startsAutomatically: true, continuing: conversation)

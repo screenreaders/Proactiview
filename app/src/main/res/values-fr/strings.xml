@@ -3,6 +3,14 @@
     <string name="start_call">Démarrer une conversation</string>
     <string name="shortcut_short">Parler à Gemini</string>
     <string name="settings">Paramètres</string>
+    <string name="settings_section_models">Modèles et connexion</string>
+    <string name="settings_section_speech">Voix</string>
+    <string name="settings_section_conversation">Conversation et historique</string>
+    <string name="settings_section_camera">Caméra et lunettes</string>
+    <string name="settings_section_gestures">Gestes et raccourcis</string>
+    <string name="settings_section_photos">Photos et captures d’écran</string>
+    <string name="settings_section_backup">Sauvegarde des données</string>
+    <string name="settings_section_about">Offre et informations</string>
     <string name="voice_heading">Voix de l’assistant</string>
     <string name="meta_glasses_heading">Lunettes Meta</string>
     <string name="meta_glasses_info">Activée, cette option utilise la caméra des lunettes tant qu’elles sont connectées et bascule vers la caméra du téléphone en cas de déconnexion. Désactivée, elle utilise toujours la caméra du téléphone.</string>
@@ -19,7 +27,7 @@
     <string name="voice_preview_error">Impossible de lire l’extrait vocal. Vérifiez votre connexion Internet.</string>
     <string name="echo_protection">Protection supplémentaire contre l’écho</string>
     <string name="echo_protection_info">Si Gemini s’interrompt lui-même, activez cette option pour le prochain appel. L’application suspend la transmission du microphone pendant que Gemini parle, puis la reprend.</string>
-    <string name="api_settings">Clé API</string>
+
     <string name="key_missing">Saisissez une clé API Gemini pour démarrer une conversation.</string>
     <string name="key_field">Clé API Gemini</string>
     <string name="key_paste">Coller la clé depuis le presse-papiers</string>
@@ -89,7 +97,7 @@
     <string name="settings_save_error">Impossible d’enregistrer les paramètres.</string>
     <string name="welcome_title">Bienvenue dans Proactiview</string>
     <string name="welcome_description">Proactiview vous connecte à Gemini 4 Live. Avec Proactive Video, Gemini peut décrire spontanément un changement utile dans la vue de la caméra, même sans question. Saisissez votre clé API Gemini pour commencer.</string>
-    <string name="backup_heading">Sauvegarde des données</string>
+
     <string name="backup_notice">Vous pouvez importer et exporter un fichier contenant l’historique des conversations et les paramètres de l’application.</string>
     <string name="backup_import">Importer l’historique et les paramètres</string>
     <string name="backup_export">Exporter l’historique et les paramètres</string>

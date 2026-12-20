@@ -219,6 +219,12 @@
 "meta.voice_call_active" = "Percakapan Gemini Live sudah aktif.";
 "meta.voice_invocation_failed" = "Tidak dapat mengonfirmasi permintaan peluncuran suara Meta.";
 "call.camera_source_meta" = "Kamera kacamata Meta";
+"call.message_open" = "Tulis pesan";
+"call.message_title" = "Kirim pesan teks ke Gemini";
+"call.message_hint" = "Tulis pesan";
+"call.message_send" = "Kirim";
+"call.message_error" = "Pesan tidak dapat dikirim. Periksa koneksi Gemini.";
+"history.share" = "Bagikan percakapan";
 
 "home.authors" = "Penulis";
 "home.diagnostics" = "Diagnostik";

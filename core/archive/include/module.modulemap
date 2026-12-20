@@ -1,0 +1,4 @@
+module VenaArchiveCore {
+    header "vena_archive_policy.h"
+    export *
+}
