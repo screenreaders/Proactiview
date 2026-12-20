@@ -299,6 +299,8 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
             "The complete Apple accessibility audit must remain enabled.",
         )
         self.assertIn("findings.append(", ui_tests)
+        self.assertIn(".accessibilityLabel(Text(title))", root_view)
+        self.assertIn(".foregroundStyle(.primary)", root_view)
         self.assertIn("issue.detailedDescription", ui_tests)
         self.assertIn("element.label", ui_tests)
         self.assertIn("element.frame", ui_tests)

@@ -230,8 +230,10 @@ private struct HomeNavigationLabel: View {
             .font(.body)
             .lineLimit(nil)
             .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .padding(.vertical, 4)
+            .accessibilityLabel(Text(title))
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.vertical, 4)
     }
 }
 
