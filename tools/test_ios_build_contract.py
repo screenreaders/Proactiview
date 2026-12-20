@@ -299,6 +299,9 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
             "The complete Apple accessibility audit must remain enabled.",
         )
         self.assertIn("findings.append(", ui_tests)
+        self.assertIn("issue.detailedDescription", ui_tests)
+        self.assertIn("element.label", ui_tests)
+        self.assertIn("element.frame", ui_tests)
         self.assertIn("return true", ui_tests, "The audit handler must collect each finding, not discard the audit.")
         self.assertIn("XCTAssertTrue(findings.isEmpty", ui_tests, "Any collected audit finding must still fail the test.")
         self.assertNotIn(

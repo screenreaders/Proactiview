@@ -56,13 +56,13 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.history").waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Ustawienia"].waitForExistence(timeout: 5))
         let history = element(identifier: "home.history")
+        XCTAssertTrue(history.isHittable)
+        XCTAssertGreaterThanOrEqual(history.frame.height, 44)
         history.tap()
         let emptyHistory = element(identifier: "history.empty.container")
         XCTAssertTrue(emptyHistory.waitForExistence(timeout: 3))
         XCTAssertEqual(emptyHistory.label, "Nie masz jeszcze zapisanych rozmów.")
         XCTAssertTrue(emptyHistory.isHittable)
-        XCTAssertTrue(history.isHittable)
-        XCTAssertTrue(history.frame.height >= 44)
     }
 
     @available(iOS 17.0, *)
@@ -75,11 +75,11 @@ final class AccessibilityAuditTests: XCTestCase {
             let elementDetails: String
             if let element = issue.element {
                 let identifier = element.identifier.isEmpty ? "(brak)" : element.identifier
-                elementDetails = "rola=\(String(describing: element.elementType)), id=\(identifier)"
+                elementDetails = "rola=\(String(describing: element.elementType)), id=\(identifier), label=\(element.label), value=\(element.value ?? "(brak)"), frame=\(element.frame)"
             } else {
                 elementDetails = "element=(brak)"
             }
-            findings.append("type=\(issue.auditType.rawValue), \(elementDetails)")
+            findings.append("type=\(issue.auditType.rawValue), opis=\(issue.detailedDescription), \(elementDetails)")
             return true
         }
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))

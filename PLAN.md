@@ -141,6 +141,13 @@ Stan sprawdzony: 17.12.2026. Repozytorium `/home/ubuntu/projekty/Proactiview`, g
 - Niezależny review zakończony. Naprawiono wykryty wyścig callbacków; dalszy odbiór wymaga fizycznego Samsunga/okularów i logu statusów DAT oraz testu faktycznego streamu.
 - Błąd strumienia nadal nie ma potwierdzonej przyczyny. Kod mapuje wyjątek DAT na ogólny `camera_error`, więc sam komunikat użytkownika nie rozróżnia odmowy uprawnienia, połączenia, startu sesji i dodania capability. Nie deklarować, że zgoda jest jedyną przyczyną. Dalsza diagnoza: prześledzić lifecycle sesji DAT, zarejestrować bezpieczny zamknięty kod etapu błędu i odebrać wyłącznie na urządzeniu/testowym SDK.
 
+## Bieżąca usterka iOS — run 50636323884, SHA 30335c669e056e382b10c2bb2aae52ebc83eb072
+
+- Workflow nie wytworzył IPA: XCTest 74/76 PASS, 2 FAIL. Test `testGlowneEkranyMajaDostepneKontrolki` mierzył przycisk `home.history` dopiero po tapnięciu i nawigacji do Historii; log pokazuje, że selektor nie istnieje już na ekranie docelowym. W kandydacie przeniesiono asercję wysokości co najmniej 44 pt przed `history.tap()`, gdy przycisk jest widoczny, zachowując osobne sprawdzenie `history.empty.container`; wynik XCTest dla tej zmiany jeszcze nieznany.
+- `testSystemowyAudytDostepnosci` nadal odbiera pięć zgłoszeń typu 65536 i jedno typu 1; wszystkie dotyczą XCUIElementType rawValue 48, ale bieżący log nie zbierał opisu szczegółowego. Kandydat testowy dodaje `issue.detailedDescription`, label/value/frame elementu do raportu. To wyłącznie lepsza diagnostyka — nie jest naprawą dostępności i nie osłabia audytu. Po następnym XCTest ustalić konkretne elementy i usunąć rzeczywiste przyczyny.
+- Lokalny kontrakt i pełne testy Pythona 89/89 PASS; nie potwierdzają kompilacji/testu Swift na macOS. WSL nie ma `xcrun`/Xcode.
+- Następny krok: uruchomić pełne testy lokalne po zmianie, wypchnąć commit na `feat/meta-wearables-dat`, uruchomić Actions i odebrać szczegółowy raport XCTest. Nie deklarować IPA przed sukcesem archiwizacji/pakowania/uploadu.
+
 ## Bieżąca usterka iOS po runie 50084353305
 
 - Run push z 17.12.2026 na SHA `8abfe853e1baea08597ba6013a171db942b0786d` zakończył się przed archiwizacją i nie wytworzył IPA. Standard: 51/53 testy przeszły; dwa błędy: `testGlowneEkranyMajaDostepneKontrolki` szukał potomka `history.empty`, choć dostępny jest złożony rodzic `history.empty.container`; systemowy audyt zgłosił Dynamic Type dla `SwiftUI.AccessibilityNode`. Meta: 52/52 PASS.
