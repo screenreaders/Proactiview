@@ -37,11 +37,11 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertEqual(start.label, "Rozpocznij rozmowę")
         XCTAssertTrue(historia.exists)
         XCTAssertEqual(historia.label, "Historia rozmów")
-        XCTAssertTrue(ustawienia.exists)
-        XCTAssertEqual(ustawienia.label, "Ustawienia")
+        XCTAssertTrue(element(identifier: "home.settings").exists)
+        XCTAssertEqual(element(identifier: "home.settings").label, "Ustawienia")
         XCTAssertTrue(start.isHittable)
         XCTAssertTrue(historia.isHittable)
-        XCTAssertTrue(ustawienia.isHittable)
+        XCTAssertTrue(element(identifier: "home.settings").isHittable)
         XCTAssertTrue(element(identifier: "home.title").exists)
         XCTAssertTrue(element(identifier: "home.subtitle").exists)
         XCTAssertTrue(element(identifier: "home.description").exists)
@@ -78,7 +78,7 @@ final class AccessibilityAuditTests: XCTestCase {
             } else {
                 elementDetails = "element=(brak)"
             }
-            findings.append("typ=\(String(describing: issue.auditType)), \(elementDetails)")
+            findings.append("type=\(issue.auditType.rawValue), \(elementDetails)")
             return true
         }
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
