@@ -69,6 +69,14 @@ final class AccessibilityAuditTests: XCTestCase {
     func testSystemowyAudytDostepnosci() throws {
         XCTAssertTrue(element(identifier: "home.start").waitForExistence(timeout: 60))
         XCTAssertTrue(element(identifier: "home.title").exists)
+        XCTAssertTrue(element(identifier: "home.description").exists)
+        XCTAssertTrue(element(identifier: "home.start").exists)
+        XCTAssertTrue(element(identifier: "home.history").exists)
+        XCTAssertTrue(element(identifier: "home.favorites").exists)
+        XCTAssertTrue(element(identifier: "home.whats-new").exists)
+        XCTAssertTrue(element(identifier: "home.help").exists)
+        XCTAssertTrue(element(identifier: "home.authors").exists)
+        XCTAssertTrue(element(identifier: "home.diagnostics").exists)
 
         var findings: [String] = []
         try app.performAccessibilityAudit { issue in
