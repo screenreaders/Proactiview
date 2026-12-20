@@ -71,7 +71,7 @@ enum MetaWearablesDiagnosticCode {
 
     static func app(_ error: Error) -> String? {
         guard let error = error as? MetaWearablesError else { return nil }
-        switch error {
+        return switch error {
         case .appNotRegistered: "app_not_registered"
         case .noConnectedGlasses: "glasses_not_connected"
         case .cameraPermissionRequired: "camera_permission_required"
