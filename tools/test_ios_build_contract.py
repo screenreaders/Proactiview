@@ -164,7 +164,7 @@ class GeminiSystemPromptParityContractTests(unittest.TestCase):
         self.assertIn('if languageCode == "pl"', settings)
         tests = (ROOT / "Apple/Tests/LocalTtsAndMetaPolicyTests.swift").read_text(encoding="utf-8")
         self.assertIn("testPolishGeminiPromptUsesSharedSystemInstructionAndMigratesLegacyDefault", tests)
-        self.assertIn("Bundle(for: AppSettingsBundleToken.self)", tests)
+        self.assertIn("Bundle(for: LocalTtsAndMetaPolicyTests.self)", tests)
         self.assertIn("XCTAssertEqual(prompt, bundledPrompt)", tests)
         self.assertIn('XCTAssertEqual(migrated.systemInstruction, prompt)', tests)
         ui_tests = (ROOT / "Apple/UITests/AccessibilityAuditTests.swift").read_text(encoding="utf-8")
