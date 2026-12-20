@@ -222,6 +222,18 @@ enum GeminiVoiceService {
 enum VoicePreviewDiagnostics {
     private static let lock = NSLock()
 
+    static func reportText() -> String {
+        lock.withLock {
+            let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Proactiview", isDirectory: true)
+            let url = directory.appendingPathComponent("voice-preview-diagnostic.log")
+            guard let contents = try? String(contentsOf: url, encoding: .utf8), !contents.isEmpty else {
+                return "Brak dziennika próbki głosu."
+            }
+            return contents.split(separator: "\n").suffix(30).joined(separator: "\n")
+        }
+    }
+
     static func write(_ message: String) {
         lock.withLock {
             let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

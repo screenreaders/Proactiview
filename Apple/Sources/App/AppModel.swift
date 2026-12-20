@@ -336,7 +336,7 @@ final class AppModel: ObservableObject {
         } catch {
             guard voicePreviewGeneration == generation else { return }
             VoicePreviewDiagnostics.write(
-                "error voice=\(voice.id.isEmpty ? "default" : voice.id) type=\(String(describing: type(of: error))) message=\(error.localizedDescription)"
+                "error voice=\(voice.id.isEmpty ? "default" : voice.id) domain=\((error as NSError).domain) code=\((error as NSError).code)"
             )
             presentedError = L("settings.voice_preview_error")
         }
@@ -962,7 +962,7 @@ final class AppModel: ObservableObject {
         let metaFrames = "; Meta DAT stage code=not_applicable"
 #endif
         let header = "Vena AI — iOS; wersja=\(version); PCM bufory=\(diagnosticPCMBufferCount), pakiety odpowiedzi audio Gemini=\(diagnosticAudioPacketCount)\(metaFrames)\n"
-        return header + entries
+        return header + entries + "\nDziennik próbki głosu:\n" + VoicePreviewDiagnostics.reportText()
     }
 
     private func diagnostic(_ message: String) {

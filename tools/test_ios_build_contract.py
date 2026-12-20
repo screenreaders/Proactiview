@@ -249,6 +249,7 @@ class DiagnosticLogContractTests(unittest.TestCase):
         root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
         audio_engine = (ROOT / "Apple/Sources/Services/LiveAudioEngine.swift").read_text(encoding="utf-8")
         self.assertIn("func diagnosticLogText() -> String", app_model)
+        self.assertIn("VoicePreviewDiagnostics.reportText()", app_model)
         self.assertIn("PCM przekazany do Gemini", app_model)
         self.assertIn("kamera Meta DAT: klatka przekazana", app_model)
         self.assertIn("UIPasteboard.general.string = model.diagnosticLogText()", root_view)
