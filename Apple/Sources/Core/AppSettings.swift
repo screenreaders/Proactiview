@@ -1,6 +1,6 @@
 import Foundation
 
-private final class AppSettingsBundleToken: NSObject {}
+final class AppSettingsBundleToken: NSObject {}
 
 struct AppSettings: Codable, Equatable, Sendable {
     static let supportedLanguageCodes = [
