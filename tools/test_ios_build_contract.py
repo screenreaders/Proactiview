@@ -156,18 +156,22 @@ class GeminiSystemPromptParityContractTests(unittest.TestCase):
     def test_ios_loads_polish_system_prompt_from_the_android_shared_resource(self):
         project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
         settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
-        shared_resource = "../app/src/main/res/raw/gemini_system_instruction_pl.txt"
+        shared_resource = "Resources/gemini_system_instruction_pl.txt"
+        ios_resource = (ROOT / "Apple/Resources/gemini_system_instruction_pl.txt").read_bytes()
+        android_resource = (ROOT / "app/src/main/res/raw/gemini_system_instruction_pl.txt").read_bytes()
 
+        self.assertEqual(ios_resource, android_resource, "Apple and Android must bundle the same Polish system prompt.")
         self.assertEqual(project.count(shared_resource), 3)
         self.assertIn("Bundle(for: AppSettingsBundleToken.self)", settings)
         self.assertIn("gemini_system_instruction_pl", settings)
         self.assertIn('if languageCode == "pl"', settings)
         tests = (ROOT / "Apple/Tests/LocalTtsAndMetaPolicyTests.swift").read_text(encoding="utf-8")
         self.assertIn("testPolishGeminiPromptUsesSharedSystemInstructionAndMigratesLegacyDefault", tests)
-        self.assertIn("Bundle(for: LocalTtsAndMetaPolicyTests.self)", tests)
+        self.assertIn("Bundle(for: AppSettingsBundleToken.self)", tests)
         self.assertIn("XCTAssertEqual(prompt, bundledPrompt)", tests)
         self.assertIn('XCTAssertEqual(migrated.systemInstruction, prompt)', tests)
         ui_tests = (ROOT / "Apple/UITests/AccessibilityAuditTests.swift").read_text(encoding="utf-8")
+        self.assertIn('app.tabBars.buttons["Ustawienia"]', ui_tests)
         self.assertIn('arguments.contains("-ui-test-reset-state")', ui_tests)
         self.assertIn('launchApp(with: ["-ui-test-reset-state"])', ui_tests)
         self.assertIn("XCTAssertTrue(findings.isEmpty", ui_tests)
@@ -268,7 +272,6 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
             "home.start": '.accessibilityIdentifier("home.start")',
             "home.history": '.accessibilityIdentifier("home.history")',
             "home.favorites": '.accessibilityIdentifier("home.favorites")',
-            "home.settings": '.accessibilityIdentifier("home.settings")',
             "home.title": '.accessibilityIdentifier("home.title")',
             "home.subtitle": '.accessibilityIdentifier("home.subtitle")',
             "home.description": '.accessibilityIdentifier("home.description")',
@@ -287,10 +290,9 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
                     f"UI tests do not query the identifier {identifier}.",
                 )
 
-        self.assertTrue(
-            "app.descendants(matching: .any)" in ui_tests,
-            "UI tests must query controls without assuming a specific XCUI element type.",
-        )
+        self.assertIn('app.tabBars.buttons["Ustawienia"]', ui_tests)
+        self.assertIn("app.descendants(matching: .any)", ui_tests)
+
         self.assertIn(
             "try app.performAccessibilityAudit { issue in",
             ui_tests,

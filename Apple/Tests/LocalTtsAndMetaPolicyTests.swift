@@ -37,7 +37,7 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
     func testPolishGeminiPromptUsesSharedSystemInstructionAndMigratesLegacyDefault() throws {
         let prompt = AppSettings.defaultSystemInstruction(for: "pl")
         let resourceURL = try XCTUnwrap(
-            Bundle(for: LocalTtsAndMetaPolicyTests.self).url(
+            Bundle(for: AppSettingsBundleToken.self).url(
                 forResource: "gemini_system_instruction_pl",
                 withExtension: "txt"
             )

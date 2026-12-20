@@ -31,22 +31,22 @@ final class AccessibilityAuditTests: XCTestCase {
     func testGlowneEkranyMajaDostepneKontrolki() throws {
         let start = element(identifier: "home.start")
         let historia = element(identifier: "home.history")
-        let ustawienia = element(identifier: "home.settings")
+        let ustawienia = app.tabBars.buttons["Ustawienia"]
 
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         XCTAssertEqual(start.label, "Rozpocznij rozmowę")
         XCTAssertTrue(historia.exists)
         XCTAssertEqual(historia.label, "Historia rozmów")
-        XCTAssertTrue(element(identifier: "tab.settings").exists)
-        XCTAssertEqual(element(identifier: "tab.settings").label, "Ustawienia")
+        XCTAssertTrue(ustawienia.waitForExistence(timeout: 5))
+        XCTAssertEqual(ustawienia.label, "Ustawienia")
         XCTAssertTrue(start.isHittable)
         XCTAssertTrue(historia.isHittable)
-        XCTAssertTrue(element(identifier: "tab.settings").isHittable)
+        XCTAssertTrue(ustawienia.isHittable)
         XCTAssertTrue(element(identifier: "home.title").exists)
         XCTAssertTrue(element(identifier: "home.subtitle").exists)
         XCTAssertTrue(element(identifier: "home.description").exists)
 
-        element(identifier: "tab.settings").tap()
+        ustawienia.tap()
         let apiKey = element(identifier: "settings.api-key")
         XCTAssertTrue(apiKey.waitForExistence(timeout: 3))
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
@@ -54,7 +54,7 @@ final class AccessibilityAuditTests: XCTestCase {
         app.terminate()
         launchApp(with: ["-ui-test-reset-state"])
         XCTAssertTrue(element(identifier: "home.history").waitForExistence(timeout: 5))
-        XCTAssertTrue(element(identifier: "tab.settings").exists)
+        XCTAssertTrue(app.tabBars.buttons["Ustawienia"].waitForExistence(timeout: 5))
         let history = element(identifier: "home.history")
         history.tap()
         let emptyHistory = element(identifier: "history.empty.container")
@@ -112,6 +112,6 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.description").exists)
         XCTAssertTrue(element(identifier: "home.history").exists)
         XCTAssertTrue(element(identifier: "home.favorites").exists)
-        XCTAssertTrue(element(identifier: "tab.settings").exists)
+        XCTAssertTrue(app.tabBars.buttons["Ustawienia"].waitForExistence(timeout: 5))
     }
 }
