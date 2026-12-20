@@ -46,7 +46,7 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.subtitle").exists)
         XCTAssertTrue(element(identifier: "home.description").exists)
 
-        ustawienia.tap()
+        element(identifier: "tab.settings").tap()
         let apiKey = element(identifier: "settings.api-key")
         XCTAssertTrue(apiKey.waitForExistence(timeout: 3))
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
