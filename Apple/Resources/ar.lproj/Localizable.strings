@@ -89,6 +89,9 @@
 "settings.voice_preview" = "صوت المساعد";
 "settings.voice_preview_stop" = "إيقاف العينة";
 "settings.voice_preview_error" = "تعذّر تشغيل عينة الصوت. تحقّق من الاتصال بالإنترنت.";
+"settings.voice_preview_payment_required" = "رفضت Gemini API عينة الصوت بسبب الرصيد. تحقّق من رصيد المشروع المدفوع مسبقًا في Google AI Studio.";
+"settings.voice_preview_http_error" = "رفضت Gemini API عينة الصوت (HTTP %d). تحقّق من إعدادات المشروع ومفتاح API.";
+"settings.meta_connection_test_detail" = "المرحلة: %@؛ الخطأ: %@";
 "settings.voice_catalog_loading" = "جارٍ تحميل الأصوات بلغتك.";
 "settings.voice_sample_text" = "مرحبًا. هكذا يبدو صوتي في تطبيق Proactiview.";
 "settings.voice_button" = "اختيار الصوت (%@)";

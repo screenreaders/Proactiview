@@ -89,6 +89,9 @@
 "settings.voice_preview" = "Голос помощника";
 "settings.voice_preview_stop" = "Остановить образец";
 "settings.voice_preview_error" = "Не удалось воспроизвести образец голоса. Проверьте подключение к интернету.";
+"settings.voice_preview_payment_required" = "Gemini API отклонил образец из-за баланса проекта. Проверьте предоплаченный баланс проекта в Google AI Studio.";
+"settings.voice_preview_http_error" = "Gemini API отклонил образец голоса (HTTP %d). Проверьте настройки проекта и ключа API.";
+"settings.meta_connection_test_detail" = "Этап: %@; ошибка: %@";
 "settings.voice_catalog_loading" = "Загружаются голоса для вашего языка.";
 "settings.voice_sample_text" = "Здравствуйте. Вот как звучит мой голос в Proactiview.";
 "settings.voice_button" = "Выбрать голос (%@)";

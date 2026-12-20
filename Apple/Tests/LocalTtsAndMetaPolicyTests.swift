@@ -4,6 +4,12 @@ import XCTest
 #elseif canImport(Proactiview)
 @testable import Proactiview
 #endif
+#if canImport(MWDATCore)
+import MWDATCore
+#endif
+#if canImport(MWDATCamera)
+import MWDATCamera
+#endif
 
 final class LocalTtsAndMetaPolicyTests: XCTestCase {
     func testMetaCameraDiagnosticStageCodesAreStableAndMatchAndroid() {
@@ -32,6 +38,34 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
                 "unavailable"
             ]
         )
+    }
+
+    func testMetaSdkDiagnosticCodesAreClosedAndOmitAssociatedDetails() {
+        XCTAssertEqual(
+            MetaWearablesDiagnosticCode.stream(.localNetworkPermissionDenied),
+            "stream_local_network_permission_denied"
+        )
+        XCTAssertEqual(
+            MetaWearablesDiagnosticCode.stream(.videoStreamingError),
+            "stream_video_error"
+        )
+        XCTAssertEqual(
+            MetaWearablesDiagnosticCode.session(.deviceNotWorn),
+            "session_device_not_worn"
+        )
+        XCTAssertEqual(
+            MetaWearablesDiagnosticCode.session(.unexpectedError(description: "private diagnostic detail")),
+            "session_unexpected_error"
+        )
+    }
+
+    func testMetaDiagnosticOnlyAllowlistsSdkErrorDomains() {
+        XCTAssertEqual(
+            MetaConnectionDiagnosticPolicy.safeErrorCode(domain: "MWDATCore.DeviceSession", code: 47),
+            "sdk_error:MWDATCore.DeviceSession:47"
+        )
+        XCTAssertNil(MetaConnectionDiagnosticPolicy.safeErrorCode(domain: "NSURLErrorDomain", code: -1001))
+        XCTAssertNil(MetaConnectionDiagnosticPolicy.safeErrorCode(domain: "private-token-value", code: 1))
     }
 
     func testPolishGeminiPromptUsesSharedSystemInstructionAndMigratesLegacyDefault() throws {

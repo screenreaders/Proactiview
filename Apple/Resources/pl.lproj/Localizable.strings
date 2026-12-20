@@ -92,6 +92,9 @@
 "settings.voice_preview" = "Odtwórz próbkę głosu";
 "settings.voice_preview_stop" = "Zatrzymaj próbkę";
 "settings.voice_preview_error" = "Nie udało się odtworzyć próbki głosu. Sprawdź połączenie z internetem.";
+"settings.voice_preview_payment_required" = "Gemini API odrzuciło próbkę głosu z powodu salda projektu. Sprawdź saldo przedpłaconych środków projektu w Google AI Studio.";
+"settings.voice_preview_http_error" = "Gemini API odrzuciło próbkę głosu (HTTP %d). Sprawdź ustawienia projektu i klucza API.";
+"settings.meta_connection_test_detail" = "Etap: %@; błąd: %@";
 "settings.voice_catalog_loading" = "Wczytywanie głosów w Twoim języku.";
 "settings.voice_sample_text" = "Cześć. Tak brzmi mój głos w aplikacji Proactiview.";
 "settings.voice_button" = "Wybierz głos (%@)";

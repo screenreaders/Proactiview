@@ -20,6 +20,80 @@ enum MetaWearablesControllerInitializationPolicy {
     }
 }
 
+enum MetaWearablesDiagnosticCode {
+    static func stream(_ error: StreamError) -> String {
+        switch error {
+        case .internalError: "stream_internal_error"
+        case .deviceNotFound(_): "stream_device_not_found"
+        case .deviceNotConnected(_): "stream_device_not_connected"
+        case .timeout: "stream_timeout"
+        case .videoStreamingError: "stream_video_error"
+        case .audioStreamingError: "stream_audio_error"
+        case .permissionDenied: "stream_permission_denied"
+        case .hingesClosed: "stream_hinges_closed"
+        case .thermalHot: "stream_thermal_hot"
+        case .batteryLow: "stream_battery_low"
+        case .peakPowerLimit: "stream_peak_power_limit"
+        case .photoCaptureFailed: "stream_photo_capture_failed"
+        case .localNetworkPermissionDenied: "stream_local_network_permission_denied"
+        @unknown default: "stream_unknown_error"
+        }
+    }
+
+    static func session(_ error: DeviceSessionError) -> String {
+        switch error {
+        case .noEligibleDevice: "session_no_eligible_device"
+        case .sessionAlreadyStopped: "session_already_stopped"
+        case .sessionAlreadyExists: "session_already_exists"
+        case .sessionIdle: "session_idle"
+        case .capabilityAlreadyActive: "session_capability_already_active"
+        case .capabilityNotFound: "session_capability_not_found"
+        case .unexpectedError(description: _): "session_unexpected_error"
+        case .thermalCritical: "session_thermal_critical"
+        case .thermalEmergency: "session_thermal_emergency"
+        case .peakPowerShutdown: "session_peak_power_shutdown"
+        case .batteryCritical: "session_battery_critical"
+        case .datAppOnTheGlassesUpdateRequired: "session_glasses_app_update_required"
+        case .dwaUnavailable: "session_dwa_unavailable"
+        case .insufficientSDKVersion: "session_insufficient_sdk_version"
+        case .dwaOutOfStuRange: "session_dwa_out_of_stu_range"
+        case .notRegistered: "session_not_registered"
+        case .deviceNotWorn: "session_device_not_worn"
+        @unknown default: "session_unknown_error"
+        }
+    }
+
+    static func sdk(_ error: Error) -> String? {
+        if let error = error as? StreamError { return stream(error) }
+        if let error = error as? DeviceSessionError { return session(error) }
+        return nil
+    }
+
+    static func app(_ error: Error) -> String? {
+        guard let error = error as? MetaWearablesError else { return nil }
+        switch error {
+        case .appNotRegistered: "app_not_registered"
+        case .noConnectedGlasses: "glasses_not_connected"
+        case .cameraPermissionRequired: "camera_permission_required"
+        case .sessionStartTimeout: "session_start_timeout"
+        case .sessionStopTimeout: "session_stop_timeout"
+        case .cameraUnavailable: "camera_unavailable"
+        case .cameraBusy: "camera_busy"
+        case .sdkNotConfigured: "sdk_not_configured"
+        }
+    }
+
+    static func error(_ error: Error) -> String {
+        sdk(error)
+            ?? app(error)
+            ?? MetaConnectionDiagnosticPolicy.safeErrorCode(
+                domain: (error as NSError).domain,
+                code: (error as NSError).code
+            )
+            ?? "unclassified"
+    }
+}
+
 @MainActor
 final class MetaWearablesController: ObservableObject {
     @Published private(set) var registrationState: RegistrationState
@@ -31,6 +105,7 @@ final class MetaWearablesController: ObservableObject {
     @Published private(set) var isConnectionDiagnosticRunning = false
     @Published private(set) var lastError: String?
     private(set) var lastConnectionDiagnosticStage = CameraDiagnosticStage.notRun
+    private(set) var lastConnectionDiagnosticErrorCode: String?
 
     private let wearables: (any WearablesInterface)?
     private var selector: AutoDeviceSelector?
@@ -231,6 +306,7 @@ final class MetaWearablesController: ObservableObject {
             return .cameraBusy
         }
 
+        lastConnectionDiagnosticErrorCode = nil
         lastConnectionDiagnosticStage = .appRegistration
         if let preflight = MetaConnectionDiagnosticPolicy.preflight(
             registered: registrationState == .registered,
@@ -276,17 +352,42 @@ final class MetaWearablesController: ObservableObject {
             }
             let result = await waitForDiagnosticFrame(events)
             continuation.finish()
+            if lastConnectionDiagnosticErrorCode == nil, result == .cameraStreamTimeout {
+                lastConnectionDiagnosticErrorCode = "stream_timeout_no_frame"
+                VoicePreviewDiagnostics.write(
+                    "meta diagnostic stage=\(lastConnectionDiagnosticStage.code) error=stream_timeout_no_frame"
+                )
+            } else if lastConnectionDiagnosticErrorCode == nil, result == .cameraStreamFailed {
+                lastConnectionDiagnosticErrorCode = "stream_failed_without_sdk_error"
+                VoicePreviewDiagnostics.write(
+                    "meta diagnostic stage=\(lastConnectionDiagnosticStage.code) error=stream_failed_without_sdk_error"
+                )
+            }
             let stageBeforeStop = lastConnectionDiagnosticStage
             lastConnectionDiagnosticStage = .sessionStop
-            guard await stopCamera() else { return .cameraStopFailed }
+            guard await stopCamera() else {
+                lastConnectionDiagnosticErrorCode = "session_stop_timeout"
+                VoicePreviewDiagnostics.write("meta diagnostic stage=session_stop error=session_stop_timeout")
+                return .cameraStopFailed
+            }
             lastConnectionDiagnosticStage = result == .cameraStreamOK ? .complete : stageBeforeStop
             return result
         } catch {
             continuation.finish()
             let stageBeforeStop = lastConnectionDiagnosticStage
             lastConnectionDiagnosticStage = .sessionStop
-            guard await stopCamera() else { return .cameraStopFailed }
+            guard await stopCamera() else {
+                lastConnectionDiagnosticErrorCode = "session_stop_timeout"
+                VoicePreviewDiagnostics.write("meta diagnostic stage=session_stop error=session_stop_timeout")
+                return .cameraStopFailed
+            }
             lastConnectionDiagnosticStage = stageBeforeStop
+            if lastConnectionDiagnosticErrorCode == nil {
+                lastConnectionDiagnosticErrorCode = MetaWearablesDiagnosticCode.error(error)
+            }
+            VoicePreviewDiagnostics.write(
+                "meta diagnostic stage=\(stageBeforeStop.code) error=\(lastConnectionDiagnosticErrorCode ?? "unclassified")"
+            )
             return diagnosticResult(for: error)
         }
     }
@@ -389,6 +490,8 @@ final class MetaWearablesController: ObservableObject {
                 Task { @MainActor [weak self] in
                     guard let self, self.isConnectionDiagnosticRunning else { return }
                     self.lastConnectionDiagnosticStage = .frameDecode
+                    self.lastConnectionDiagnosticErrorCode = "frame_decode_failed"
+                    VoicePreviewDiagnostics.write("meta diagnostic stage=frame_decode error=frame_decode_failed")
                     self.diagnosticFrameContinuation?.yield(.frameDecodeFailed)
                 }
                 return
@@ -419,12 +522,11 @@ final class MetaWearablesController: ObservableObject {
                     guard self.isConnectionDiagnosticRunning,
                           self.lastConnectionDiagnosticStage != .sessionStop,
                           self.lastConnectionDiagnosticStage != .complete else { return }
-                    if self.lastConnectionDiagnosticStage == .firstFrame
-                        || self.lastConnectionDiagnosticStage == .frameDecode
-                        || self.lastConnectionDiagnosticStage == .sessionPaused
-                        || self.lastConnectionDiagnosticStage == .streamPaused {
-                        self.lastConnectionDiagnosticStage = .streamFailure
-                    }
+                    self.lastConnectionDiagnosticErrorCode = "stream_stopped_without_error"
+                    self.lastConnectionDiagnosticStage = .streamFailure
+                    VoicePreviewDiagnostics.write(
+                        "meta diagnostic stage=stream_failure error=stream_stopped_without_error"
+                    )
                     self.diagnosticFrameContinuation?.yield(.failed)
                 default:
                     break
@@ -432,15 +534,18 @@ final class MetaWearablesController: ObservableObject {
             }
         }
         errorToken = camera.stream.errorPublisher.listen { [weak self] error in
+            let safeCode = MetaWearablesDiagnosticCode.stream(error)
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                VoicePreviewDiagnostics.write("meta stream error code=\(safeCode)")
                 if self.isConnectionDiagnosticRunning {
-                    if self.lastConnectionDiagnosticStage == .firstFrame
-                        || self.lastConnectionDiagnosticStage == .frameDecode
-                        || self.lastConnectionDiagnosticStage == .sessionPaused
-                        || self.lastConnectionDiagnosticStage == .streamPaused {
-                        self.lastConnectionDiagnosticStage = .streamFailure
-                    }
+                    guard self.lastConnectionDiagnosticStage != .sessionStop,
+                          self.lastConnectionDiagnosticStage != .complete else { return }
+                    self.lastConnectionDiagnosticErrorCode = safeCode
+                    self.lastConnectionDiagnosticStage = .streamFailure
+                    VoicePreviewDiagnostics.write(
+                        "meta diagnostic stage=stream_failure error=\(safeCode)"
+                    )
                     self.diagnosticFrameContinuation?.yield(.failed)
                     return
                 }
@@ -683,12 +788,12 @@ final class MetaWearablesController: ObservableObject {
     private func handleUnexpectedSessionStop() async {
         let isDiagnostic = isConnectionDiagnosticRunning
         if isDiagnostic {
-            if lastConnectionDiagnosticStage == .firstFrame
-                || lastConnectionDiagnosticStage == .frameDecode
-                || lastConnectionDiagnosticStage == .sessionPaused
-                || lastConnectionDiagnosticStage == .streamPaused {
+            lastConnectionDiagnosticErrorCode = "session_stopped"
+            if lastConnectionDiagnosticStage != .sessionStop,
+               lastConnectionDiagnosticStage != .complete {
                 lastConnectionDiagnosticStage = .streamFailure
             }
+            VoicePreviewDiagnostics.write("meta diagnostic stage=stream_failure error=session_stopped")
             diagnosticFrameContinuation?.yield(.failed)
         }
         await frameToken?.cancel()
@@ -709,9 +814,12 @@ final class MetaWearablesController: ObservableObject {
 
     private func handleUnexpectedSessionError(_ error: DeviceSessionError) {
         guard deviceSession != nil else { return }
+        let safeCode = MetaWearablesDiagnosticCode.session(error)
+        VoicePreviewDiagnostics.write("meta session error code=\(safeCode)")
         if isConnectionDiagnosticRunning {
             guard lastConnectionDiagnosticStage != .sessionStop,
                   lastConnectionDiagnosticStage != .complete else { return }
+            lastConnectionDiagnosticErrorCode = safeCode
             if lastConnectionDiagnosticStage == .firstFrame
                 || lastConnectionDiagnosticStage == .frameDecode
                 || lastConnectionDiagnosticStage == .sessionPaused

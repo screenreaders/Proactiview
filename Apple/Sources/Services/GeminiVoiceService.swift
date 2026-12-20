@@ -11,7 +11,11 @@ enum GeminiVoiceService {
     private static let apiBase = URL(string: "https://generativelanguage.googleapis.com/v1beta/")!
     private static let demoBase = "https://firebase.google.com/static/docs/ai-logic/audio/voices/chirp3-hd-"
 
-    static func voices(apiKey: String, locale: Locale = .current) async throws -> [GeminiVoiceOption] {
+    static func voices(
+        apiKey: String,
+        locale: Locale = .current,
+        session: URLSession = .shared
+    ) async throws -> [GeminiVoiceOption] {
         let language = locale.language.languageCode?.identifier ?? "pl"
         var matches: [String: GeminiVoiceOption] = [:]
         var pageToken = ""
@@ -27,7 +31,7 @@ enum GeminiVoiceService {
             }
             var request = URLRequest(url: components.url!)
             request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             VoicePreviewDiagnostics.write("catalog language=\(language) status=\(status) bytes=\(data.count)")
             try validate(response)
@@ -53,7 +57,12 @@ enum GeminiVoiceService {
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    static func preview(voice: GeminiVoiceOption, apiKey: String, sampleText: String) async throws -> Data {
+    static func preview(
+        voice: GeminiVoiceOption,
+        apiKey: String,
+        sampleText: String,
+        session: URLSession = .shared
+    ) async throws -> Data {
         if let cached = try? cachedPreview(voiceID: voice.id, sampleText: sampleText) {
             VoicePreviewDiagnostics.write("cache hit voice=\(voice.id.isEmpty ? "default" : voice.id) bytes=\(cached.count)")
             return cached
@@ -66,7 +75,7 @@ enum GeminiVoiceService {
             case "Aoede": file = "aoeda"
             default: file = voice.id.lowercased()
             }
-            let (data, response) = try await URLSession.shared.data(from: URL(string: demoBase + file + ".wav")!)
+            let (data, response) = try await session.data(from: URL(string: demoBase + file + ".wav")!)
             try validate(response)
             try? savePreview(data, voiceID: voice.id, sampleText: sampleText)
             return data
@@ -85,11 +94,15 @@ enum GeminiVoiceService {
         ])
         var previewResult: Data?
         for attempt in 0..<3 {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             VoicePreviewDiagnostics.write(
                 "api voice=\(previewVoice) attempt=\(attempt + 1) status=\(status) bytes=\(data.count)"
             )
+            if status == 402 {
+                VoicePreviewDiagnostics.write("api payment_required voice=\(previewVoice); no retry")
+                throw GeminiVoiceError.paymentRequired
+            }
             if status == 429 {
                 VoicePreviewDiagnostics.write("fallback live voice=\(previewVoice)")
                 let audio = try await livePreview(voiceID: voice.id, apiKey: apiKey, sampleText: sampleText)
@@ -186,8 +199,10 @@ enum GeminiVoiceService {
     }
 
     private static func validate(_ response: URLResponse) throws {
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw GeminiVoiceError.requestFailed
+        guard let http = response as? HTTPURLResponse else { throw GeminiVoiceError.requestFailed }
+        guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 402 { throw GeminiVoiceError.paymentRequired }
+            throw GeminiVoiceError.httpFailure(status: http.statusCode)
         }
     }
 
@@ -254,12 +269,15 @@ enum VoicePreviewDiagnostics {
 }
 
 enum GeminiVoiceError: LocalizedError {
+    case paymentRequired
+    case httpFailure(status: Int)
     case requestFailed, missingAudio
 
     var errorDescription: String? {
         switch self {
-        case .requestFailed: "Nie udało się pobrać głosów lub próbki z Gemini."
-        case .missingAudio: "Gemini nie zwróciło dźwięku próbki."
+        case .paymentRequired: L("settings.voice_preview_payment_required")
+        case .httpFailure(let status): String(format: L("settings.voice_preview_http_error"), status)
+        case .requestFailed, .missingAudio: L("settings.voice_preview_error")
         }
     }
 }

@@ -89,6 +89,9 @@
 "settings.voice_preview" = "Suara asisten";
 "settings.voice_preview_stop" = "Hentikan sampel";
 "settings.voice_preview_error" = "Sampel suara tidak dapat diputar. Periksa koneksi internet Anda.";
+"settings.voice_preview_payment_required" = "Gemini API menolak sampel karena saldo proyek. Periksa saldo prabayar proyek di Google AI Studio.";
+"settings.voice_preview_http_error" = "Gemini API menolak sampel suara (HTTP %d). Periksa setelan proyek dan kunci API.";
+"settings.meta_connection_test_detail" = "Tahap: %@; kesalahan: %@";
 "settings.voice_catalog_loading" = "Memuat suara untuk bahasa Anda.";
 "settings.voice_sample_text" = "Halo. Seperti inilah suara saya di Proactiview.";
 "settings.voice_button" = "Pilih suara (%@)";

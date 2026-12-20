@@ -45,6 +45,12 @@ enum MetaConnectionDiagnosticPolicy {
         case cameraBusy
     }
 
+    static func safeErrorCode(domain: String, code: Int) -> String? {
+        let allowedDomains: Set<String> = ["MWDATCore.DeviceSession", "MWDATCore.Wearables", "MWDATCamera.Camera"]
+        guard allowedDomains.contains(domain), (-9999...9999).contains(code) else { return nil }
+        return "sdk_error:\(domain):\(code)"
+    }
+
     static func availabilityStatus(deviceCount: Int?) -> AvailabilityStatus {
         guard let deviceCount else { return .unknown }
         return deviceCount > 0 ? .detected : .notDetected

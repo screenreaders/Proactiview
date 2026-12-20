@@ -89,6 +89,9 @@
 "settings.voice_preview" = "助手语音";
 "settings.voice_preview_stop" = "停止试听";
 "settings.voice_preview_error" = "无法播放语音试听。请检查网络连接。";
+"settings.voice_preview_payment_required" = "Gemini API 因项目余额不足而拒绝了语音试听。请在 Google AI Studio 中检查项目预付余额。";
+"settings.voice_preview_http_error" = "Gemini API 拒绝了语音试听（HTTP %d）。请检查项目和 API 密钥设置。";
+"settings.meta_connection_test_detail" = "阶段：%@；错误：%@";
 "settings.voice_catalog_loading" = "正在加载你所用语言的语音。";
 "settings.voice_sample_text" = "你好。这就是我在 Proactiview 中的声音。";
 "settings.voice_button" = "选择语音（%@）";

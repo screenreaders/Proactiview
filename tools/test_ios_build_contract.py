@@ -244,6 +244,45 @@ class MetaWhatsNewContractTests(unittest.TestCase):
 
 
 class DiagnosticLogContractTests(unittest.TestCase):
+    def test_voice_preview_session_can_be_stubbed_and_402_is_not_retried(self) -> None:
+        service = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
+        tests = (ROOT / "Apple/Tests/GeminiVoiceServiceTests.swift").read_text(encoding="utf-8")
+        self.assertIn('session: URLSession = .shared', service)
+        self.assertIn('if status == 402', service)
+        self.assertIn('testHttp402IsReportedAsPaymentRequiredAndIsNotRetried', tests)
+        self.assertIn('requestCount, 1', tests)
+
+    def test_meta_sdk_120_stream_failures_are_projected_to_safe_diagnostic_codes(self) -> None:
+        project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        tests = (ROOT / "Apple/Tests/LocalTtsAndMetaPolicyTests.swift").read_text(encoding="utf-8")
+        self.assertIn('exactVersion: 1.2.0', project)
+        self.assertIn('MetaWearablesDiagnosticCode.stream(error)', controller)
+        self.assertIn('stream_local_network_permission_denied', tests)
+        self.assertIn('private diagnostic detail', tests)
+
+    def test_voice_http_402_has_specific_no_retry_diagnostic(self) -> None:
+        service = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
+        self.assertIn('if status == 402', service)
+        self.assertIn('api payment_required voice=', service)
+        self.assertIn('throw GeminiVoiceError.paymentRequired', service)
+        self.assertIn('case .paymentRequired:', service)
+        self.assertIn('errorDescription ?? L("settings.voice_preview_error")', (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8"))
+
+    def test_meta_connection_detail_uses_safe_sdk_error_projection(self) -> None:
+        policy = (ROOT / "Apple/Sources/Core/MetaConnectionDiagnosticPolicy.swift").read_text(encoding="utf-8")
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        self.assertIn('lastConnectionDiagnosticErrorCode = MetaWearablesDiagnosticCode.error(error)', controller)
+        self.assertIn('diagnostics.meta.connection-test.detail', view)
+        self.assertIn('L("settings.meta_connection_test_detail")', view)
+        self.assertIn('meta diagnostic stage=', controller)
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        self.assertIn('etap testu DAT=', app_model)
+        self.assertIn('błąd=', app_model)
+        self.assertIn('private-token-value', (ROOT / "Apple/Tests/LocalTtsAndMetaPolicyTests.swift").read_text(encoding="utf-8"))
+        self.assertIn('allowedDomains', policy)
+
     def test_diagnostics_copy_includes_pcm_and_camera_event_log(self) -> None:
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
         root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")

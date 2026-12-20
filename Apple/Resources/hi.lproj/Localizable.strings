@@ -89,6 +89,9 @@
 "settings.voice_preview" = "असिस्टेंट की आवाज़";
 "settings.voice_preview_stop" = "नमूना रोकें";
 "settings.voice_preview_error" = "आवाज़ का नमूना नहीं चल सका। अपना इंटरनेट कनेक्शन जाँचें।";
+"settings.voice_preview_payment_required" = "प्रोजेक्ट बैलेंस के कारण Gemini API ने नमूना अस्वीकार किया। Google AI Studio में प्रीपेड बैलेंस जाँचें।";
+"settings.voice_preview_http_error" = "Gemini API ने आवाज़ का नमूना अस्वीकार किया (HTTP %d)। प्रोजेक्ट और API कुंजी की सेटिंग जाँचें।";
+"settings.meta_connection_test_detail" = "चरण: %@; त्रुटि: %@";
 "settings.voice_catalog_loading" = "आपकी भाषा की आवाज़ें लोड हो रही हैं।";
 "settings.voice_sample_text" = "नमस्ते। Proactiview में मेरी आवाज़ ऐसी सुनाई देती है।";
 "settings.voice_button" = "आवाज़ चुनें (%@)";

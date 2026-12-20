@@ -89,6 +89,9 @@
 "settings.voice_preview" = "Stimme des Assistenten";
 "settings.voice_preview_stop" = "Hörprobe stoppen";
 "settings.voice_preview_error" = "Die Hörprobe konnte nicht abgespielt werden. Prüfe deine Internetverbindung.";
+"settings.voice_preview_payment_required" = "Die Gemini API hat die Hörprobe wegen des Guthabens abgelehnt. Prüfe das Prepaid-Guthaben des Projekts in Google AI Studio.";
+"settings.voice_preview_http_error" = "Die Gemini API hat die Hörprobe abgelehnt (HTTP %d). Prüfe die Projekt- und API-Schlüsseleinstellungen.";
+"settings.meta_connection_test_detail" = "Phase: %@; Fehler: %@";
 "settings.voice_catalog_loading" = "Stimmen für Ihre Sprache werden geladen.";
 "settings.voice_sample_text" = "Hallo. So klingt meine Stimme in Proactiview.";
 "settings.voice_button" = "Stimme auswählen (%@)";

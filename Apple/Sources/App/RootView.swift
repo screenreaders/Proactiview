@@ -418,6 +418,11 @@ private struct DiagnosticsView: View {
             if let metaDiagnosticResult {
                 Text(L(metaDiagnosticMessageKey(metaDiagnosticResult)))
                     .accessibilityIdentifier("diagnostics.meta.connection-test.status")
+                Text(String(format: L("settings.meta_connection_test_detail"),
+                            controller.lastConnectionDiagnosticStageCode,
+                            controller.lastConnectionDiagnosticErrorCode ?? L("diagnostics.not_checked")))
+                    .font(.footnote)
+                    .accessibilityIdentifier("diagnostics.meta.connection-test.detail")
             } else {
                 Text(L("diagnostics.meta_test_not_run"))
                     .font(.footnote)

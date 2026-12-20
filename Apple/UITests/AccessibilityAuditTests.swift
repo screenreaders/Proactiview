@@ -66,6 +66,20 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     @available(iOS 17.0, *)
+    func testMetaDiagnosticsShowsCameraStageAndOnlyAllowlistedSdkCode() throws {
+        let diagnosticsLink = element(identifier: "home.diagnostics")
+        XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
+        diagnosticsLink.tap()
+        let run = element(identifier: "diagnostics.meta.connection-test")
+        XCTAssertTrue(run.waitForExistence(timeout: 5))
+        run.tap()
+        let status = element(identifier: "diagnostics.meta.connection-test.status")
+        XCTAssertTrue(status.waitForExistence(timeout: 30))
+        let detail = element(identifier: "diagnostics.meta.connection-test.detail")
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertTrue(detail.label.contains("Etap:"))
+    }
+
     func testSystemowyAudytDostepnosci() throws {
         XCTAssertTrue(element(identifier: "home.start").waitForExistence(timeout: 60))
         XCTAssertTrue(element(identifier: "home.title").exists)

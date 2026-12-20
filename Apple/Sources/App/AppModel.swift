@@ -338,7 +338,7 @@ final class AppModel: ObservableObject {
             VoicePreviewDiagnostics.write(
                 "error voice=\(voice.id.isEmpty ? "default" : voice.id) domain=\((error as NSError).domain) code=\((error as NSError).code)"
             )
-            presentedError = L("settings.voice_preview_error")
+            presentedError = (error as? GeminiVoiceError)?.errorDescription ?? L("settings.voice_preview_error")
         }
     }
 
@@ -957,7 +957,7 @@ final class AppModel: ObservableObject {
         let entries = (try? String(contentsOf: diagnosticURL, encoding: .utf8)) ?? "Brak dziennika przebiegu rozmowy."
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
 #if canImport(MWDATCore) && canImport(MWDATCamera)
-        let metaFrames = "; Meta DAT klatki=\(diagnosticMetaFrameCount); etap testu DAT=\(metaWearables.lastConnectionDiagnosticStageCode)"
+        let metaFrames = "; Meta DAT klatki=\(diagnosticMetaFrameCount); etap testu DAT=\(metaWearables.lastConnectionDiagnosticStageCode); błąd=\(metaWearables.lastConnectionDiagnosticErrorCode ?? "brak")"
 #else
         let metaFrames = "; Meta DAT stage code=not_applicable"
 #endif

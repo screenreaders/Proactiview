@@ -89,6 +89,9 @@
 "settings.voice_preview" = "معاون کی آواز";
 "settings.voice_preview_stop" = "نمونہ روکیں";
 "settings.voice_preview_error" = "آواز کا نمونہ نہیں چل سکا۔ انٹرنیٹ کنکشن چیک کریں۔";
+"settings.voice_preview_payment_required" = "پروجیکٹ بیلنس کی وجہ سے Gemini API نے نمونہ مسترد کر دیا۔ Google AI Studio میں پری پیڈ بیلنس دیکھیں۔";
+"settings.voice_preview_http_error" = "Gemini API نے آواز کا نمونہ مسترد کیا (HTTP %d)۔ پروجیکٹ اور API کلید کی ترتیبات دیکھیں۔";
+"settings.meta_connection_test_detail" = "مرحلہ: %@؛ خرابی: %@";
 "settings.voice_catalog_loading" = "آپ کی زبان کی آوازیں لوڈ ہو رہی ہیں۔";
 "settings.voice_sample_text" = "سلام۔ Proactiview میں میری آواز یوں سنائی دیتی ہے۔";
 "settings.voice_button" = "آواز منتخب کریں (%@)";

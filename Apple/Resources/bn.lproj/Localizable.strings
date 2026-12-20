@@ -89,6 +89,9 @@
 "settings.voice_preview" = "সহকারীর কণ্ঠ";
 "settings.voice_preview_stop" = "নমুনা বন্ধ করুন";
 "settings.voice_preview_error" = "কণ্ঠের নমুনা চালানো গেল না। ইন্টারনেট সংযোগ পরীক্ষা করুন।";
+"settings.voice_preview_payment_required" = "Gemini API কণ্ঠের নমুনা প্রত্যাখ্যান করেছে। Google AI Studio-তে প্রকল্পের প্রিপেইড ব্যালেন্স দেখুন।";
+"settings.voice_preview_http_error" = "Gemini API কণ্ঠের নমুনা প্রত্যাখ্যান করেছে (HTTP %d)। প্রকল্প ও API কী-এর সেটিংস দেখুন।";
+"settings.meta_connection_test_detail" = "ধাপ: %@; ত্রুটি: %@";
 "settings.voice_catalog_loading" = "আপনার ভাষার কণ্ঠ লোড হচ্ছে।";
 "settings.voice_sample_text" = "হ্যালো। Proactiview-এ আমার কণ্ঠ এমন শোনায়।";
 "settings.voice_button" = "কণ্ঠ বেছে নিন (%@)";

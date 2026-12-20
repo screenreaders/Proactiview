@@ -17,12 +17,12 @@
 ## Requirements
 
 - macOS 14 or later for development.
-- Xcode 26.4 or later for Meta Wearables DAT 1.1.1; the iOS Meta workflow runs on the macOS 26 image.
+- Xcode 26.4 or later for Meta Wearables DAT 1.2.0; the iOS Meta workflow runs on the macOS 26 image.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.38 or later.
 - Signing is required to install an app on a physical iPhone. The CI test IPA is intentionally unsigned.
 - A Gemini API key entered by the user at runtime; it is not included in the repository or IPA.
 
-The app uses marketing version 0.1.0 and build number 10 from the repository-level `version.properties`; Android uses monotonic versionCode 31.
+The app uses marketing version 0.1.0 and reads its build number from repository-level `version.properties`; Android uses monotonic versionCode 31.
 
 ## Generate and open the project
 

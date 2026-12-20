@@ -92,6 +92,9 @@
 "settings.voice_preview" = "Play voice sample";
 "settings.voice_preview_stop" = "Stop sample";
 "settings.voice_preview_error" = "The voice sample could not be played. Check your internet connection.";
+"settings.voice_preview_payment_required" = "Gemini API rejected the sample because of the project balance. Check the project's prepaid balance in Google AI Studio.";
+"settings.voice_preview_http_error" = "Gemini API rejected the voice sample (HTTP %d). Check the project and API key settings.";
+"settings.meta_connection_test_detail" = "Stage: %@; error: %@";
 "settings.voice_catalog_loading" = "Loading voices in your language.";
 "settings.voice_sample_text" = "Hello. This is how my voice sounds in Proactiview.";
 "settings.voice_button" = "Choose voice (%@)";

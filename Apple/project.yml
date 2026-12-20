@@ -9,14 +9,14 @@ settings:
     SWIFT_VERSION: 5.10
     SWIFT_INCLUDE_PATHS: "$(inherited) $(SRCROOT)/../core/archive/include"
     MARKETING_VERSION: 0.1.0
-    CURRENT_PROJECT_VERSION: 11
+    CURRENT_PROJECT_VERSION: 12
     CODE_SIGN_STYLE: Automatic
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
 packages:
   MetaWearablesDAT:
     url: https://github.com/meta/meta-wearables-dat-ios.git
-    exactVersion: 1.1.1
+    exactVersion: 1.2.0
 
 targets:
 
@@ -140,6 +140,10 @@ targets:
       - path: Resources/gemini_system_instruction_pl.txt
     dependencies:
       - target: Proactiview-iOS-Meta
+      - package: MetaWearablesDAT
+        product: MWDATCore
+      - package: MetaWearablesDAT
+        product: MWDATCamera
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

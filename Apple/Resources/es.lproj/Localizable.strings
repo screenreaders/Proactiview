@@ -89,6 +89,9 @@
 "settings.voice_preview" = "Voz del asistente";
 "settings.voice_preview_stop" = "Detener muestra";
 "settings.voice_preview_error" = "No se pudo reproducir la muestra de voz. Comprueba tu conexión a Internet.";
+"settings.voice_preview_payment_required" = "Gemini API rechazó la muestra por el saldo del proyecto. Comprueba el saldo prepago del proyecto en Google AI Studio.";
+"settings.voice_preview_http_error" = "Gemini API rechazó la muestra de voz (HTTP %d). Comprueba la configuración del proyecto y de la clave API.";
+"settings.meta_connection_test_detail" = "Etapa: %@; error: %@";
 "settings.voice_catalog_loading" = "Cargando voces para tu idioma.";
 "settings.voice_sample_text" = "Hola. Así suena mi voz en Proactiview.";
 "settings.voice_button" = "Elegir voz (%@)";

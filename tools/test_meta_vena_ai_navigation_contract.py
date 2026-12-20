@@ -195,6 +195,25 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
             if expected is None:
                 expected = keys
             self.assertEqual(keys, expected, str(path))
+        voice_error_keys = (
+            "settings.voice_preview_error",
+            "settings.voice_preview_payment_required",
+            "settings.voice_preview_http_error",
+        )
+        for path in apple_paths:
+            text = path.read_text(encoding="utf-8")
+            for key in voice_error_keys:
+                line = next((line for line in text.splitlines() if line.startswith(f'"{key}"')), None)
+                self.assertIsNotNone(line, (str(path), key))
+                if line is None:
+                    continue
+                self.assertEqual(line.count("%d"), 1 if key == "settings.voice_preview_http_error" else 0,
+                                 (str(path), key))
+            detail_key = "settings.meta_connection_test_detail"
+            detail_line = next((line for line in text.splitlines() if line.startswith(f'"{detail_key}"')), None)
+            self.assertIsNotNone(detail_line, (str(path), detail_key))
+            if detail_line is not None:
+                self.assertEqual(detail_line.count("%@"), 2, (str(path), detail_key))
 
     def test_android_meta_camera_consent_refreshes_from_dat_on_resume_and_report(self) -> None:
         android = (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8")
