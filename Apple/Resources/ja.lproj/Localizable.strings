@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "このビルドでは Meta DAT を利用できません。";
 "diagnostics.copy_report" = "診断レポートをコピー";
 "diagnostics.report_copied" = "診断レポートをコピーしました。API キーや会話のテキストは含まれていません。";
+"diagnostics.clear_logs" = "診断ログを消去";
+"diagnostics.logs_cleared" = "診断ログを消去しました。";
 "diagnostics.permission_granted" = "許可済み";
 "diagnostics.permission_denied" = "拒否";
 "diagnostics.permission_not_requested" = "未リクエスト";

@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "اس بلڈ میں Meta DAT دستیاب نہیں ہے۔";
 "diagnostics.copy_report" = "تشخیصی رپورٹ کاپی کریں";
 "diagnostics.report_copied" = "تشخیصی رپورٹ کاپی ہو گئی۔ اس میں کوئی API کلید یا گفتگو کا متن شامل نہیں ہے۔";
+"diagnostics.clear_logs" = "تشخیصی لاگز صاف کریں";
+"diagnostics.logs_cleared" = "تشخیصی لاگز صاف کر دیے گئے۔";
 "diagnostics.permission_granted" = "اجازت دی گئی";
 "diagnostics.permission_denied" = "اجازت مسترد کی گئی";
 "diagnostics.permission_not_requested" = "اجازت نہیں مانگی گئی";

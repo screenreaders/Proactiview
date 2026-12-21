@@ -258,6 +258,8 @@
 "diagnostics.meta_unavailable" = "Meta DAT غير متاح في هذا الإصدار.";
 "diagnostics.copy_report" = "نسخ تقرير التشخيص";
 "diagnostics.report_copied" = "تم نسخ تقرير التشخيص. لا يحتوي على مفتاح API أو نص المحادثة.";
+"diagnostics.clear_logs" = "مسح سجلات التشخيص";
+"diagnostics.logs_cleared" = "تم مسح سجلات التشخيص.";
 "diagnostics.permission_granted" = "ممنوح";
 "diagnostics.permission_denied" = "مرفوض";
 "diagnostics.permission_not_requested" = "لم يُطلب";

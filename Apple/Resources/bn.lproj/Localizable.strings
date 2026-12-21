@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "এই বিল্ডে Meta DAT উপলভ্য নয়।";
 "diagnostics.copy_report" = "ডায়াগনস্টিক রিপোর্ট কপি করুন";
 "diagnostics.report_copied" = "ডায়াগনস্টিক রিপোর্ট কপি করা হয়েছে। এতে কোনো API কী বা কথোপকথনের লেখা নেই।";
+"diagnostics.clear_logs" = "ডায়াগনস্টিক লগ মুছুন";
+"diagnostics.logs_cleared" = "ডায়াগনস্টিক লগ মুছে ফেলা হয়েছে।";
 "diagnostics.permission_granted" = "অনুমতি দেওয়া হয়েছে";
 "diagnostics.permission_denied" = "অনুমতি প্রত্যাখ্যান করা হয়েছে";
 "diagnostics.permission_not_requested" = "অনুমতি চাওয়া হয়নি";

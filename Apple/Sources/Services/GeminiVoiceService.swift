@@ -235,36 +235,12 @@ enum GeminiVoiceService {
 }
 
 enum VoicePreviewDiagnostics {
-    private static let lock = NSLock()
-
     static func reportText() -> String {
-        lock.withLock {
-            let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Proactiview", isDirectory: true)
-            let url = directory.appendingPathComponent("voice-preview-diagnostic.log")
-            guard let contents = try? String(contentsOf: url, encoding: .utf8), !contents.isEmpty else {
-                return "Brak dziennika próbki głosu."
-            }
-            return contents.split(separator: "\n").suffix(30).joined(separator: "\n")
-        }
+        DiagnosticLogStore.shared.voicePreviewReportText()
     }
 
     static func write(_ message: String) {
-        lock.withLock {
-            let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Proactiview", isDirectory: true)
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let url = directory.appendingPathComponent("voice-preview-diagnostic.log")
-            let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
-            guard let data = line.data(using: .utf8) else { return }
-            if !FileManager.default.fileExists(atPath: url.path) {
-                try? data.write(to: url, options: .atomic)
-            } else if let handle = try? FileHandle(forWritingTo: url) {
-                defer { try? handle.close() }
-                try? handle.seekToEnd()
-                try? handle.write(contentsOf: data)
-            }
-        }
+        DiagnosticLogStore.shared.appendVoicePreview(message)
     }
 }
 

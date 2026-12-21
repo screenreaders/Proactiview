@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "इस बिल्ड में Meta DAT उपलब्ध नहीं है।";
 "diagnostics.copy_report" = "डायग्नोस्टिक रिपोर्ट कॉपी करें";
 "diagnostics.report_copied" = "डायग्नोस्टिक रिपोर्ट कॉपी की गई। इसमें कोई API कुंजी या बातचीत का पाठ नहीं है।";
+"diagnostics.clear_logs" = "नैदानिक लॉग साफ़ करें";
+"diagnostics.logs_cleared" = "नैदानिक लॉग साफ़ कर दिए गए।";
 "diagnostics.permission_granted" = "अनुमति दी गई";
 "diagnostics.permission_denied" = "अनुमति अस्वीकार की गई";
 "diagnostics.permission_not_requested" = "अनुमति नहीं माँगी गई";

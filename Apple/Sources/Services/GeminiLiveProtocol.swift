@@ -3,6 +3,8 @@ import Foundation
 struct GeminiLiveConfiguration: Sendable {
     static let endpoint = URL(string: "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")!
     static let historyCharacterLimit = 48_000
+    // Camera capture may start after Gemini setup; this is protocol capability, not capture permission.
+    static let interactiveCallSupportsVideo = true
 
     var instruction: String
     var voiceName: String
@@ -197,6 +199,7 @@ struct GeminiServerMessage: Sendable {
     var outputTranscript: String?
     var audioChunks: [Data] = []
     var toolCalls: [ToolCall] = []
+    var inputModalities: [String]?
     var serviceError: GeminiLiveError?
 
     static func parse(_ data: Data) throws -> GeminiServerMessage {
@@ -205,6 +208,16 @@ struct GeminiServerMessage: Sendable {
         }
         var result = GeminiServerMessage()
         result.setupComplete = root["setupComplete"] != nil
+
+        if let usageMetadata = root["usageMetadata"] as? [String: Any] {
+            let details = usageMetadata["promptTokensDetails"] as? [[String: Any]] ?? []
+            let supportedModalities = Set(["TEXT", "AUDIO", "IMAGE", "VIDEO", "DOCUMENT"])
+            result.inputModalities = Array(Set(details.compactMap { detail in
+                guard let modality = detail["modality"] as? String else { return nil }
+                let normalized = modality.uppercased()
+                return supportedModalities.contains(normalized) ? normalized : nil
+            })).sorted()
+        }
 
         if let update = root["sessionResumptionUpdate"] as? [String: Any],
            update["resumable"] as? Bool == true {

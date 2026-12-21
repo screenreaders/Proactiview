@@ -316,6 +316,7 @@ private struct DiagnosticsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var apiKeyConfigured: Bool? = nil
     @State private var reportCopied = false
+    @State private var logsCleared = false
 #if canImport(MWDATCore) && canImport(MWDATCamera)
     @State private var metaDiagnosticResult: MetaConnectionDiagnosticPolicy.Result?
 #endif
@@ -353,8 +354,19 @@ private struct DiagnosticsView: View {
                     copyDiagnosticReport()
                 }
                 .accessibilityIdentifier("diagnostics.copy-report")
+                Button(L("diagnostics.clear_logs")) {
+                    reportCopied = false
+                    logsCleared = model.clearDiagnosticLogs()
+                }
+                .disabled(!model.canClearDiagnosticLogs)
+                .accessibilityIdentifier("diagnostics.clear-logs")
                 if reportCopied {
                     Text(L("diagnostics.report_copied"))
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+                if logsCleared {
+                    Text(L("diagnostics.logs_cleared"))
+                        .accessibilityIdentifier("diagnostics.logs-cleared")
                         .accessibilityAddTraits(.updatesFrequently)
                 }
             }
@@ -511,6 +523,7 @@ private struct DiagnosticsView: View {
     }
 
     private func copyDiagnosticReport() {
+        logsCleared = false
         UIPasteboard.general.string = model.diagnosticLogText()
         reportCopied = true
     }

@@ -44,6 +44,80 @@ class ProductNameLocalizationContractTests(unittest.TestCase):
                 self.assertNotIn("Proactiview", text)
 
 
+class DiagnosticLogClearControlContractTests(unittest.TestCase):
+    def test_diagnostics_view_has_an_accessible_log_clear_button(self) -> None:
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        voice_diagnostics = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
+
+        self.assertTrue('Button(L("diagnostics.clear_logs"))' in root_view, "missing clear button")
+        self.assertTrue('model.clearDiagnosticLogs()' in root_view, "button is not wired to the model")
+        self.assertTrue('"diagnostics.clear-logs"' in root_view, "missing stable accessibility identifier")
+        self.assertTrue("func clearDiagnosticLogs()" in app_model, "missing model clear method")
+        self.assertTrue("DiagnosticLogStore.shared.clearAll()" in app_model, "model does not clear both log files")
+        self.assertTrue("DiagnosticLogStore.shared.appendVoicePreview(message)" in voice_diagnostics, "voice log writer bypasses the shared store")
+        self.assertTrue("DiagnosticLogStore.shared.voicePreviewReportText()" in voice_diagnostics, "report bypasses the shared voice log")
+        self.assertTrue(".disabled(!model.canClearDiagnosticLogs)" in root_view, "clear button is not guarded during active diagnostics")
+
+    def test_log_clear_is_guarded_in_both_ui_and_model(self) -> None:
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        clear_method = app_model.split("func clearDiagnosticLogs()", 1)[1].split("func diagnosticLogText()", 1)[0]
+        policy = app_model.split("var canClearDiagnosticLogs: Bool", 1)[1].split("func diagnosticLogText()", 1)[0]
+
+        self.assertIn(".disabled(!model.canClearDiagnosticLogs)", root_view)
+        self.assertIn("guard canClearDiagnosticLogs else { return false }", clear_method)
+        for active_state in (".connecting", ".connected", ".reconnecting"):
+            self.assertIn(active_state, policy)
+        self.assertIn("previewingVoiceID == nil", policy)
+        self.assertIn("!metaWearables.isConnectionDiagnosticRunning", policy)
+
+    def test_log_clear_messages_are_localized_in_every_ios_language(self) -> None:
+        localizations = sorted((ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"))
+        self.assertEqual(len(localizations), 14)
+        for path in localizations:
+            with self.subTest(localization=path.parent.name):
+                text = path.read_text(encoding="utf-8")
+                lines = text.splitlines()
+                for key in ("diagnostics.clear_logs", "diagnostics.logs_cleared"):
+                    found = any(
+                        line.startswith(f'"{key}" = "') and line.endswith('";')
+                        for line in lines
+                    )
+                    self.assertTrue(found, f"missing non-empty localization for {key} in {path.parent.name}")
+
+
+class GeminiLiveVideoDeliveryContractTests(unittest.TestCase):
+    def test_interactive_call_enables_video_independently_of_initial_camera_permission(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        start = app_model.index("let configuration = GeminiLiveConfiguration(", app_model.index("func startConversation"))
+        end = app_model.index("try await transport.connect", start)
+        configuration = app_model[start:end]
+
+        self.assertIn(
+            "videoEnabled: GeminiLiveConfiguration.interactiveCallSupportsVideo",
+            configuration,
+            "interactive camera can start after setup, so initial permission must not disable Gemini video input",
+        )
+        self.assertNotIn("videoEnabled: shouldStartCameraForSession", configuration)
+
+    def test_server_usage_metadata_is_logged_as_input_modality_evidence(self) -> None:
+        protocol = (ROOT / "Apple/Sources/Services/GeminiLiveProtocol.swift").read_text(encoding="utf-8")
+        transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+
+        self.assertIn("promptTokensDetails", protocol)
+        self.assertIn("inputModalities", protocol)
+        self.assertIn(".serverInputModalities", transport)
+        self.assertIn("Gemini usageMetadata: modalności wejściowe=", app_model)
+
+    def test_websocket_send_is_not_described_as_server_acknowledgement(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+
+        self.assertNotIn('diagnostic("wysłano media typ=', app_model)
+        self.assertIn('diagnostic("WebSocket send lokalnie zakończony typ=', app_model)
+
+
 class MetaSimulatorSigningTests(unittest.TestCase):
     def test_meta_xctest_passes_before_archive_and_ipa_packaging(self) -> None:
         workflow = WORKFLOW_PATH.read_text(encoding="utf-8")

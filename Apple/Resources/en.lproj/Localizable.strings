@@ -258,6 +258,8 @@
 "diagnostics.meta_unavailable" = "Meta DAT is unavailable in this build.";
 "diagnostics.copy_report" = "Copy diagnostic report";
 "diagnostics.report_copied" = "Diagnostic report copied. It contains no API key or conversation text.";
+"diagnostics.clear_logs" = "Clear diagnostic logs";
+"diagnostics.logs_cleared" = "Diagnostic logs cleared.";
 "diagnostics.permission_granted" = "granted";
 "diagnostics.permission_denied" = "denied";
 "diagnostics.permission_not_requested" = "not requested";

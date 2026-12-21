@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "Meta DAT ist in diesem Build nicht verfügbar.";
 "diagnostics.copy_report" = "Diagnosebericht kopieren";
 "diagnostics.report_copied" = "Diagnosebericht kopiert. Er enthält weder einen API-Schlüssel noch Konversationstext.";
+"diagnostics.clear_logs" = "Diagnoseprotokolle löschen";
+"diagnostics.logs_cleared" = "Diagnoseprotokolle wurden gelöscht.";
 "diagnostics.permission_granted" = "erteilt";
 "diagnostics.permission_denied" = "verweigert";
 "diagnostics.permission_not_requested" = "nicht angefragt";

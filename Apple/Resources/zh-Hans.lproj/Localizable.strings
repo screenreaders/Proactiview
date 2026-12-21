@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "此构建版本不提供 Meta DAT。";
 "diagnostics.copy_report" = "复制诊断报告";
 "diagnostics.report_copied" = "诊断报告已复制。报告不包含 API 密钥或对话文本。";
+"diagnostics.clear_logs" = "清除诊断日志";
+"diagnostics.logs_cleared" = "诊断日志已清除。";
 "diagnostics.permission_granted" = "已授予";
 "diagnostics.permission_denied" = "已拒绝";
 "diagnostics.permission_not_requested" = "未请求";

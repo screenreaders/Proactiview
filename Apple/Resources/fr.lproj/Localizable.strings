@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "Meta DAT n’est pas disponible dans cette version.";
 "diagnostics.copy_report" = "Copier le rapport de diagnostic";
 "diagnostics.report_copied" = "Rapport de diagnostic copié. Il ne contient ni clé API ni texte de conversation.";
+"diagnostics.clear_logs" = "Effacer les journaux de diagnostic";
+"diagnostics.logs_cleared" = "Journaux de diagnostic effacés.";
 "diagnostics.permission_granted" = "accordée";
 "diagnostics.permission_denied" = "refusée";
 "diagnostics.permission_not_requested" = "non demandée";

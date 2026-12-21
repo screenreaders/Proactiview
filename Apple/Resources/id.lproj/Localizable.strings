@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "Meta DAT tidak tersedia di build ini.";
 "diagnostics.copy_report" = "Salin laporan diagnostik";
 "diagnostics.report_copied" = "Laporan diagnostik disalin. Laporan ini tidak berisi kunci API atau teks percakapan.";
+"diagnostics.clear_logs" = "Hapus log diagnostik";
+"diagnostics.logs_cleared" = "Log diagnostik telah dihapus.";
 "diagnostics.permission_granted" = "diberikan";
 "diagnostics.permission_denied" = "ditolak";
 "diagnostics.permission_not_requested" = "belum diminta";

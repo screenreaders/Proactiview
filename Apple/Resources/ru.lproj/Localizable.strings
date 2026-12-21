@@ -259,6 +259,8 @@
 "diagnostics.meta_unavailable" = "Meta DAT недоступен в этой сборке.";
 "diagnostics.copy_report" = "Скопировать отчет диагностики";
 "diagnostics.report_copied" = "Отчет диагностики скопирован. Он не содержит ключ API или текст беседы.";
+"diagnostics.clear_logs" = "Очистить диагностические журналы";
+"diagnostics.logs_cleared" = "Диагностические журналы очищены.";
 "diagnostics.permission_granted" = "предоставлено";
 "diagnostics.permission_denied" = "отклонено";
 "diagnostics.permission_not_requested" = "не запрашивалось";

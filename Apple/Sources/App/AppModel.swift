@@ -493,10 +493,17 @@ final class AppModel: ObservableObject {
                     : settings.systemInstruction,
                 voiceName: settings.voiceName,
                 history: conversation?.transcript ?? [],
-                videoEnabled: shouldStartCameraForSession || Self.screenSharingIsAvailable,
+                videoEnabled: GeminiLiveConfiguration.interactiveCallSupportsVideo,
                 lightControlEnabled: !metaCameraAuthorized && shouldStartCameraForSession && camera.hasTorch,
                 screenSharingAvailable: Self.screenSharingIsAvailable,
                 photoCaptureAvailable: shouldStartCameraForSession
+            )
+            let turnCoverage = configuration.videoEnabled
+                ? "TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO"
+                : "TURN_INCLUDES_ONLY_ACTIVITY"
+            diagnostic(
+                "Gemini video setup: videoEnabled=\(configuration.videoEnabled) " +
+                "proactiveVideo=\(configuration.videoEnabled) turnCoverage=\(turnCoverage)"
             )
             try await transport.connect(apiKey: key, configuration: configuration)
         } catch {
@@ -855,9 +862,9 @@ final class AppModel: ObservableObject {
         case let .mediaDropped(kind, count):
             diagnostic("odrzucono media typ=\(kind) liczba=\(count)")
         case let .mediaSent(kind, count):
-            diagnostic("wysłano media typ=\(kind) liczba=\(count)")
+            diagnostic("WebSocket send lokalnie zakończony typ=\(kind) liczba=\(count)")
             if kind == "audio" {
-                microphoneTechnicalState = "Działa; audio jest wysyłane do Gemini"
+                microphoneTechnicalState = "Działa; WebSocket lokalnie przyjął porcję audio"
                 if callState == .connecting || callState == .reconnecting {
                     callState = .connected
                 }
@@ -872,6 +879,9 @@ final class AppModel: ObservableObject {
             }
         case let .mediaMetrics(message):
             diagnostic(message)
+        case let .serverInputModalities(modalities):
+            let summary = modalities.isEmpty ? "brak rozpoznanych modalności" : modalities.joined(separator: ",")
+            diagnostic("Gemini usageMetadata: modalności wejściowe=" + summary)
         case let .toolRequested(call):
             if call.name == "end_call" {
                 let canEndByVoice = isMicrophoneEnabled
@@ -966,6 +976,38 @@ final class AppModel: ObservableObject {
         }
     }
 
+    @discardableResult
+    func clearDiagnosticLogs() -> Bool {
+        guard canClearDiagnosticLogs else { return false }
+        do {
+            try DiagnosticLogStore.shared.clearAll()
+            diagnosticAudioPacketCount = 0
+            diagnosticPCMBufferCount = 0
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            diagnosticMetaFrameCount = 0
+#endif
+            return true
+        } catch {
+            presentedError = error.localizedDescription
+            return false
+        }
+    }
+
+    var canClearDiagnosticLogs: Bool {
+        switch callState {
+        case .connecting, .connected, .reconnecting:
+            return false
+        default:
+            break
+        }
+        guard previewingVoiceID == nil else { return false }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        return !metaWearables.isConnectionDiagnosticRunning
+#else
+        return true
+#endif
+    }
+
     func diagnosticLogText() -> String {
         let entries = (try? String(contentsOf: diagnosticURL, encoding: .utf8)) ?? "Brak dziennika przebiegu rozmowy."
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
@@ -1002,8 +1044,7 @@ final class AppModel: ObservableObject {
     }
 
     private var diagnosticURL: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("proactiview-audio-diagnostic.log")
+        DiagnosticLogStore.shared.audioLogURL
     }
 
     private func appendTranscript(gemini: Bool, text: String) {

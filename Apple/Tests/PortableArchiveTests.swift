@@ -380,6 +380,44 @@ final class PortableArchiveTests: XCTestCase {
         )
     }
 
+    func testInteraktywnaRozmowaZachowujeObslugeWideoPrzedStartemKamery() throws {
+        XCTAssertTrue(GeminiLiveConfiguration.interactiveCallSupportsVideo)
+
+        let configuration = GeminiLiveConfiguration(
+            instruction: "Opisuj otoczenie.",
+            voiceName: "Kore",
+            history: [],
+            videoEnabled: GeminiLiveConfiguration.interactiveCallSupportsVideo
+        )
+        let root = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: configuration.setupMessage()) as? [String: Any]
+        )
+        let setup = try XCTUnwrap(root["setup"] as? [String: Any])
+        let proactivity = try XCTUnwrap(setup["proactivity"] as? [String: Any])
+        let input = try XCTUnwrap(setup["realtimeInputConfig"] as? [String: Any])
+
+        XCTAssertEqual(proactivity["proactiveVideo"] as? Bool, true)
+        XCTAssertEqual(input["turnCoverage"] as? String, "TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO")
+    }
+
+    func testParserOdczytujeModalnosciWejsciaZWykorzystaniaSerwera() throws {
+        let json: [String: Any] = [
+            "usageMetadata": [
+                "promptTokensDetails": [
+                    ["modality": "VIDEO", "tokenCount": 24],
+                    ["modality": "AUDIO", "tokenCount": 8],
+                    ["modality": "IMAGE", "tokenCount": 128],
+                    ["modality": "MODALITY_UNSPECIFIED", "tokenCount": 0],
+                    ["modality": "UNKNOWN", "tokenCount": 1]
+                ]
+            ]
+        ]
+
+        let parsed = try GeminiServerMessage.parse(JSONSerialization.data(withJSONObject: json))
+
+        XCTAssertEqual(parsed.inputModalities, Optional(["AUDIO", "IMAGE", "VIDEO"]))
+    }
+
     func testParserOdczytujeTranskrypcjeAudioIWznowienie() throws {
         let audio = Data([1, 2, 3, 4])
         let json: [String: Any] = [
@@ -399,6 +437,7 @@ final class PortableArchiveTests: XCTestCase {
         XCTAssertEqual(parsed.inputTranscript, "Pytanie")
         XCTAssertEqual(parsed.outputTranscript, "Odpowiedź")
         XCTAssertEqual(parsed.audioChunks, [audio])
+        XCTAssertNil(parsed.inputModalities)
         XCTAssertTrue(parsed.turnComplete)
     }
 

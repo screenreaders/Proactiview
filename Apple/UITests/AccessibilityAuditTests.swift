@@ -80,6 +80,22 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(detail.label.contains("Etap:"))
     }
 
+    func testDiagnosticsCanClearStoredLogsWithAnAccessibleButton() throws {
+        let diagnosticsLink = element(identifier: "home.diagnostics")
+        XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
+        diagnosticsLink.tap()
+
+        let clearButton = element(identifier: "diagnostics.clear-logs")
+        XCTAssertTrue(clearButton.waitForExistence(timeout: 5))
+        XCTAssertEqual(clearButton.label, "Wyczyść logi diagnostyczne")
+        XCTAssertTrue(clearButton.isHittable)
+        clearButton.tap()
+
+        let result = element(identifier: "diagnostics.logs-cleared")
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "Logi diagnostyczne wyczyszczone.")
+    }
+
     func testSystemowyAudytDostepnosci() throws {
         XCTAssertTrue(element(identifier: "home.start").waitForExistence(timeout: 60))
         XCTAssertTrue(element(identifier: "home.title").exists)

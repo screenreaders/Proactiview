@@ -10,6 +10,7 @@ actor GeminiLiveTransport {
         case interrupted
         case turnComplete
         case toolRequested(GeminiServerMessage.ToolCall)
+        case serverInputModalities([String])
         case mediaDropped(String, Int)
         case mediaSent(String, Int)
         case mediaMetrics(String)
@@ -172,6 +173,9 @@ actor GeminiLiveTransport {
         }
         for chunk in message.audioChunks { continuation?.yield(.audio(chunk)) }
         for call in message.toolCalls { continuation?.yield(.toolRequested(call)) }
+        if let modalities = message.inputModalities {
+            continuation?.yield(.serverInputModalities(modalities))
+        }
         if message.turnComplete { continuation?.yield(.turnComplete) }
         if let delay = message.goAwayDelay, resumptionHandle != nil {
             Task { [weak self] in
@@ -269,7 +273,7 @@ actor GeminiLiveTransport {
                 if sentAudio == 1 || sentAudio.isMultiple(of: 100) {
                     continuation?.yield(.mediaSent("audio", sentAudio))
                     continuation?.yield(.mediaMetrics(
-                        "wysyłka: typ=audio liczba=\(sentAudio) opóźnienieMs=\(latencyMs) " +
+                        "WebSocket send lokalny: typ=audio liczba=\(sentAudio) opóźnienieMs=\(latencyMs) " +
                         "pozostało=\(mediaQueue.count) bajty=\(queuedMediaBytes)"
                     ))
                 }
@@ -277,7 +281,7 @@ actor GeminiLiveTransport {
                 sentVideo += 1
                 continuation?.yield(.mediaSent("wideo", sentVideo))
                 continuation?.yield(.mediaMetrics(
-                    "wysyłka: typ=wideo liczba=\(sentVideo) opóźnienieMs=\(latencyMs) " +
+                    "WebSocket send lokalny: typ=wideo liczba=\(sentVideo) opóźnienieMs=\(latencyMs) " +
                     "pozostało=\(mediaQueue.count) bajty=\(queuedMediaBytes)"
                 ))
             }
