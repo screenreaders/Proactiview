@@ -85,7 +85,14 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
         diagnosticsLink.tap()
 
+        let metaConnectionTest = element(identifier: "diagnostics.meta.connection-test")
+        XCTAssertTrue(metaConnectionTest.waitForExistence(timeout: 5))
+
         let clearButton = element(identifier: "diagnostics.clear-logs")
+        for _ in 0..<8 {
+            if clearButton.exists { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(clearButton.waitForExistence(timeout: 5))
         XCTAssertEqual(clearButton.label, "Wyczyść logi diagnostyczne")
         XCTAssertTrue(clearButton.isHittable)
