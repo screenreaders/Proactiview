@@ -460,15 +460,15 @@ class MetaVoiceInvocationSourceContractTests(unittest.TestCase):
 
 
 class MetaAuthorCreditContractTests(unittest.TestCase):
-    def test_exact_accessible_meta_contact_preserves_original_author(self) -> None:
+    def test_settings_remove_author_and_meta_contact_blocks(self) -> None:
         root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
-        self.assertIn(
-            'Link("screenreaders@gmail.com", destination: URL(string: "mailto:screenreaders@gmail.com")!)',
-            root_view,
-        )
-        self.assertIn('Text("Tadeusz Rogowski")', root_view)
-        self.assertIn('Text("Ray-Ban Meta")', root_view)
-        self.assertIn('Text("Paulina Gajoch")', root_view)
+        settings = root_view.split('Section(L("settings.about_section")) {', 1)[1].split(".id(localizationRevision)", 1)[0]
+        self.assertNotIn("Paulina Gajoch", settings)
+        self.assertNotIn("paulinagajoch@gmail.com", settings)
+        self.assertNotIn("Tadeusz Rogowski", settings)
+        self.assertNotIn("Ray-Ban Meta", settings)
+        self.assertNotIn("screenreaders@gmail.com", settings)
+        self.assertIn('Text("Kazimierz Parzych")', settings)
 
 
 class MetaRegistrationButtonContractTests(unittest.TestCase):
@@ -501,7 +501,14 @@ class MetaDeviceAvailabilityContractTests(unittest.TestCase):
         self.assertNotIn("isDeviceConnected", availability)
         self.assertIn("deviceForIdentifier($0)?.linkState == .connected", connection)
         self.assertNotIn("availabilityStatus", connection)
-        self.assertIn('L("settings.meta_connection")', root_view)
+        self.assertIn('L("settings.meta_connection_test")', root_view)
+        self.assertIn('L("settings.meta_registration_start")', root_view)
+        polish = (ROOT / "Apple/Resources/pl.lproj/Localizable.strings").read_text(encoding="utf-8")
+        self.assertIn('"settings.meta_registration_hint" = "Otwiera Meta AI, aby zarejestrować Vena AI, a następnie wraca do tej aplikacji.";', polish)
+        self.assertIn('"settings.camera_source_auto_info" = "Gdy opcja jest włączona, Vena AI czeka na ustalenie stanu okularów, wybiera połączone okulary, a w przeciwnym razie używa aparatu iPhone’a.";', polish)
+        french = (ROOT / "Apple/Resources/fr.lproj/Localizable.strings").read_text(encoding="utf-8")
+        self.assertIn('"settings.meta_registration_start" = "Zarejestruj Vena AI w Meta AI";', polish)
+        self.assertIn('"settings.meta_registration_start" = "Inscrire Proactiview auprès de Meta AI";', french)
         self.assertIn('L("settings.meta_detected")', root_view)
         self.assertIn('L("meta.detection_unknown")', root_view)
 

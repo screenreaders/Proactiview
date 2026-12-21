@@ -167,11 +167,11 @@
 "settings.camera_quality_medium" = "Średnia";
 "settings.camera_quality_high" = "Wysoka";
 "settings.camera_source_auto" = "Automatycznie używaj połączonych okularów Meta";
-"settings.camera_source_auto_info" = "Gdy opcja jest włączona, Proactiview czeka na ustalenie stanu okularów, wybiera połączone okulary, a w przeciwnym razie używa aparatu iPhone’a.";
+"settings.camera_source_auto_info" = "Gdy opcja jest włączona, Vena AI czeka na ustalenie stanu okularów, wybiera połączone okulary, a w przeciwnym razie używa aparatu iPhone’a.";
 "settings.meta_section" = "Okulary Meta";
 "settings.meta_registration" = "Stan rejestracji";
-"settings.meta_registration_start" = "Rejestruj Proactiview w Meta AI";
-"settings.meta_registration_hint" = "Otwiera Meta AI, aby zarejestrować Proactiview, a następnie wraca do tej aplikacji.";
+"settings.meta_registration_start" = "Zarejestruj Vena AI w Meta AI";
+"settings.meta_registration_hint" = "Otwiera Meta AI, aby zarejestrować Vena AI, a następnie wraca do tej aplikacji.";
 "settings.meta_registration_unregister" = "Wyrejestruj aplikację z Meta AI";
 "settings.meta_registration_unregister_hint" = "Otwiera oficjalny proces wyrejestrowania. Po powrocie zarejestruj aplikację ponownie i poproś o dostęp do kamery.";
 "settings.meta_registration_unregister_question" = "Czy rozpocząć wyrejestrowanie Proactiview z Meta AI? Po zakończeniu możesz zarejestrować aplikację ponownie.";

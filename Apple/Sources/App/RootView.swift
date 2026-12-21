@@ -1245,23 +1245,6 @@ private struct SettingsView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(L("settings.original_author"))
-                        .font(.headline)
-                    Text("Paulina Gajoch")
-                    Link("paulinagajoch@gmail.com", destination: URL(string: "mailto:paulinagajoch@gmail.com")!)
-                }
-                .padding(.vertical, 4)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("settings.meta_credit"))
-                        .font(.headline)
-                    Text("Tadeusz Rogowski")
-                    Text("Ray-Ban Meta")
-                    Link("screenreaders@gmail.com", destination: URL(string: "mailto:screenreaders@gmail.com")!)
-                }
-                .padding(.vertical, 4)
-
-                VStack(alignment: .leading, spacing: 4) {
                     Text(L("settings.apple_version"))
                         .font(.headline)
                     Text("Kazimierz Parzych")

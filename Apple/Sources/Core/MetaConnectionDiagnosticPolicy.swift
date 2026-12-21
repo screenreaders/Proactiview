@@ -10,6 +10,7 @@ enum CameraDiagnosticStage: String, CaseIterable {
     case cameraPermissionDenied = "camera_permission_denied"
     case sessionCreate = "session_create"
     case sessionStart = "session_start"
+    case glassesAppUpdateRequired = "glasses_app_update_required"
     case sessionPaused = "session_paused"
     case cameraCapability = "camera_capability"
     case streamStart = "stream_start"

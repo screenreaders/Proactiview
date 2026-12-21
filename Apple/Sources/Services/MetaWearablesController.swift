@@ -57,7 +57,7 @@ enum MetaWearablesDiagnosticCode {
         case .dwaUnavailable: "session_dwa_unavailable"
         case .insufficientSDKVersion: "session_insufficient_sdk_version"
         case .dwaOutOfStuRange: "session_dwa_out_of_stu_range"
-        case .notRegistered: "session_not_registered"
+        case .notRegistered: "session_app_not_registered"
         case .deviceNotWorn: "session_device_not_worn"
         @unknown default: "session_unknown_error"
         }

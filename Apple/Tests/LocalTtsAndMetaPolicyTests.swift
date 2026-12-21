@@ -25,6 +25,7 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
                 "camera_permission_denied",
                 "session_create",
                 "session_start",
+                "glasses_app_update_required",
                 "session_paused",
                 "camera_capability",
                 "stream_start",
@@ -48,6 +49,14 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertEqual(
             MetaWearablesDiagnosticCode.stream(.videoStreamingError),
             "stream_video_error"
+        )
+        XCTAssertEqual(
+            MetaWearablesDiagnosticCode.session(.datAppOnTheGlassesUpdateRequired),
+            "session_glasses_app_update_required"
+        )
+        XCTAssertEqual(
+            MetaWearablesDiagnosticCode.session(.notRegistered),
+            "session_app_not_registered"
         )
         XCTAssertEqual(
             MetaWearablesDiagnosticCode.session(.deviceNotWorn),
