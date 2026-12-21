@@ -41,6 +41,17 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         )
     }
 
+    func testMetaSessionGenerationRejectsCallbacksFromAnOlderSession() {
+        var generation = MetaCameraSessionGeneration()
+        let first = generation.beginNewSession()
+        XCTAssertTrue(generation.isCurrent(first))
+
+        generation.invalidate()
+        let second = generation.beginNewSession()
+        XCTAssertFalse(generation.isCurrent(first))
+        XCTAssertTrue(generation.isCurrent(second))
+    }
+
     func testMetaSdkDiagnosticCodesAreClosedAndOmitAssociatedDetails() {
         XCTAssertEqual(
             MetaWearablesDiagnosticCode.stream(.localNetworkPermissionDenied),

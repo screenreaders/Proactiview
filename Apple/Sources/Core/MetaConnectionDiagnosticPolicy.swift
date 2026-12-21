@@ -26,6 +26,25 @@ enum CameraDiagnosticStage: String, CaseIterable {
     var code: String { rawValue }
 }
 
+struct MetaCameraSessionGeneration {
+    private(set) var value: UInt64 = 0
+
+    mutating func beginNewSession() -> UInt64 {
+        value &+= 1
+        return value
+    }
+
+    @discardableResult
+    mutating func invalidate() -> UInt64 {
+        value &+= 1
+        return value
+    }
+
+    func isCurrent(_ generation: UInt64) -> Bool {
+        generation == value
+    }
+}
+
 enum MetaConnectionDiagnosticPolicy {
     enum AvailabilityStatus: Equatable {
         case unknown

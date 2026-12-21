@@ -279,6 +279,24 @@ class DiagnosticLogContractTests(unittest.TestCase):
         self.assertIn("lastConnectionDiagnosticErrorCode == nil", stopped_handler)
         self.assertIn('lastConnectionDiagnosticErrorCode = "stream_stopped_without_error"', stopped_handler)
 
+    def test_stale_meta_session_callbacks_cannot_mutate_the_new_camera_session(self) -> None:
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        policy = (ROOT / "Apple/Sources/Core/MetaConnectionDiagnosticPolicy.swift").read_text(encoding="utf-8")
+        self.assertIn("MetaCameraSessionGeneration", policy)
+        self.assertIn("sessionCallbackGeneration.beginNewSession()", controller)
+        self.assertIn("sessionCallbackGeneration.invalidate()", controller)
+        self.assertIn("handleUnexpectedSessionStop(generation: generation)", controller)
+        self.assertIn("handleUnexpectedSessionError(error, generation: generation)", controller)
+        self.assertIn("handleUnexpectedSessionStop(generation: UInt64)", controller)
+        self.assertIn("handleUnexpectedSessionError(_ error: DeviceSessionError, generation: UInt64)", controller)
+        self.assertGreaterEqual(controller.count("sessionCallbackGeneration.isCurrent(generation)"), 4)
+        self.assertIn("publishFrame(jpeg, generation: generation)", controller)
+        stop = controller.split("func stopCamera() async -> Bool {", 1)[1]
+        self.assertLess(stop.index("sessionCallbackGeneration.invalidate()"), stop.index("sessionTask?.cancel()"))
+        stopped = controller.split("private func handleUnexpectedSessionStop(generation: UInt64) async {", 1)[1]
+        self.assertIn("let cleanupGeneration = sessionCallbackGeneration.invalidate()", stopped)
+        self.assertIn("sessionCallbackGeneration.isCurrent(cleanupGeneration)", stopped)
+
     def test_voice_http_402_has_specific_no_retry_diagnostic(self) -> None:
         service = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
         self.assertIn('if status == 402', service)
