@@ -22,7 +22,7 @@
 - Signing is required to install an app on a physical iPhone. The CI test IPA is intentionally unsigned.
 - A Gemini API key entered by the user at runtime; it is not included in the repository or IPA.
 
-The app uses marketing version 0.1.0 and reads its build number from repository-level `version.properties`; Android uses monotonic versionCode 31.
+The app uses marketing version 0.1.0 and reads its build number from repository-level `version.properties`; Android uses monotonic versionCode 32.
 
 ## Generate and open the project
 
@@ -67,7 +67,9 @@ Its desktop version remains 4.1.0, build 3; mobile version changes do not update
 
 ## Meta glasses test build
 
-The existing GitHub Actions workflow generates the project, tests the Meta scheme on an iOS simulator, archives the iPhone app, validates its metadata and device platform, and packages an unsigned `VENA-AI-META-0.1.0-build-10-unsigned.ipa`. It does not use Apple signing certificates, provisioning profiles, or production Meta credentials. The workflow reads shared mobile metadata and validates the archived app's version, build, and bundle identifier before packaging.
+The existing GitHub Actions workflow generates the project, tests the Meta scheme on an iOS simulator, archives the iPhone app, validates its metadata and device platform, and packages an unsigned `VENA-AI-META-0.1.0-build-<n>-unsigned.ipa`. It does not use Apple signing certificates, provisioning profiles, or production Meta credentials. The workflow reads shared mobile metadata and validates the archived app's version, build, and bundle identifier before packaging.
+
+For local Developer Mode/sideload testing, this target declares `com.meta.ar.wearable` and the `external-accessory` background mode to use the Bluetooth Classic transport from the working Gemini reference app. Meta's SDK selects Bluetooth Classic when these declarations are present; this path does not need the paid Wi-Fi capabilities, so the target's entitlements file is intentionally empty. Bluetooth Classic has lower bandwidth and can deliver lower frame rate/resolution. It is a development route: App Store review requires MFi authorization for this protocol. A store-distributed build must remove both Bluetooth Classic declarations and use the signed Wi-Fi capabilities instead. See [Meta SDK issue #276](https://github.com/meta/meta-wearables-dat-ios/issues/276) for the transport guidance and caveats.
 
 For a device test, install the Meta AI companion app and pair the glasses. In Meta AI, open **Settings > Your glasses > Developer Mode** and enable Developer Mode for the glasses. Meta may also require the Meta AI account to be authorized as a test user for a verified Wearables Developer Center project. This variant uses Meta Developer Mode values (`MetaAppID=0`, `ClientToken=0`); do not replace them with real credentials in this public repository.
 

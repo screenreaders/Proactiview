@@ -195,6 +195,10 @@ jobs:
           test "$MWDAT_CLIENT_TOKEN" = '0'
           test "$MWDAT_SCHEME" = 'proactiviewmeta://'
 
+          META_ACCESSORY_PROTOCOL=$(/usr/libexec/PlistBuddy -c 'Print :UISupportedExternalAccessoryProtocols:0' "$INFO")
+          test "$META_ACCESSORY_PROTOCOL" = 'com.meta.ar.wearable'
+          /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$INFO" | grep -Fq 'external-accessory'
+
           PACKAGE="$RUNNER_TEMP/ipa-package"
           IPA="$RUNNER_TEMP/VENA-AI-META-${APP_VERSION}-build-${BUILD_NUMBER}-unsigned.ipa"
           mkdir -p "$PACKAGE/Payload"
@@ -213,6 +217,7 @@ jobs:
             printf 'Minimum iOS: %s\n' "$MINIMUM_IOS"
             printf 'Platform: %s\n' "$PLATFORM"
             printf 'Meta mode: Developer Mode (App ID and Client Token are 0)\n'
+            printf 'Camera transport: Bluetooth Classic via com.meta.ar.wearable (development/sideload only)\n'
             printf 'Signing: unsigned; a trusted local signer is required for device installation\n'
             printf 'IPA SHA-256: %s\n' "$(awk '{print $1}' "$RUNNER_TEMP/ipa-sha256.txt")"
             printf 'IPA size (bytes): %s\n' "$(stat -f '%z' "$IPA")"

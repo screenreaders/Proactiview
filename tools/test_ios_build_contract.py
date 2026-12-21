@@ -178,6 +178,42 @@ class MobileVersionContractTests(unittest.TestCase):
         )
 
 
+class MetaBluetoothClassicTransportContractTests(unittest.TestCase):
+    def test_meta_development_build_declares_the_reference_bluetooth_classic_transport(self) -> None:
+        project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
+        target = project.split("  Proactiview-iOS-Meta:\n", 1)[1].split("\n  Proactiview-macOS:", 1)[0]
+
+        self.assertRegex(
+            target,
+            r"(?m)^\s*UISupportedExternalAccessoryProtocols:\s*$",
+            "The Meta iOS target must opt into the glasses' Bluetooth Classic transport.",
+        )
+        self.assertRegex(
+            target,
+            r"(?m)^\s*-\s*com\.meta\.ar\.wearable\s*$",
+            "The Meta accessory protocol must match the working Gemini reference IPA.",
+        )
+        background_modes = target.split("        UIBackgroundModes:\n", 1)[1].split(
+            "        CFBundleURLTypes:", 1
+        )[0]
+        self.assertIn("          - external-accessory", background_modes)
+
+        entitlements = (ROOT / "Apple/Supporting/Proactiview-iOS-Meta.entitlements").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("com.apple.developer.networking.HotspotConfiguration", entitlements)
+        self.assertNotIn("com.apple.developer.networking.wifi-info", entitlements)
+
+        archive_validation = workflow_step("Validate archive and package unsigned IPA")
+        self.assertIn("Print :UISupportedExternalAccessoryProtocols:0", archive_validation)
+        self.assertIn("test \"$META_ACCESSORY_PROTOCOL\" = 'com.meta.ar.wearable'", archive_validation)
+        self.assertIn("grep -Fq 'external-accessory'", archive_validation)
+        self.assertIn(
+            "Camera transport: Bluetooth Classic via com.meta.ar.wearable (development/sideload only)",
+            archive_validation,
+        )
+
+
 class GeminiSystemPromptParityContractTests(unittest.TestCase):
     def test_ios_loads_polish_system_prompt_from_the_android_shared_resource(self):
         project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
