@@ -408,6 +408,17 @@ class MetaRegistrationResetContractTests(unittest.TestCase):
         self.assertIn("hasCameraPermission = false", controller)
         self.assertIn("hasCheckedCameraPermission = false", controller)
 
+    def test_already_registered_response_synchronizes_state_without_unregistering(self) -> None:
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        registration = controller.split("func startRegistration() async throws", 1)[1].split(
+            "func startUnregistration()", 1
+        )[0]
+
+        self.assertIn("if wearables.registrationState == .registered", registration)
+        self.assertIn("catch let error as RegistrationError where error == .alreadyRegistered", registration)
+        self.assertGreaterEqual(registration.count("updateRegistrationState(.registered)"), 2)
+        self.assertNotIn("startUnregistration()", registration)
+
     def test_unregister_stops_camera_before_handoff(self) -> None:
         controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
         unregistration = controller.split("func startUnregistration() async throws", 1)[1].split("func handleURL", 1)[0]

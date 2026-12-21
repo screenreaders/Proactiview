@@ -203,7 +203,15 @@ final class MetaWearablesController: ObservableObject {
 
     func startRegistration() async throws {
         guard let wearables else { throw MetaWearablesError.sdkNotConfigured }
-        try await wearables.startRegistration()
+        if wearables.registrationState == .registered {
+            updateRegistrationState(.registered)
+            return
+        }
+        do {
+            try await wearables.startRegistration()
+        } catch let error as RegistrationError where error == .alreadyRegistered {
+            updateRegistrationState(.registered)
+        }
     }
 
     func startUnregistration() async throws {
