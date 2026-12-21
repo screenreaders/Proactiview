@@ -555,7 +555,8 @@ final class MetaWearablesController: ObservableObject {
                 case .stopped:
                     guard self.isConnectionDiagnosticRunning,
                           self.lastConnectionDiagnosticStage != .sessionStop,
-                          self.lastConnectionDiagnosticStage != .complete else { return }
+                          self.lastConnectionDiagnosticStage != .complete,
+                          self.lastConnectionDiagnosticErrorCode == nil else { return }
                     self.lastConnectionDiagnosticErrorCode = "stream_stopped_without_error"
                     self.lastConnectionDiagnosticStage = .streamFailure
                     VoicePreviewDiagnostics.write(

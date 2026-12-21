@@ -273,6 +273,12 @@ class DiagnosticLogContractTests(unittest.TestCase):
         self.assertIn('stream_local_network_permission_denied', tests)
         self.assertIn('private diagnostic detail', tests)
 
+    def test_stream_stopped_does_not_replace_a_specific_stream_error(self) -> None:
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        stopped_handler = controller.split("case .stopped:", 1)[1].split("default:", 1)[0]
+        self.assertIn("lastConnectionDiagnosticErrorCode == nil", stopped_handler)
+        self.assertIn('lastConnectionDiagnosticErrorCode = "stream_stopped_without_error"', stopped_handler)
+
     def test_voice_http_402_has_specific_no_retry_diagnostic(self) -> None:
         service = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
         self.assertIn('if status == 402', service)
