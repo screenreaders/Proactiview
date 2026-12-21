@@ -183,8 +183,9 @@ final class AppModel: ObservableObject {
         catch { presentedError = error.localizedDescription }
     }
 
-    func openMetaGlassesAppUpdate() {
-        metaWearables.openGlassesAppUpdate()
+    func openMetaGlassesAppUpdate() async {
+        do { try await metaWearables.openGlassesAppUpdate() }
+        catch { presentedError = error.localizedDescription }
     }
 
     func requestMetaCameraPermission() async {

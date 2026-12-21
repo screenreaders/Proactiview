@@ -479,8 +479,8 @@ class MetaGlassesUpdateRecoveryContractTests(unittest.TestCase):
 
         self.assertIn('case .datAppOnTheGlassesUpdateRequired: "session_glasses_app_update_required"', controller)
         self.assertIn("isGlassesAppUpdateRequired = error == .datAppOnTheGlassesUpdateRequired", controller)
-        self.assertIn("func openGlassesAppUpdate()", controller)
-        self.assertIn("wearables.openDATGlassesAppUpdate()", controller)
+        self.assertIn("func openGlassesAppUpdate() async throws", controller)
+        self.assertIn("try await wearables.openDATGlassesAppUpdate()", controller)
         self.assertIn("sessionStartOutcome == .glassesAppUpdateRequired", controller)
         self.assertIn('case .glassesAppUpdateRequired: "session_glasses_app_update_required"', controller)
         self.assertIn('case glassesAppUpdateRequired = "glasses_app_update_required"', policy)

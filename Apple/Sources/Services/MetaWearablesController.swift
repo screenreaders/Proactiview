@@ -218,12 +218,9 @@ final class MetaWearablesController: ObservableObject {
         try await wearables.startUnregistration()
     }
 
-    func openGlassesAppUpdate() {
-        guard let wearables else {
-            lastError = L("meta.sdk_configuration_failed")
-            return
-        }
-        wearables.openDATGlassesAppUpdate()
+    func openGlassesAppUpdate() async throws {
+        guard let wearables else { throw MetaWearablesError.sdkNotConfigured }
+        try await wearables.openDATGlassesAppUpdate()
     }
 
     func handleURL(_ url: URL) async throws -> Bool {

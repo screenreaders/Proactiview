@@ -49,7 +49,7 @@ struct RootView: View {
             if model.metaWearables.isGlassesAppUpdateRequired {
                 Button(L("settings.meta_app_update_open")) {
                     model.presentedError = nil
-                    model.openMetaGlassesAppUpdate()
+                    Task { await model.openMetaGlassesAppUpdate() }
                 }
             }
 #endif
@@ -1520,7 +1520,7 @@ private struct MetaWearablesSettingsSection: View {
                 Text(L("settings.meta_app_update_required"))
                     .accessibilityIdentifier("settings.meta.glasses-update-required")
                 Button(L("settings.meta_app_update_open")) {
-                    model.openMetaGlassesAppUpdate()
+                    Task { await model.openMetaGlassesAppUpdate() }
                 }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("settings.meta.open-glasses-update")
