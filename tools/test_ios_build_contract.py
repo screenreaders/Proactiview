@@ -471,6 +471,31 @@ class MetaAuthorCreditContractTests(unittest.TestCase):
         self.assertIn('Text("Kazimierz Parzych")', settings)
 
 
+class MetaGlassesUpdateRecoveryContractTests(unittest.TestCase):
+    def test_update_required_session_error_offers_user_initiated_meta_ai_update(self) -> None:
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        policy = (ROOT / "Apple/Sources/Core/MetaConnectionDiagnosticPolicy.swift").read_text(encoding="utf-8")
+
+        self.assertIn('case .datAppOnTheGlassesUpdateRequired: "session_glasses_app_update_required"', controller)
+        self.assertIn("isGlassesAppUpdateRequired = error == .datAppOnTheGlassesUpdateRequired", controller)
+        self.assertIn("func openGlassesAppUpdate()", controller)
+        self.assertIn("wearables.openDATGlassesAppUpdate()", controller)
+        self.assertIn("sessionStartOutcome == .glassesAppUpdateRequired", controller)
+        self.assertIn('case .glassesAppUpdateRequired: "session_glasses_app_update_required"', controller)
+        self.assertIn('case glassesAppUpdateRequired = "glasses_app_update_required"', policy)
+        self.assertIn('if controller.isGlassesAppUpdateRequired {', root_view)
+        self.assertIn('Button(L("settings.meta_app_update_open"))', root_view)
+        self.assertIn("model.openMetaGlassesAppUpdate()", root_view)
+        self.assertIn("model.metaWearables.isGlassesAppUpdateRequired", root_view)
+        self.assertIn('"settings.meta_app_update_open" = "Otwórz aktualizację aplikacji na okularach w Meta AI";',
+                      (ROOT / "Apple/Resources/pl.lproj/Localizable.strings").read_text(encoding="utf-8"))
+        for resource in (ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"):
+            localized_strings = resource.read_text(encoding="utf-8")
+            self.assertIn('"settings.meta_app_update_required" = ', localized_strings, str(resource))
+            self.assertIn('"settings.meta_app_update_open" = ', localized_strings, str(resource))
+
+
 class MetaRegistrationButtonContractTests(unittest.TestCase):
     def test_registration_is_a_named_button_that_starts_meta_ai_registration(self) -> None:
         root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")

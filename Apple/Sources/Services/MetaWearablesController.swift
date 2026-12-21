@@ -76,6 +76,7 @@ enum MetaWearablesDiagnosticCode {
         case .noConnectedGlasses: "glasses_not_connected"
         case .cameraPermissionRequired: "camera_permission_required"
         case .sessionStartTimeout: "session_start_timeout"
+        case .glassesAppUpdateRequired: "session_glasses_app_update_required"
         case .sessionStopTimeout: "session_stop_timeout"
         case .cameraUnavailable: "camera_unavailable"
         case .cameraBusy: "camera_busy"
@@ -94,6 +95,14 @@ enum MetaWearablesDiagnosticCode {
     }
 }
 
+private enum MetaSessionStartOutcome: Equatable, Sendable {
+    case started
+    case stopped
+    case failed
+    case glassesAppUpdateRequired
+    case timedOut
+}
+
 @MainActor
 final class MetaWearablesController: ObservableObject {
     @Published private(set) var registrationState: RegistrationState
@@ -101,6 +110,7 @@ final class MetaWearablesController: ObservableObject {
     @Published private(set) var hasCameraPermission = false
     @Published private(set) var hasCheckedCameraPermission = false
     @Published private(set) var hasCheckedConnectionStatus = false
+    @Published private(set) var isGlassesAppUpdateRequired = false
     @Published private(set) var availabilityStatus = MetaConnectionDiagnosticPolicy.AvailabilityStatus.unknown
     @Published private(set) var isConnectionDiagnosticRunning = false
     @Published private(set) var lastError: String?
@@ -141,6 +151,7 @@ final class MetaWearablesController: ObservableObject {
         case failed
         case frameDecodeFailed
     }
+
 
     var lastConnectionDiagnosticStageCode: String { lastConnectionDiagnosticStage.code }
 
@@ -205,6 +216,14 @@ final class MetaWearablesController: ObservableObject {
             throw MetaWearablesError.sessionStopTimeout
         }
         try await wearables.startUnregistration()
+    }
+
+    func openGlassesAppUpdate() {
+        guard let wearables else {
+            lastError = L("meta.sdk_configuration_failed")
+            return
+        }
+        wearables.openDATGlassesAppUpdate()
     }
 
     func handleURL(_ url: URL) async throws -> Bool {
@@ -307,6 +326,7 @@ final class MetaWearablesController: ObservableObject {
         }
 
         lastConnectionDiagnosticErrorCode = nil
+        isGlassesAppUpdateRequired = false
         lastConnectionDiagnosticStage = .appRegistration
         if let preflight = MetaConnectionDiagnosticPolicy.preflight(
             registered: registrationState == .registered,
@@ -374,6 +394,11 @@ final class MetaWearablesController: ObservableObject {
             return result
         } catch {
             continuation.finish()
+            let isAppUpdateRequired = (error as? DeviceSessionError) == .datAppOnTheGlassesUpdateRequired
+            if isAppUpdateRequired {
+                isGlassesAppUpdateRequired = true
+                lastConnectionDiagnosticStage = .glassesAppUpdateRequired
+            }
             let stageBeforeStop = lastConnectionDiagnosticStage
             lastConnectionDiagnosticStage = .sessionStop
             guard await stopCamera() else {
@@ -465,10 +490,22 @@ final class MetaWearablesController: ObservableObject {
         }
         if allowDuringDiagnostic { lastConnectionDiagnosticStage = .sessionStart }
         try session.start()
-        guard await waitForSessionStart(startStates, errors: startErrors) else {
+        let sessionStartOutcome = await waitForSessionStart(startStates, errors: startErrors)
+        guard sessionStartOutcome == .started else {
+            if sessionStartOutcome == .glassesAppUpdateRequired {
+                isGlassesAppUpdateRequired = true
+                if allowDuringDiagnostic {
+                    lastConnectionDiagnosticErrorCode = "session_glasses_app_update_required"
+                    lastConnectionDiagnosticStage = .glassesAppUpdateRequired
+                }
+            }
             await stopCamera()
+            if sessionStartOutcome == .glassesAppUpdateRequired {
+                throw MetaWearablesError.glassesAppUpdateRequired
+            }
             throw MetaWearablesError.sessionStartTimeout
         }
+        isGlassesAppUpdateRequired = false
 
         let configuration = StreamConfiguration(
             videoCodec: .raw,
@@ -636,6 +673,11 @@ final class MetaWearablesController: ObservableObject {
     }
 
     private func diagnosticResult(for error: Error) -> MetaConnectionDiagnosticPolicy.Result {
+        if let sessionError = error as? DeviceSessionError {
+            return sessionError == .datAppOnTheGlassesUpdateRequired
+                ? .glassesAppUpdateRequired
+                : .cameraStreamFailed
+        }
         guard let error = error as? MetaWearablesError else { return .cameraStreamFailed }
         switch error {
         case .appNotRegistered:
@@ -646,6 +688,8 @@ final class MetaWearablesController: ObservableObject {
             return .cameraPermissionRequired
         case .sessionStopTimeout:
             return .cameraStopFailed
+        case .glassesAppUpdateRequired:
+            return .glassesAppUpdateRequired
         case .sdkNotConfigured:
             return .unavailable
         case .cameraBusy:
@@ -661,6 +705,7 @@ final class MetaWearablesController: ObservableObject {
         case .connectionUnknown, .glassesNotConnected: .deviceConnection
         case .appNotRegistered: .appRegistration
         case .cameraPermissionRequired: .cameraPermissionDenied
+        case .glassesAppUpdateRequired: .glassesAppUpdateRequired
         case .cameraStreamOK: .complete
         case .cameraStreamFailed, .cameraStreamTimeout: .firstFrame
         case .cameraStopFailed: .sessionStop
@@ -671,26 +716,30 @@ final class MetaWearablesController: ObservableObject {
     private func waitForSessionStart(
         _ states: AsyncStream<DeviceSessionState>,
         errors: AsyncStream<DeviceSessionError>
-    ) async -> Bool {
-        await withTaskGroup(of: Bool.self) { group in
+    ) async -> MetaSessionStartOutcome {
+        await withTaskGroup(of: MetaSessionStartOutcome.self) { group in
             group.addTask {
                 for await state in states {
-                    if state == .started { return true }
-                    if state == .stopped { return false }
+                    if state == .started { return .started }
+                    if state == .stopped { return .stopped }
                 }
-                return false
+                return .stopped
             }
             group.addTask {
-                for await _ in errors { return false }
-                return false
+                for await error in errors {
+                    return error == .datAppOnTheGlassesUpdateRequired
+                        ? .glassesAppUpdateRequired
+                        : .failed
+                }
+                return .failed
             }
             group.addTask {
                 try? await Task.sleep(for: .seconds(15))
-                return false
+                return .timedOut
             }
-            let started = await group.next() ?? false
+            let outcome = await group.next() ?? .timedOut
             group.cancelAll()
-            return started
+            return outcome
         }
     }
 
@@ -814,12 +863,16 @@ final class MetaWearablesController: ObservableObject {
 
     private func handleUnexpectedSessionError(_ error: DeviceSessionError) {
         guard deviceSession != nil else { return }
+        isGlassesAppUpdateRequired = error == .datAppOnTheGlassesUpdateRequired
         let safeCode = MetaWearablesDiagnosticCode.session(error)
         VoicePreviewDiagnostics.write("meta session error code=\(safeCode)")
         if isConnectionDiagnosticRunning {
             guard lastConnectionDiagnosticStage != .sessionStop,
                   lastConnectionDiagnosticStage != .complete else { return }
             lastConnectionDiagnosticErrorCode = safeCode
+            if isGlassesAppUpdateRequired {
+                lastConnectionDiagnosticStage = .glassesAppUpdateRequired
+            }
             if lastConnectionDiagnosticStage == .firstFrame
                 || lastConnectionDiagnosticStage == .frameDecode
                 || lastConnectionDiagnosticStage == .sessionPaused
@@ -840,6 +893,7 @@ private enum MetaWearablesError: LocalizedError {
     case noConnectedGlasses
     case cameraPermissionRequired
     case sessionStartTimeout
+    case glassesAppUpdateRequired
     case sessionStopTimeout
     case cameraUnavailable
     case cameraBusy
@@ -855,6 +909,8 @@ private enum MetaWearablesError: LocalizedError {
             return L("meta.camera_permission_required")
         case .sessionStartTimeout:
             return L("meta.session_timeout")
+        case .glassesAppUpdateRequired:
+            return L("settings.meta_app_update_required")
         case .sessionStopTimeout:
             return L("meta.session_stop_timeout")
         case .cameraUnavailable:

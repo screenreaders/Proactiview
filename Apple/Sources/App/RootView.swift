@@ -45,9 +45,23 @@ struct RootView: View {
             get: { model.presentedError != nil },
             set: { if !$0 { model.presentedError = nil } }
         )) {
+#if os(iOS) && canImport(MWDATCore) && canImport(MWDATCamera)
+            if model.metaWearables.isGlassesAppUpdateRequired {
+                Button(L("settings.meta_app_update_open")) {
+                    model.presentedError = nil
+                    model.openMetaGlassesAppUpdate()
+                }
+            }
+#endif
             Button("OK", role: .cancel) {}
         } message: {
+#if os(iOS) && canImport(MWDATCore) && canImport(MWDATCamera)
+            Text(model.metaWearables.isGlassesAppUpdateRequired
+                 ? L("settings.meta_app_update_required")
+                 : model.presentedError ?? "")
+#else
             Text(model.presentedError ?? "")
+#endif
         }
     }
 
@@ -464,6 +478,7 @@ private struct DiagnosticsView: View {
         case .appNotRegistered: "settings.meta_connection_test_unregistered"
         case .glassesNotConnected: "settings.meta_connection_test_disconnected"
         case .cameraPermissionRequired: "settings.meta_connection_test_permission"
+        case .glassesAppUpdateRequired: "settings.meta_app_update_required"
         case .cameraStreamOK: "settings.meta_connection_test_success"
         case .cameraStreamFailed: "settings.meta_connection_test_failed"
         case .cameraStreamTimeout: "settings.meta_connection_test_timeout"
@@ -1501,6 +1516,15 @@ private struct MetaWearablesSettingsSection: View {
                 Text(L(diagnosticMessageKey(for: result)))
                     .accessibilityIdentifier("settings.meta.connection-test.status")
             }
+            if controller.isGlassesAppUpdateRequired {
+                Text(L("settings.meta_app_update_required"))
+                    .accessibilityIdentifier("settings.meta.glasses-update-required")
+                Button(L("settings.meta_app_update_open")) {
+                    model.openMetaGlassesAppUpdate()
+                }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("settings.meta.open-glasses-update")
+            }
 
             LabeledContent(L("settings.meta_camera_permission"), value: cameraPermissionStatus)
             Button(L("settings.meta_camera_permission_request")) {
@@ -1572,6 +1596,8 @@ private struct MetaWearablesSettingsSection: View {
             return "settings.meta_connection_test_disconnected"
         case .cameraPermissionRequired:
             return "settings.meta_connection_test_permission"
+        case .glassesAppUpdateRequired:
+            return "settings.meta_app_update_required"
         case .cameraStreamOK:
             return "settings.meta_connection_test_success"
         case .cameraStreamFailed:

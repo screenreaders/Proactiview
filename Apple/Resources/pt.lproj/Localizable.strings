@@ -181,6 +181,8 @@
 "common.yes" = "Sim";
 "common.no" = "Não";
 "settings.meta_connection_test" = "Testar conexão dos óculos";
+"settings.meta_app_update_required" = "É necessário atualizar o aplicativo nos óculos antes de iniciar a sessão.";
+"settings.meta_app_update_open" = "Abrir a atualização do aplicativo dos óculos no Meta AI";
 "settings.meta_connection_test_hint" = "Verifica o registro, o estado da conexão, a permissão da câmera e o recebimento de um quadro. O teste não envia imagens ao Gemini.";
 "settings.meta_connection_test_running" = "Verificando a conexão e a câmera dos óculos.";
 "settings.meta_connection_test_unavailable" = "Não foi possível iniciar o teste de conexão. Tente novamente.";

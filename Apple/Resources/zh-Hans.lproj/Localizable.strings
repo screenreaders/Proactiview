@@ -183,6 +183,8 @@
 "common.yes" = "是";
 "common.no" = "否";
 "settings.meta_connection_test" = "测试眼镜连接";
+"settings.meta_app_update_required" = "开始会话前必须更新眼镜上的应用。";
+"settings.meta_app_update_open" = "在 Meta AI 中打开眼镜应用更新";
 "settings.meta_connection_test_hint" = "检查注册状态、连接状态、相机权限以及是否收到一帧图像。测试不会将图像发送给 Gemini。";
 "settings.meta_connection_test_running" = "正在检查眼镜连接和相机。";
 "settings.meta_connection_test_unavailable" = "无法启动连接测试。请重试。";

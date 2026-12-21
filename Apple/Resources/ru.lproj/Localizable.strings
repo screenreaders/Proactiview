@@ -183,6 +183,8 @@
 "common.yes" = "Да";
 "common.no" = "Нет";
 "settings.meta_connection_test" = "Проверить подключение очков";
+"settings.meta_app_update_required" = "Перед началом сеанса необходимо обновить приложение на очках.";
+"settings.meta_app_update_open" = "Открыть обновление приложения для очков в Meta AI";
 "settings.meta_connection_test_hint" = "Проверяет регистрацию, состояние подключения, разрешение на камеру и получение одного кадра. Тест не отправляет изображения в Gemini.";
 "settings.meta_connection_test_running" = "Проверка подключения очков и камеры.";
 "settings.meta_connection_test_unavailable" = "Не удалось запустить проверку подключения. Попробуйте снова.";

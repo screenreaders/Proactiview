@@ -182,6 +182,8 @@
 "common.yes" = "Yes";
 "common.no" = "No";
 "settings.meta_connection_test" = "Test glasses connection";
+"settings.meta_app_update_required" = "The app on the glasses must be updated before the session can start.";
+"settings.meta_app_update_open" = "Open glasses app update in Meta AI";
 "settings.meta_connection_test_hint" = "Checks registration, connection state, camera permission, and receipt of one frame. The test does not send images to Gemini.";
 "settings.meta_connection_test_running" = "Checking the glasses connection and camera.";
 "settings.meta_connection_test_unavailable" = "Could not start the connection test. Try again.";

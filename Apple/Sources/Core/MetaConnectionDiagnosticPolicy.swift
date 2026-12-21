@@ -39,6 +39,7 @@ enum MetaConnectionDiagnosticPolicy {
         case appNotRegistered
         case glassesNotConnected
         case cameraPermissionRequired
+        case glassesAppUpdateRequired
         case cameraStreamOK
         case cameraStreamFailed
         case cameraStreamTimeout

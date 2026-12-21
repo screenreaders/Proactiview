@@ -183,6 +183,8 @@
 "common.yes" = "Sí";
 "common.no" = "No";
 "settings.meta_connection_test" = "Probar la conexión de las gafas";
+"settings.meta_app_update_required" = "Debes actualizar la aplicación de las gafas antes de iniciar la sesión.";
+"settings.meta_app_update_open" = "Abrir la actualización de la aplicación de las gafas en Meta AI";
 "settings.meta_connection_test_hint" = "Comprueba el registro, el estado de la conexión, el permiso de la cámara y la recepción de un fotograma. La prueba no envía imágenes a Gemini.";
 "settings.meta_connection_test_running" = "Comprobando la conexión y la cámara de las gafas.";
 "settings.meta_connection_test_unavailable" = "No se pudo iniciar la prueba de conexión. Inténtalo de nuevo.";

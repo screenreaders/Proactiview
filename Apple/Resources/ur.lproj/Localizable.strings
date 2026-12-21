@@ -183,6 +183,8 @@
 "common.yes" = "ہاں";
 "common.no" = "نہیں";
 "settings.meta_connection_test" = "چشموں کا کنکشن آزمائیں";
+"settings.meta_app_update_required" = "سیشن شروع کرنے سے پہلے عینک پر موجود ایپ کو اپ ڈیٹ کرنا ضروری ہے۔";
+"settings.meta_app_update_open" = "Meta AI میں عینک کی ایپ کی اپ ڈیٹ کھولیں";
 "settings.meta_connection_test_hint" = "رجسٹریشن، کنکشن کی حالت، کیمرے کی اجازت اور ایک فریم موصول ہونے کی جانچ کرتا ہے۔ یہ ٹیسٹ تصاویر Gemini کو نہیں بھیجتا۔";
 "settings.meta_connection_test_running" = "چشموں کے کنکشن اور کیمرے کی جانچ ہو رہی ہے۔";
 "settings.meta_connection_test_unavailable" = "کنکشن ٹیسٹ شروع نہیں ہو سکا۔ دوبارہ کوشش کریں۔";

@@ -183,6 +183,8 @@
 "common.yes" = "はい";
 "common.no" = "いいえ";
 "settings.meta_connection_test" = "グラスの接続をテスト";
+"settings.meta_app_update_required" = "セッションを開始する前に、グラス上のアプリを更新する必要があります。";
+"settings.meta_app_update_open" = "Meta AIでグラスのアプリ更新を開く";
 "settings.meta_connection_test_hint" = "登録状況、接続状態、カメラの許可、および1フレームの受信を確認します。このテストでは画像を Gemini に送信しません。";
 "settings.meta_connection_test_running" = "グラスの接続とカメラを確認しています。";
 "settings.meta_connection_test_unavailable" = "接続テストを開始できませんでした。もう一度お試しください。";

@@ -183,6 +183,8 @@
 "common.yes" = "हाँ";
 "common.no" = "नहीं";
 "settings.meta_connection_test" = "चश्मे का कनेक्शन जाँचें";
+"settings.meta_app_update_required" = "सेशन शुरू करने से पहले चश्मे पर मौजूद ऐप को अपडेट करना होगा।";
+"settings.meta_app_update_open" = "Meta AI में चश्मे के ऐप का अपडेट खोलें";
 "settings.meta_connection_test_hint" = "पंजीकरण, कनेक्शन स्थिति, कैमरा अनुमति और एक फ़्रेम प्राप्त होने की जाँच करता है। यह परीक्षण Gemini को छवियाँ नहीं भेजता।";
 "settings.meta_connection_test_running" = "चश्मे का कनेक्शन और कैमरा जाँचा जा रहा है।";
 "settings.meta_connection_test_unavailable" = "कनेक्शन परीक्षण शुरू नहीं हो सका। फिर कोशिश करें।";

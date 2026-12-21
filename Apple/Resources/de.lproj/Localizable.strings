@@ -183,6 +183,8 @@
 "common.yes" = "Ja";
 "common.no" = "Nein";
 "settings.meta_connection_test" = "Brillenverbindung testen";
+"settings.meta_app_update_required" = "Die App auf der Brille muss vor dem Start der Sitzung aktualisiert werden.";
+"settings.meta_app_update_open" = "App-Update für die Brille in Meta AI öffnen";
 "settings.meta_connection_test_hint" = "Prüft Registrierung, Verbindungsstatus, Kameraberechtigung und den Empfang eines Einzelbilds. Der Test sendet keine Bilder an Gemini.";
 "settings.meta_connection_test_running" = "Brillenverbindung und Kamera werden überprüft.";
 "settings.meta_connection_test_unavailable" = "Der Verbindungstest konnte nicht gestartet werden. Versuche es erneut.";

@@ -183,6 +183,8 @@
 "common.yes" = "Oui";
 "common.no" = "Non";
 "settings.meta_connection_test" = "Tester la connexion des lunettes";
+"settings.meta_app_update_required" = "L’application des lunettes doit être mise à jour avant de démarrer la session.";
+"settings.meta_app_update_open" = "Ouvrir la mise à jour de l’application des lunettes dans Meta AI";
 "settings.meta_connection_test_hint" = "Vérifie l’inscription, l’état de connexion, l’autorisation de la caméra et la réception d’une image. Le test n’envoie pas d’images à Gemini.";
 "settings.meta_connection_test_running" = "Vérification de la connexion et de la caméra des lunettes.";
 "settings.meta_connection_test_unavailable" = "Impossible de démarrer le test de connexion. Réessayez.";

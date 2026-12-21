@@ -167,6 +167,8 @@
 "common.yes" = "হ্যাঁ";
 "common.no" = "না";
 "settings.meta_connection_test" = "চশমার সংযোগ পরীক্ষা করুন";
+"settings.meta_app_update_required" = "সেশন শুরু করার আগে চশমার অ্যাপটি আপডেট করতে হবে।";
+"settings.meta_app_update_open" = "Meta AI-তে চশমার অ্যাপ আপডেট খুলুন";
 "settings.meta_connection_test_hint" = "নিবন্ধন, সংযোগের অবস্থা, ক্যামেরার অনুমতি এবং একটি ফ্রেম পাওয়া যাচ্ছে কি না পরীক্ষা করে। পরীক্ষায় Gemini-কে কোনো ছবি পাঠানো হয় না।";
 "settings.meta_connection_test_running" = "চশমার সংযোগ ও ক্যামেরা পরীক্ষা করা হচ্ছে।";
 "settings.meta_connection_test_unavailable" = "সংযোগ পরীক্ষা শুরু করা যায়নি। আবার চেষ্টা করুন।";

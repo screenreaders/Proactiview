@@ -202,6 +202,8 @@
 "settings.meta_camera_quality" = "جودة كاميرا Meta";
 "settings.meta_connection" = "اتصال النظارات";
 "settings.meta_connection_test" = "اختبار اتصال النظارات";
+"settings.meta_app_update_required" = "يجب تحديث التطبيق على النظارات قبل بدء الجلسة.";
+"settings.meta_app_update_open" = "فتح تحديث التطبيق على النظارات في Meta AI";
 "settings.meta_connection_test_busy" = "كاميرا النظارات قيد الاستخدام بالفعل. أنهِ المحادثة أو أوقف الكاميرا، ثم حاول مرة أخرى.";
 "settings.meta_connection_test_disconnected" = "لم يتم اكتشاف نظارات متصلة. أقرنها في Meta AI، ثم عد إلى هنا وأعد الاختبار.";
 "settings.meta_connection_test_failed" = "تعذّر بدء بث كاميرا النظارات. تحقق من الاتصال والإذن في Meta AI.";

@@ -183,6 +183,8 @@
 "common.yes" = "Ya";
 "common.no" = "Tidak";
 "settings.meta_connection_test" = "Uji koneksi kacamata";
+"settings.meta_app_update_required" = "Aplikasi di kacamata harus diperbarui sebelum sesi dimulai.";
+"settings.meta_app_update_open" = "Buka pembaruan aplikasi kacamata di Meta AI";
 "settings.meta_connection_test_hint" = "Memeriksa pendaftaran, status koneksi, izin kamera, dan penerimaan satu bingkai. Gambar tidak dikirim ke Gemini dalam pengujian ini.";
 "settings.meta_connection_test_running" = "Memeriksa koneksi kacamata dan kamera.";
 "settings.meta_connection_test_unavailable" = "Tidak dapat memulai pengujian koneksi. Coba lagi.";
