@@ -4,9 +4,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import com.meta.wearable.dat.core.session.DeviceSessionState
 import org.junit.Test
 
 class MetaConnectionDiagnosticPolicyTest {
+    @Test
+    fun preservesFirstSdkErrorBeforeStartedExactlyOnce() {
+        val pending = kotlinx.coroutines.CompletableDeferred<DeviceSessionState>()
+        val failure = SessionStartFailure(pending)
+
+        failure.onError("SDK session rejected start")
+        val activeState = kotlinx.coroutines.runBlocking { pending.await() }
+        val emittedError = failure.failureMessage()
+        val acceptedDuplicate = failure.onError("later SDK error")
+
+        assertEquals(DeviceSessionState.STOPPED, activeState)
+        assertEquals("SDK session rejected start", emittedError)
+        assertFalse(acceptedDuplicate)
+    }
+
     @Test
     fun recordsAutomaticDiagnosticStepsInOrderWithoutSensitivePayloads() {
         val trace = CameraDiagnosticTrace()

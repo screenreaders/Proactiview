@@ -130,6 +130,19 @@ struct AppSettings: Codable, Equatable, Sendable {
     }
 }
 
+struct AppSettingsReadDiagnostic {
+    static func safeCode(for error: Error) -> String? {
+        let error = error as NSError
+        let category: String
+        switch error.domain {
+        case NSCocoaErrorDomain: category = "cocoa"
+        case NSPOSIXErrorDomain: category = "posix"
+        default: return nil
+        }
+        return "\(category):\(error.code)"
+    }
+}
+
 actor AppSettingsStore {
     private let fileURL: URL
 

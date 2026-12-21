@@ -175,6 +175,12 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertFalse(TranscriptCapturePolicy.shouldCapture(enabled: true, text: ""))
     }
 
+    func testSettingsReadDiagnosticAllowlistsOnlySafeNSErrorDomainsAndCode() {
+        let error = NSError(domain: "NSCocoaErrorDomain", code: 257, userInfo: [NSLocalizedDescriptionKey: "/private/user/settings.json secret"])
+        XCTAssertEqual(AppSettingsReadDiagnostic.safeCode(for: error), "cocoa:257")
+        XCTAssertNil(AppSettingsReadDiagnostic.safeCode(for: NSError(domain: "private-token", code: 8)))
+    }
+
     func testLegacySettingsDefaultConversationTranscriptionToEnabled() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("Proactiview-transcript-tests-\(UUID().uuidString)", isDirectory: true)

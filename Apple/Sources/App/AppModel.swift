@@ -111,6 +111,12 @@ final class AppModel: ObservableObject {
     func load() async {
         do {
             conversations = try await store.load().sorted { $0.updatedAt > $1.updatedAt }
+        } catch {
+            presentedError = error.localizedDescription
+            return
+        }
+
+        do {
             let loadedSettings = try await settingsStore.load()
             AppLocalization.setLanguage(loadedSettings.languageCode)
             settings = loadedSettings
@@ -118,6 +124,8 @@ final class AppModel: ObservableObject {
             metaWearables.startMonitoring()
 #endif
         } catch {
+            let code = AppSettingsReadDiagnostic.safeCode(for: error) ?? "other"
+            diagnostic("settings_read_error category_code=\(code)")
             presentedError = error.localizedDescription
         }
     }

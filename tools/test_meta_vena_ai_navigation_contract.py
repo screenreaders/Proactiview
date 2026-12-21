@@ -22,7 +22,8 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("resValue('bool', 'is_meta_variant', 'true')", gradle)
         self.assertNotIn("applicationIdSuffix", gradle)
         self.assertIn("applicationId = 'info.screenreaders.vena'", gradle)
-        self.assertIn("versionNameSuffix = '-meta-test'", gradle)
+        self.assertIn('versionName = "${appVersion}+build.${buildNumber}"', gradle)
+        self.assertNotIn("versionNameSuffix", gradle)
         self.assertIn("buildNumber=", (ROOT / "version.properties").read_text(encoding="utf-8"))
 
     def test_android_meta_home_keeps_history_favorites_and_help(self) -> None:
@@ -131,7 +132,8 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
             "complete", "busy", "unavailable",
         )
         self.assertEqual(set(expected), set(re.findall(r'"([a-z_]+)"', android_policy.split("internal object MetaConnectionDiagnosticPolicy", 1)[0])))
-        self.assertEqual(set(expected), set(re.findall(r'= "([a-z_]+)"', apple_policy.split("enum MetaConnectionDiagnosticPolicy", 1)[0])))
+        apple_codes = set(re.findall(r'= "([a-z_]+)"', apple_policy.split("enum MetaConnectionDiagnosticPolicy", 1)[0]))
+        self.assertEqual(set(expected) | {"glasses_app_update_required"}, apple_codes)
         self.assertIn("lastConnectionDiagnosticStageCode", integration)
         self.assertIn("controller.lastConnectionDiagnosticStageCode()", meta_integration)
         self.assertIn("integration.lastConnectionDiagnosticStageCode()", android)

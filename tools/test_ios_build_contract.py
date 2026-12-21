@@ -30,6 +30,20 @@ def release_properties() -> dict[str, str]:
     return values
 
 
+class ProductNameLocalizationContractTests(unittest.TestCase):
+    def test_ios_user_visible_localizations_use_vena_ai(self):
+        localizations = sorted((ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"))
+        self.assertEqual(len(localizations), 14)
+        for path in localizations:
+            with self.subTest(localization=path.parent.name):
+                text = path.read_text(encoding="utf-8")
+                app_name = re.search(r'(?m)^\s*"app.name"\s*=\s*"([^"\n]*)";$', text)
+                if app_name is None:
+                    self.fail(f"Missing app name in {path}")
+                self.assertEqual(app_name.group(1), "Vena AI")
+                self.assertNotIn("Proactiview", text)
+
+
 class MetaSimulatorSigningTests(unittest.TestCase):
     def test_meta_xctest_passes_before_archive_and_ipa_packaging(self) -> None:
         workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
@@ -256,6 +270,19 @@ class MetaWhatsNewContractTests(unittest.TestCase):
 
 
 class DiagnosticLogContractTests(unittest.TestCase):
+    def test_settings_read_failure_is_in_the_copyable_diagnostic_log(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        load = app_model.split("func load() async {", 1)[1].split("func saveSettings", 1)[0]
+        diagnostic_log = app_model.split("func diagnosticLogText() -> String {", 1)[1].split("private func diagnostic(", 1)[0]
+
+        self.assertEqual(load.count("do {"), 2)
+        self.assertEqual(load.count("catch {"), 2)
+        self.assertLess(load.index("catch {"), load.index("try await settingsStore.load()"))
+        settings_error = load.split("try await settingsStore.load()", 1)[1]
+        self.assertIn('diagnostic("settings_read_error category_code=\\(code)")', settings_error)
+        self.assertIn("let entries = (try? String(contentsOf: diagnosticURL, encoding: .utf8))", diagnostic_log)
+        self.assertIn("return header + entries", diagnostic_log)
+
     def test_voice_preview_session_can_be_stubbed_and_402_is_not_retried(self) -> None:
         service = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
         tests = (ROOT / "Apple/Tests/GeminiVoiceServiceTests.swift").read_text(encoding="utf-8")
@@ -568,7 +595,7 @@ class MetaDeviceAvailabilityContractTests(unittest.TestCase):
         self.assertIn('"settings.camera_source_auto_info" = "Gdy opcja jest włączona, Vena AI czeka na ustalenie stanu okularów, wybiera połączone okulary, a w przeciwnym razie używa aparatu iPhone’a.";', polish)
         french = (ROOT / "Apple/Resources/fr.lproj/Localizable.strings").read_text(encoding="utf-8")
         self.assertIn('"settings.meta_registration_start" = "Zarejestruj Vena AI w Meta AI";', polish)
-        self.assertIn('"settings.meta_registration_start" = "Inscrire Proactiview auprès de Meta AI";', french)
+        self.assertIn('"settings.meta_registration_start" = "Inscrire Vena AI auprès de Meta AI";', french)
         self.assertIn('L("settings.meta_detected")', root_view)
         self.assertIn('L("meta.detection_unknown")', root_view)
 

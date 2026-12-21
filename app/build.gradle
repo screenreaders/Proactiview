@@ -44,7 +44,6 @@ android {
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
         versionName = "${appVersion}+build.${buildNumber}"
         versionCode = androidVersionCode
-        versionNameSuffix = '-meta-test'
         manifestPlaceholders = [
                 mwdat_application_id: mwdatLocalProperties.getProperty('mwdat_application_id', '0'),
                 mwdat_client_token: mwdatLocalProperties.getProperty('mwdat_client_token', '0'),

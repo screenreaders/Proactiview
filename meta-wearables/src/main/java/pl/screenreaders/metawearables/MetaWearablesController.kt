@@ -53,6 +53,20 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Reusable Android boundary over Meta Wearables DAT; contains no Proactiview dependencies. */
+internal class SessionStartFailure(private val deferred: CompletableDeferred<DeviceSessionState>) {
+    private var sdkError: String? = null
+
+    @Synchronized
+    fun onError(description: String): Boolean {
+        if (deferred.isCompleted) return false
+        sdkError = description
+        return deferred.complete(DeviceSessionState.STOPPED)
+    }
+
+    @Synchronized
+    fun failureMessage(): String? = sdkError
+}
+
 class MetaWearablesController(context: Context) : AutoCloseable {
     enum class State { IDLE, CONNECTING, STREAMING, STOPPING, STOPPED, ERROR }
     enum class RegistrationState { UNKNOWN, UNREGISTERED, REGISTERING, REGISTERED, UNREGISTERING }
@@ -578,6 +592,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                 sessionToStop = activeSession
 
                 val sessionStartState = CompletableDeferred<DeviceSessionState>()
+                val sessionStartFailure = SessionStartFailure(sessionStartState)
                 val sessionHasStarted = AtomicBoolean(false)
                 val sessionFailureReported = AtomicBoolean(false)
                 fun reportSessionFailure(message: String) {
@@ -634,14 +649,16 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                 }
                 sessionErrorJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     activeSession.errors.collect { sessionError ->
-                        val connectionWasPending = sessionStartState.complete(DeviceSessionState.STOPPED)
+                        val connectionWasPending = sessionStartFailure.onError(sessionError.description)
                         if (!connectionWasPending) reportSessionFailure(sessionError.description)
                     }
                 }
                 if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_START
                 activeSession.start()
                 val activeState = withTimeout(SESSION_START_TIMEOUT_MS) { sessionStartState.await() }
-                if (activeState != DeviceSessionState.STARTED) error("The Meta device session did not reach STARTED.")
+                if (activeState != DeviceSessionState.STARTED) {
+                    error(sessionStartFailure.failureMessage() ?: "The Meta device session did not reach STARTED.")
+                }
 
                 if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_CAPABILITY
                 val cameraResult = activeSession.addCamera(

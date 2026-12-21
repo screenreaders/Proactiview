@@ -1,4 +1,4 @@
-"app.name" = "Proactiview";
+"app.name" = "Vena AI";
 "home.start" = "Rozpocznij rozmowę";
 "home.history" = "Historia rozmów";
 "home.settings" = "Ustawienia";
@@ -41,7 +41,7 @@
 "call.photo" = "Zrób zdjęcie";
 "call.photo_saved" = "Zdjęcie zostało zapisane.";
 "call.photo_failed" = "Nie udało się zrobić zdjęcia.";
-"call.photo_permission" = "Zezwól Proactiview na dodawanie zdjęć w Ustawieniach.";
+"call.photo_permission" = "Zezwól aplikacji Vena AI na dodawanie zdjęć w Ustawieniach.";
 "call.light_disable" = "Wyłącz latarkę";
 "call.light_enable" = "Włącz latarkę";
 "call.transcript_hide" = "Ukryj transkrypt";
@@ -96,7 +96,7 @@
 "settings.voice_preview_http_error" = "Gemini API odrzuciło próbkę głosu (HTTP %d). Sprawdź ustawienia projektu i klucza API.";
 "settings.meta_connection_test_detail" = "Etap: %@; błąd: %@";
 "settings.voice_catalog_loading" = "Wczytywanie głosów w Twoim języku.";
-"settings.voice_sample_text" = "Cześć. Tak brzmi mój głos w aplikacji Proactiview.";
+"settings.voice_sample_text" = "Cześć. Tak brzmi mój głos w aplikacji Vena AI.";
 "settings.voice_button" = "Wybierz głos (%@)";
 "settings.voice_selected" = "Wybrany";
 "settings.voice_choice_hint" = "Wybiera głos i odtwarza jego próbkę";
@@ -174,7 +174,7 @@
 "settings.meta_registration_hint" = "Otwiera Meta AI, aby zarejestrować Vena AI, a następnie wraca do tej aplikacji.";
 "settings.meta_registration_unregister" = "Wyrejestruj aplikację z Meta AI";
 "settings.meta_registration_unregister_hint" = "Otwiera oficjalny proces wyrejestrowania. Po powrocie zarejestruj aplikację ponownie i poproś o dostęp do kamery.";
-"settings.meta_registration_unregister_question" = "Czy rozpocząć wyrejestrowanie Proactiview z Meta AI? Po zakończeniu możesz zarejestrować aplikację ponownie.";
+"settings.meta_registration_unregister_question" = "Czy rozpocząć wyrejestrowanie aplikacji Vena AI z Meta AI? Po zakończeniu możesz zarejestrować ją ponownie.";
 "settings.meta_registration_unregister_confirm" = "Wyrejestruj";
 "settings.meta_connection" = "Połączenie okularów";
 "settings.meta_detected" = "Wykryte przez DAT";
@@ -188,18 +188,18 @@
 "settings.meta_connection_test_running" = "Sprawdzam połączenie i kamerę okularów.";
 "settings.meta_connection_test_unavailable" = "Nie można uruchomić testu połączenia. Spróbuj ponownie.";
 "settings.meta_connection_test_unknown" = "Nie udało się odczytać stanu połączenia. Sprawdź w Meta AI, czy okulary są połączone, wróć i uruchom test ponownie.";
-"settings.meta_connection_test_unregistered" = "Proactiview nie jest zarejestrowany w Meta AI. Zarejestruj aplikację, wróć i uruchom test ponownie.";
+"settings.meta_connection_test_unregistered" = "Vena AI nie jest zarejestrowany w Meta AI. Zarejestruj aplikację, wróć i uruchom test ponownie.";
 "settings.meta_connection_test_disconnected" = "Nie wykryto połączonych okularów. Sparuj je w Meta AI, wróć i uruchom test ponownie.";
 "settings.meta_connection_test_permission" = "Brak zgody na kamerę okularów. Wybierz „Poproś o dostęp do kamery okularów”, dokończ zgodę w Meta AI i ponów test.";
-"settings.meta_connection_test_success" = "Połączenie działa: Proactiview odebrał jedną klatkę z kamery okularów. Nie wysłano jej do Gemini.";
+"settings.meta_connection_test_success" = "Połączenie działa: aplikacja Vena AI odebrała jedną klatkę z kamery okularów. Nie wysłano jej do Gemini.";
 "settings.meta_connection_test_failed" = "Nie udało się uruchomić strumienia kamery okularów. Sprawdź połączenie i zgodę w Meta AI.";
 "settings.meta_connection_test_timeout" = "Strumień kamery nie dostarczył klatki na czas. Sprawdź połączenie okularów i spróbuj ponownie.";
 "settings.meta_connection_test_stop_failed" = "Nie udało się potwierdzić zatrzymania strumienia testowego. Nie uruchamiaj testu ponownie, dopóki kamera nie przestanie działać.";
 "settings.meta_connection_test_busy" = "Kamera okularów jest już używana. Zakończ rozmowę lub zatrzymaj kamerę i spróbuj ponownie.";
 "settings.meta_camera_permission" = "Zgoda na kamerę okularów";
 "settings.meta_camera_permission_request" = "Poproś o dostęp do kamery okularów";
-"settings.meta_camera_permission_hint" = "Prosi Meta AI o zgodę na przesyłanie obrazu z kamery okularów do Proactiview.";
-"settings.meta_info" = "Najpierw zarejestruj aplikację w Meta AI, a potem sparuj tam okulary. Przycisk rejestracji otwiera Meta AI, ale sam nie łączy okularów. Podczas rozmowy Proactiview wybiera połączone okulary albo aparat iPhone’a.";
+"settings.meta_camera_permission_hint" = "Prosi Meta AI o zgodę na przesyłanie obrazu z kamery okularów do Vena AI.";
+"settings.meta_info" = "Najpierw zarejestruj aplikację w Meta AI, a potem sparuj tam okulary. Przycisk rejestracji otwiera Meta AI, ale sam nie łączy okularów. Podczas rozmowy Vena AI wybiera połączone okulary albo aparat iPhone’a.";
 "settings.meta_error" = "Błąd Meta DAT";
 "meta.registration_unavailable" = "Niedostępna";
 "meta.registration_available" = "Wymaga rejestracji";
