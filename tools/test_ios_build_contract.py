@@ -108,6 +108,20 @@ class DiagnosticLogClearControlContractTests(unittest.TestCase):
                     self.assertTrue(found, f"missing non-empty localization for {key} in {path.parent.name}")
 
 
+class GeminiLiveTestModuleImportContractTests(unittest.TestCase):
+    def test_model_catalog_test_imports_the_generated_meta_module(self) -> None:
+        test_source = (ROOT / "Apple/Tests/GeminiLiveModelCatalogTests.swift").read_text(encoding="utf-8")
+        expected_imports = "\n".join((
+            "#if canImport(ProactiviewMeta)",
+            "@testable import ProactiviewMeta",
+            "#elseif canImport(Proactiview)",
+            "@testable import Proactiview",
+            "#endif",
+        ))
+
+        self.assertIn(expected_imports, test_source)
+
+
 class GeminiLiveVideoDeliveryContractTests(unittest.TestCase):
     def test_live_configuration_arguments_follow_the_declared_property_order(self) -> None:
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")

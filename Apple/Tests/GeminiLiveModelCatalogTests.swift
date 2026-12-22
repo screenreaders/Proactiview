@@ -1,6 +1,10 @@
 import Foundation
 import XCTest
+#if canImport(ProactiviewMeta)
+@testable import ProactiviewMeta
+#elseif canImport(Proactiview)
 @testable import Proactiview
+#endif
 
 final class GeminiLiveModelCatalogTests: XCTestCase {
     private final class StubURLProtocol: URLProtocol {
