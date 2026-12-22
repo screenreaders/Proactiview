@@ -81,6 +81,15 @@
 "settings.api_section" = "مفتاح واجهة برمجة التطبيقات";
 "settings.get_key" = "الحصول على مفتاح API";
 "settings.conversation_section" = "محادثة";
+"settings.speech_section" = "الصوت";
+"settings.models_section" = "نماذج الذكاء الاصطناعي";
+"settings.greeting" = "التحية";
+"settings.live_model" = "نموذج Gemini Live";
+"settings.refresh_live_models" = "تحديث النماذج المتاحة";
+"settings.live_models_empty" = "لا تتوفر نماذج حاليًا. حدّث القائمة أو تحقّق من مفتاح API.";
+"settings.live_models_refreshing" = "جارٍ تحديث النماذج المتاحة…";
+"settings.shortcuts_section" = "الاختصارات";
+"settings.integrations_section" = "التكاملات";
 "settings.language" = "??? ???????";
 "settings.system_instruction" = "تعليمات النظام";
 "settings.reset_instruction" = "استعادة التعليمات الافتراضية";
@@ -248,6 +257,7 @@
 "diagnostics.phone_camera_not_run" = "اختبار كاميرا الهاتف: لم يُجرَ. لم تُلتقط أي صورة.";
 "diagnostics.microphone_not_run" = "اختبار ميكروفون الهاتف: لم يُجرَ. لم يُسجَّل أي صوت.";
 "diagnostics.device_tests" = "اختبارات الأجهزة";
+"diagnostics.run_all_tests" = "تشغيل جميع الاختبارات التشخيصية";
 "diagnostics.test_button" = "اختبار %@";
 "diagnostics.test.not_run" = "لم يُختبر";
 "diagnostics.test.running" = "جارٍ الاختبار";
@@ -284,3 +294,9 @@
 "settings.api_key_hide" = "إخفاء مفتاح API";
 "settings.api_key_show_hint" = "يكشف مفتاح API حتى تخفيه أو تغادر الإعدادات.";
 "settings.api_key_hide_hint" = "يخفي مفتاح API.";
+"settings.api_keys_count" = "مفاتيح Gemini API المحفوظة: %d";
+"settings.api_keys_validation_note" = "يتم اختبار كل مفتاح باستخدام فهرس نماذج Gemini Live قبل حفظه.";
+"settings.api_keys_import" = "استيراد ملف مفاتيح API";
+"settings.api_keys_save" = "اختبار المفتاح وإضافته";
+"settings.api_keys_testing" = "جارٍ اختبار مفتاح API…";
+"settings.api_keys_saved" = "تم حفظ %d من مفاتيح API التي اجتازت الاختبار.";

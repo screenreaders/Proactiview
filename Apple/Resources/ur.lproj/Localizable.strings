@@ -81,6 +81,15 @@
 "settings.api_section" = "API کلید";
 "settings.get_key" = "API کلید حاصل کریں";
 "settings.conversation_section" = "گفتگو";
+"settings.speech_section" = "آواز";
+"settings.models_section" = "مصنوعی ذہانت کے ماڈل";
+"settings.greeting" = "سلام";
+"settings.live_model" = "Gemini Live ماڈل";
+"settings.refresh_live_models" = "دستیاب ماڈلز تازہ کریں";
+"settings.live_models_empty" = "فی الحال کوئی ماڈل دستیاب نہیں۔ فہرست تازہ کریں یا API کلید دیکھیں۔";
+"settings.live_models_refreshing" = "دستیاب ماڈلز تازہ کیے جا رہے ہیں…";
+"settings.shortcuts_section" = "شارٹ کٹس";
+"settings.integrations_section" = "انضمام";
 "settings.language" = "??? ?? ????";
 "settings.system_instruction" = "سسٹم کی ہدایت";
 "settings.reset_instruction" = "پہلے سے طے شدہ ہدایت بحال کریں";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "فون کے کیمرے کا ٹیسٹ: نہیں چلایا گیا۔ کوئی تصویر نہیں لی گئی۔";
 "diagnostics.microphone_not_run" = "مائیکروفون ٹیسٹ: نہیں چلایا گیا۔ کوئی آڈیو ریکارڈ نہیں کیا گیا۔";
 "diagnostics.device_tests" = "ڈیوائس کے ٹیسٹ";
+"diagnostics.run_all_tests" = "تمام تشخیصی ٹیسٹ چلائیں";
 "diagnostics.test_button" = "%@ آزمائیں";
 "diagnostics.test.not_run" = "ٹیسٹ نہیں ہوا";
 "diagnostics.test.running" = "ٹیسٹ جاری ہے";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "API کلید چھپائیں";
 "settings.api_key_show_hint" = "API کلید اس وقت تک نظر آئے گی جب تک آپ اسے نہ چھپائیں یا ترتیبات سے باہر نہ جائیں۔";
 "settings.api_key_hide_hint" = "API کلید چھپاتا ہے۔";
+"settings.api_keys_count" = "محفوظ Gemini API کلیدیں: %d";
+"settings.api_keys_validation_note" = "محفوظ کرنے سے پہلے ہر کلید کو Gemini Live ماڈل کیٹلاگ سے جانچا جاتا ہے۔";
+"settings.api_keys_import" = "API کلیدوں کی فائل درآمد کریں";
+"settings.api_keys_save" = "کلید جانچ کر شامل کریں";
+"settings.api_keys_testing" = "API کلید کی جانچ جاری ہے…";
+"settings.api_keys_saved" = "%d آزمودہ API کلیدیں محفوظ ہو گئیں۔";

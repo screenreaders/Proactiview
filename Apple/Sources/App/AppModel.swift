@@ -1,6 +1,18 @@
 import Foundation
 import AVFoundation
 
+enum GeminiAPIKeyValidationError: LocalizedError {
+    case noCompatibleLiveModels
+    case changedDuringValidation
+
+    var errorDescription: String? {
+        switch self {
+        case .noCompatibleLiveModels: L("settings.api_key_no_live_models")
+        case .changedDuringValidation: L("settings.api_keys_changed_during_test")
+        }
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var conversations: [Conversation] = []
@@ -20,6 +32,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var isComposingMessage = false
     @Published var isTranscriptVisible = true
     @Published private(set) var settings = AppSettings()
+    @Published private(set) var liveModels: [GeminiLiveModel] = []
+    @Published private(set) var isLoadingLiveModels = false
     @Published private(set) var assistantVoices: [GeminiVoiceOption] = AppSettings.availableVoices.map {
         GeminiVoiceOption(id: $0, name: $0, usesDemo: false)
     }
@@ -35,6 +49,7 @@ final class AppModel: ObservableObject {
     let store: ConversationStore
     let keyStore: APIKeyStore
     let settingsStore: AppSettingsStore
+    private let fetchLiveModels: @Sendable (String) async throws -> [GeminiLiveModel]
     private let transport = GeminiLiveTransport()
     private let audio = LiveAudioEngine()
     private let localTranscriptSpeaker = LocalTranscriptSpeaker()
@@ -68,15 +83,22 @@ final class AppModel: ObservableObject {
     private var cameraWasEnabledBeforeMessageComposition = false
     private var lightWasEnabledBeforeMessageComposition = false
     private var cameraStartInProgress = false
+    private var liveModelsRefreshGeneration = UUID()
+    private var apiKeyValidationGeneration = UUID()
+    private var activeConnectionAPIKeys: [String]?
 
     init(
         store: ConversationStore = ConversationStore(),
         keyStore: APIKeyStore = APIKeyStore(),
-        settingsStore: AppSettingsStore = AppSettingsStore()
+        settingsStore: AppSettingsStore = AppSettingsStore(),
+        modelCatalogFetcher: @escaping @Sendable (String) async throws -> [GeminiLiveModel] = { apiKey in
+            try await GeminiLiveModelCatalog.fetchModels(apiKey: apiKey)
+        }
     ) {
         self.store = store
         self.keyStore = keyStore
         self.settingsStore = settingsStore
+        self.fetchLiveModels = modelCatalogFetcher
 #if canImport(MWDATCore) && canImport(MWDATCamera)
         metaWearables.onConnectionChange = { [weak self] _ in
             Task { @MainActor in
@@ -256,7 +278,11 @@ final class AppModel: ObservableObject {
     func importArchive(_ data: Data) async {
         do {
             let archive = try await store.importArchive(data)
-            if let key = archive.settings.apiKey, !key.isEmpty { try keyStore.save(key) }
+            if let key = archive.settings.apiKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !key.isEmpty,
+               !(try keyStore.readAll()).contains(key) {
+                _ = try await testAndSaveAPIKeys(from: Data(key.utf8), appending: true)
+            }
             var importedSettings = settings
             importedSettings.voiceName = archive.settings.voice ?? ""
             importedSettings.echoProtection = archive.settings.echoProtection ?? false
@@ -281,8 +307,33 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {
+        let generation = UUID()
+        apiKeyValidationGeneration = generation
+        let importedKeys = try GeminiAPIKeyFileParser.parse(data)
+        let existingKeys = try keyStore.readAll()
+        if appending && importedKeys.contains(where: { existingKeys.contains($0) }) {
+            throw GeminiAPIKeyFileParser.ParseError.duplicateKeys
+        }
+        let candidates = appending ? existingKeys + importedKeys : importedKeys
+        _ = try GeminiAPIKeyFileParser.normalize(candidates)
+
+        for key in importedKeys {
+            let models = try await fetchLiveModels(key)
+            guard !models.isEmpty else { throw GeminiAPIKeyValidationError.noCompatibleLiveModels }
+        }
+
+        guard generation == apiKeyValidationGeneration,
+              try keyStore.readAll() == existingKeys else {
+            throw GeminiAPIKeyValidationError.changedDuringValidation
+        }
+        try keyStore.replaceAll(candidates)
+        await refreshLiveModels()
+        return importedKeys.count
+    }
+
     func hasAPIKey() -> Bool {
-        do { return try keyStore.read()?.isEmpty == false }
+        do { return !(try keyStore.readAll()).isEmpty }
         catch {
             presentedError = error.localizedDescription
             return false
@@ -381,7 +432,8 @@ final class AppModel: ObservableObject {
 
         let probe = GeminiLiveTransport()
         do {
-            guard let key = try keyStore.read(), !key.isEmpty else {
+            let keys = try keyStore.readAll()
+            guard !keys.isEmpty else {
                 geminiConnectionDiagnostic.finish(.failure)
                 return
             }
@@ -395,14 +447,35 @@ final class AppModel: ObservableObject {
                 screenSharingAvailable: false,
                 photoCaptureAvailable: false
             )
-            try await probe.connect(apiKey: key, configuration: configuration)
+            try await probe.connect(apiKeys: keys, configuration: configuration)
             let connected = await waitForGeminiSetup(events, timeout: .seconds(15))
+            if connected {
+                let activeKeyIndex = await probe.currentAPIKeyIndex()
+                if activeKeyIndex > 0 {
+                    do {
+                        if try keyStore.readAll() == keys {
+                            try keyStore.promote(index: activeKeyIndex)
+                        } else {
+                            diagnostic("klucz diagnostyczny: pominięto promocję po zmianie pierścienia")
+                        }
+                    } catch {
+                        diagnostic("promowanie klucza API Gemini nie powiodło się")
+                    }
+                }
+            }
             await probe.close()
             geminiConnectionDiagnostic.finish(connected ? .success : .failure)
         } catch {
             await probe.close()
             geminiConnectionDiagnostic.finish(.failure)
         }
+    }
+
+    func runAllDeviceDiagnostics() async {
+        guard canRunDeviceDiagnostics else { return }
+        await runPhoneCameraDiagnostic()
+        await runMicrophoneDiagnostic()
+        await runGeminiConnectionDiagnostic()
     }
 
     private var microphonePermissionIsGranted: Bool {
@@ -591,6 +664,58 @@ final class AppModel: ObservableObject {
         catch { presentedError = error.localizedDescription }
     }
 
+    func refreshLiveModels() async {
+        let generation = UUID()
+        liveModelsRefreshGeneration = generation
+        isLoadingLiveModels = true
+
+        let keys: [String]
+        do {
+            keys = try keyStore.readAll()
+        } catch {
+            guard generation == liveModelsRefreshGeneration else { return }
+            liveModels = []
+            isLoadingLiveModels = false
+            presentedError = error.localizedDescription
+            return
+        }
+        guard let key = keys.first else {
+            guard generation == liveModelsRefreshGeneration else { return }
+            liveModels = []
+            isLoadingLiveModels = false
+            return
+        }
+
+        let models: [GeminiLiveModel]
+        do {
+            models = try await fetchLiveModels(key)
+        } catch {
+            guard generation == liveModelsRefreshGeneration else { return }
+            liveModels = []
+            isLoadingLiveModels = false
+            return
+        }
+        guard generation == liveModelsRefreshGeneration else { return }
+
+        do {
+            let currentKeys = try keyStore.readAll()
+            guard currentKeys.first == key else {
+                liveModels = []
+                isLoadingLiveModels = false
+                return
+            }
+        } catch {
+            guard generation == liveModelsRefreshGeneration else { return }
+            liveModels = []
+            isLoadingLiveModels = false
+            presentedError = error.localizedDescription
+            return
+        }
+
+        liveModels = models
+        isLoadingLiveModels = false
+    }
+
     func startConversation(continuing conversation: Conversation? = nil) async {
         guard callState == .idle || callState == .ended else { return }
         homeNotice = nil
@@ -604,13 +729,14 @@ final class AppModel: ObservableObject {
         preConnectionResponseAudio.removeAll(keepingCapacity: true)
         callSounds.cancelPendingConnectionCue()
         diagnostic("start rozmowy")
-        let key: String
+        let apiKeys: [String]
         do {
-            guard let storedKey = try keyStore.read(), !storedKey.isEmpty else {
+            let storedKeys = try keyStore.readAll()
+            guard !storedKeys.isEmpty else {
                 presentedError = L("home.no_key")
                 return
             }
-            key = storedKey
+            apiKeys = storedKeys
         } catch {
             presentedError = error.localizedDescription
             return
@@ -666,10 +792,14 @@ final class AppModel: ObservableObject {
                 }
             }
             let configuration = GeminiLiveConfiguration(
-                instruction: settings.systemInstruction.isEmpty
-                    ? AppSettings.defaultSystemInstruction(for: settings.languageCode)
-                    : settings.systemInstruction,
+                instruction: settings.systemInstructionEnabled
+                    ? (settings.systemInstruction.isEmpty
+                        ? AppSettings.defaultSystemInstruction(for: settings.languageCode)
+                        : settings.systemInstruction)
+                    : "",
                 voiceName: settings.voiceName,
+                greeting: settings.greeting,
+                modelName: settings.liveModelName,
                 history: conversation?.transcript ?? [],
                 videoEnabled: GeminiLiveConfiguration.interactiveCallSupportsVideo,
                 lightControlEnabled: !metaCameraAuthorized && shouldStartCameraForSession && camera.hasTorch,
@@ -683,7 +813,8 @@ final class AppModel: ObservableObject {
                 "Gemini video setup: videoEnabled=\(configuration.videoEnabled) " +
                 "proactiveVideo=\(configuration.videoEnabled) turnCoverage=\(turnCoverage)"
             )
-            try await transport.connect(apiKey: key, configuration: configuration)
+            activeConnectionAPIKeys = apiKeys
+            try await transport.connect(apiKeys: apiKeys, configuration: configuration)
         } catch {
             await finishWithError(error)
         }
@@ -691,6 +822,7 @@ final class AppModel: ObservableObject {
 
     func endConversation() async {
         let wasConnected = callState == .connected || callState == .reconnecting
+        activeConnectionAPIKeys = nil
         eventTask?.cancel()
         eventTask = nil
         audio.stop()
@@ -994,6 +1126,16 @@ final class AppModel: ObservableObject {
 
     private func handle(_ event: GeminiLiveTransport.Event) async {
         switch event {
+        case let .apiKeyActivated(index):
+            guard activeConnectionAPIKeys == (try? keyStore.readAll()) else {
+                diagnostic("klucz aktywny: pominięto promocję po zmianie pierścienia")
+                break
+            }
+            do {
+                try keyStore.promote(index: index)
+            } catch {
+                diagnostic("klucz aktywny: nie udało się zapamiętać kolejności")
+            }
         case .connected:
             diagnostic("połączono")
             geminiTechnicalState = "Połączono; klucz API zaakceptowany"
@@ -1130,6 +1272,7 @@ final class AppModel: ObservableObject {
             }
         case .ended:
             diagnostic("sesja zakończona")
+            activeConnectionAPIKeys = nil
             audio.stop()
             localTranscriptSpeaker.stop()
             localTtsActive = false
@@ -1191,7 +1334,15 @@ final class AppModel: ObservableObject {
         let entries = (try? String(contentsOf: diagnosticURL, encoding: .utf8)) ?? "Brak dziennika przebiegu rozmowy."
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
 #if canImport(MWDATCore) && canImport(MWDATCamera)
-        let metaFrames = "; Meta DAT klatki=\(diagnosticMetaFrameCount); etap testu DAT=\(metaWearables.lastConnectionDiagnosticStageCode); błąd=\(metaWearables.lastConnectionDiagnosticErrorCode ?? "brak")"
+        let metaPermissionStatus: String
+        if metaWearables.cameraPermissionCheckFailed {
+            metaPermissionStatus = "query_failed"
+        } else if !metaWearables.hasCheckedCameraPermission {
+            metaPermissionStatus = "not_checked"
+        } else {
+            metaPermissionStatus = metaWearables.hasCameraPermission ? "granted" : "denied"
+        }
+        let metaFrames = "; Meta DAT klatki=\(diagnosticMetaFrameCount); zgoda kamery=\(metaPermissionStatus); ostatni test DAT: etap=\(metaWearables.lastConnectionDiagnosticStageCode); błąd=\(metaWearables.lastConnectionDiagnosticErrorCode ?? "brak")"
 #else
         let metaFrames = "; Meta DAT stage code=not_applicable"
 #endif
@@ -1248,6 +1399,7 @@ final class AppModel: ObservableObject {
 
     private func finishWithError(_ error: Error) async {
         let shouldPlayDisconnect = connectionCuePlayed
+        activeConnectionAPIKeys = nil
         callSounds.cancelPendingConnectionCue()
         eventTask?.cancel()
         eventTask = nil

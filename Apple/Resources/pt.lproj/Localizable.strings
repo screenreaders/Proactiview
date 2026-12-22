@@ -81,6 +81,15 @@
 "settings.api_section" = "Chave de API";
 "settings.get_key" = "Obter uma chave de API";
 "settings.conversation_section" = "Conversa";
+"settings.speech_section" = "Fala";
+"settings.models_section" = "Modelos de IA";
+"settings.greeting" = "Saudação";
+"settings.live_model" = "Modelo Gemini Live";
+"settings.refresh_live_models" = "Atualizar modelos disponíveis";
+"settings.live_models_empty" = "Não há modelos disponíveis no momento. Atualize a lista ou verifique a chave API.";
+"settings.live_models_refreshing" = "A atualizar modelos disponíveis…";
+"settings.shortcuts_section" = "Atalhos";
+"settings.integrations_section" = "Integrações";
 "settings.language" = "Idioma do aplicativo";
 "settings.system_instruction" = "Instrução do sistema";
 "settings.reset_instruction" = "Restaurar instrução padrão";
@@ -248,6 +257,7 @@
 "diagnostics.phone_camera_not_run" = "Teste da câmera do telefone: não executado. Nenhuma imagem foi capturada.";
 "diagnostics.microphone_not_run" = "Teste do microfone: não executado. Nenhum áudio foi gravado.";
 "diagnostics.device_tests" = "Testes do dispositivo";
+"diagnostics.run_all_tests" = "Executar todos os testes de diagnóstico";
 "diagnostics.test_button" = "Testar %@";
 "diagnostics.test.not_run" = "Não testado";
 "diagnostics.test.running" = "Teste em andamento";
@@ -284,3 +294,9 @@
 "settings.api_key_hide" = "Ocultar chave de API";
 "settings.api_key_show_hint" = "A chave de API fica visível até você ocultá-la ou sair dos Ajustes.";
 "settings.api_key_hide_hint" = "Oculta a chave de API.";
+"settings.api_keys_count" = "Chaves de API Gemini guardadas: %d";
+"settings.api_keys_validation_note" = "Cada chave é testada no catálogo de modelos Gemini Live antes de ser guardada.";
+"settings.api_keys_import" = "Importar ficheiro de chaves API";
+"settings.api_keys_save" = "Testar e adicionar chave";
+"settings.api_keys_testing" = "A testar a chave API…";
+"settings.api_keys_saved" = "%d chave(s) API testada(s) guardada(s).";

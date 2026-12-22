@@ -115,6 +115,7 @@ final class MetaWearablesController: ObservableObject {
     @Published private(set) var availabilityStatus = MetaConnectionDiagnosticPolicy.AvailabilityStatus.unknown
     @Published private(set) var isConnectionDiagnosticRunning = false
     @Published private(set) var lastError: String?
+    private var lastErrorSource: MetaWearablesDiagnosticErrorSource?
     private(set) var lastConnectionDiagnosticStage = CameraDiagnosticStage.notRun
     private(set) var lastConnectionDiagnosticErrorCode: String?
 
@@ -167,11 +168,11 @@ final class MetaWearablesController: ObservableObject {
         case .success(let configuredWearables):
             wearables = configuredWearables
             registrationState = configuredWearables.registrationState
-            lastError = nil
+            recordError(nil, source: nil)
         case .failure(let error):
             wearables = nil
             registrationState = .unavailable
-            lastError = error.localizedDescription
+            recordError(error.localizedDescription, source: .configuration)
         }
     }
 
@@ -242,6 +243,12 @@ final class MetaWearablesController: ObservableObject {
             updateRegistrationState(wearables.registrationState)
         }
         return accepted
+    }
+
+    func invalidateConnectionDiagnosticResultForPermissionRefresh() {
+        guard !isConnectionDiagnosticRunning else { return }
+        lastConnectionDiagnosticStage = .notRun
+        lastConnectionDiagnosticErrorCode = nil
     }
 
     func checkCameraPermission() async -> Bool {
@@ -612,7 +619,7 @@ final class MetaWearablesController: ObservableObject {
                     self.diagnosticFrameContinuation?.yield(.failed)
                     return
                 }
-                self.lastError = error.localizedDescription
+                self.recordError(error.localizedDescription, source: .cameraStream)
                 self.onCameraStreamFailure?(error.localizedDescription)
             }
         }
@@ -652,7 +659,7 @@ final class MetaWearablesController: ObservableObject {
                 timeout: .seconds(5)
             )
             guard stopped else {
-                lastError = L("meta.session_stop_timeout")
+                recordError(L("meta.session_stop_timeout"), source: .cameraSession)
                 return false
             }
         }
@@ -852,8 +859,21 @@ final class MetaWearablesController: ObservableObject {
     }
 
     private func reportVoiceInvocationError(_ message: String) {
-        lastError = message
+        recordError(message, source: .voiceInvocation)
         onVoiceInvocationError?(message)
+    }
+
+    private func recordError(
+        _ message: String?,
+        source: MetaWearablesDiagnosticErrorSource?
+    ) {
+        lastError = message
+        lastErrorSource = message == nil ? nil : source
+    }
+
+    private func clearRecoveredCameraError() {
+        guard lastErrorSource?.isClearedByCameraFrame == true else { return }
+        recordError(nil, source: nil)
     }
 
     private func publishFrame(_ data: Data, generation: UInt64) {
@@ -865,6 +885,9 @@ final class MetaWearablesController: ObservableObject {
         lastPublishedFrameUptime = uptime
         lastFrameTime = Date()
         latestFrame = data
+        if !isConnectionDiagnosticRunning {
+            clearRecoveredCameraError()
+        }
         frameHandler?(data)
     }
 
@@ -922,7 +945,7 @@ final class MetaWearablesController: ObservableObject {
             }
             diagnosticFrameContinuation?.yield(.failed)
         } else {
-            lastError = error.localizedDescription
+            recordError(error.localizedDescription, source: .cameraSession)
             onCameraStreamFailure?(error.localizedDescription)
         }
         deviceSession?.stop()

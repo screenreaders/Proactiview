@@ -44,4 +44,11 @@ final class DiagnosticsProbePolicyTests: XCTestCase {
         status.finish(.running)
         XCTAssertEqual(status.state, .running)
     }
+
+    func testCameraFrameRecoveryClearsOnlyCameraOrSessionErrors() {
+        XCTAssertTrue(MetaWearablesDiagnosticErrorSource.cameraStream.isClearedByCameraFrame)
+        XCTAssertTrue(MetaWearablesDiagnosticErrorSource.cameraSession.isClearedByCameraFrame)
+        XCTAssertFalse(MetaWearablesDiagnosticErrorSource.configuration.isClearedByCameraFrame)
+        XCTAssertFalse(MetaWearablesDiagnosticErrorSource.voiceInvocation.isClearedByCameraFrame)
+    }
 }

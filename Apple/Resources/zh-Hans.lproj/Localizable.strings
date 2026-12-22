@@ -81,6 +81,15 @@
 "settings.api_section" = "API 密钥";
 "settings.get_key" = "获取 API 密钥";
 "settings.conversation_section" = "对话";
+"settings.speech_section" = "语音";
+"settings.models_section" = "AI 模型";
+"settings.greeting" = "问候语";
+"settings.live_model" = "Gemini Live 模型";
+"settings.refresh_live_models" = "刷新可用模型";
+"settings.live_models_empty" = "目前没有可用模型。请刷新列表或检查 API 密钥。";
+"settings.live_models_refreshing" = "正在刷新可用模型…";
+"settings.shortcuts_section" = "快捷方式";
+"settings.integrations_section" = "集成";
 "settings.language" = "????";
 "settings.system_instruction" = "系统提示词";
 "settings.reset_instruction" = "恢复默认提示词";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "手机摄像头测试：未运行。未拍摄任何图像。";
 "diagnostics.microphone_not_run" = "麦克风测试：未运行。未录制任何音频。";
 "diagnostics.device_tests" = "设备测试";
+"diagnostics.run_all_tests" = "运行所有诊断测试";
 "diagnostics.test_button" = "测试%@";
 "diagnostics.test.not_run" = "未测试";
 "diagnostics.test.running" = "正在测试";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "隐藏 API 密钥";
 "settings.api_key_show_hint" = "API 密钥会一直显示，直到您将其隐藏或离开设置。";
 "settings.api_key_hide_hint" = "隐藏 API 密钥。";
+"settings.api_keys_count" = "已保存的 Gemini API 密钥：%d";
+"settings.api_keys_validation_note" = "保存前会使用 Gemini Live 模型目录测试每个密钥。";
+"settings.api_keys_import" = "导入 API 密钥文件";
+"settings.api_keys_save" = "测试并添加密钥";
+"settings.api_keys_testing" = "正在测试 API 密钥…";
+"settings.api_keys_saved" = "已保存 %d 个通过测试的 API 密钥。";

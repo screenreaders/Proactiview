@@ -34,6 +34,27 @@ struct AppSettings: Codable, Equatable, Sendable {
         return normalized.isEmpty ? nil : normalized
     }
 
+    static func defaultGreeting(for languageCode: String) -> String {
+        defaultGreetings[languageCode] ?? defaultGreetings["en"]!
+    }
+
+    private static let defaultGreetings: [String: String] = [
+        "ar": "مرحبًا، كيف يمكنني مساعدتك؟",
+        "bn": "হ্যালো! আমি কীভাবে আপনাকে সাহায্য করতে পারি?",
+        "de": "Hallo! Wie kann ich dir helfen?",
+        "en": "Hello! How can I help you?",
+        "es": "¡Hola! ¿En qué puedo ayudarte?",
+        "fr": "Bonjour ! Comment puis-je vous aider ?",
+        "hi": "नमस्ते! मैं आपकी कैसे मदद कर सकता हूँ?",
+        "id": "Halo! Ada yang bisa saya bantu?",
+        "ja": "こんにちは。どのようなお手伝いができますか？",
+        "pl": "Cześć! W czym mogę pomóc?",
+        "pt": "Olá! Em que posso ajudar?",
+        "ru": "Здравствуйте! Чем я могу помочь?",
+        "ur": "السلام علیکم! میں آپ کی کیا مدد کر سکتا ہوں؟",
+        "zh-Hans": "你好！有什么可以帮你？"
+    ]
+
     private static let defaultSystemInstructions: [String: String] = [
         "ar": "أنت مساعد بصري ودود وموجز لشخص كفيف أو ضعيف البصر. تحدث باللغة التي يستخدمها المستخدم. إذا لم تسمعه يتحدث بعد، فاستخدم العربية. عند تلقي صور الكاميرا، بادر بذكر التغييرات المهمة المرتبطة بما يفعله المستخدم أو يسأل عنه. صف بإيجاز مواقع الأشياء بالنسبة إليه أو إلى الإطار عند الحاجة. إذا لم تكن متأكدًا من تفصيل في الصورة، فقل ذلك وبيّن بشكل محدد كيف يحرّك الكاميرا أو يميلها أو يغيّر موضع الشيء حتى يظهر المزيد. تجنّب تكرار وصف مشهد لم يتغيّر.",
         "bn": "তুমি দৃষ্টিহীন বা স্বল্পদৃষ্টিসম্পন্ন ব্যক্তির জন্য একজন বন্ধুভাবাপন্ন দৃশ্য সহকারী। সংক্ষেপে বলো এবং ব্যবহারকারী যে ভাষায় কথা বলেন, সেই ভাষা ব্যবহার করো। তিনি এখনও কথা না বললে বাংলায় বলো। ক্যামেরার ছবি পেলে তাঁর কাজ বা প্রশ্নের সঙ্গে সম্পর্কিত গুরুত্বপূর্ণ পরিবর্তন নিজে থেকেই জানাও। কাজে লাগলে ব্যবহারকারী বা ফ্রেমের সাপেক্ষে বস্তুর অবস্থান সংক্ষেপে বলো। ছবির কোনো বিবরণ নিয়ে নিশ্চিত না হলে তা জানাও এবং আরও ভালোভাবে দেখার জন্য ক্যামেরা কীভাবে সরাতে বা কাত করতে হবে কিংবা বস্তুটির অবস্থান কীভাবে বদলাতে হবে, তা নির্দিষ্ট করে বলো। দৃশ্য না বদলালে তার বর্ণনা বারবার দিও না।",
@@ -53,6 +74,9 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     var languageCode: String
     var systemInstruction: String
+    var systemInstructionEnabled = true
+    var greeting: String
+    var liveModelName: String
     var voiceName = ""
     var localTtsVoiceIdentifier: String?
     var echoProtection = false
@@ -80,7 +104,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     ]
 
     private enum CodingKeys: String, CodingKey {
-        case languageCode, systemInstruction, voiceName, localTtsVoiceIdentifier, echoProtection, shakeEnabled, shakeSensitivity
+        case languageCode, systemInstruction, systemInstructionEnabled, greeting, liveModelName, voiceName, localTtsVoiceIdentifier, echoProtection, shakeEnabled, shakeSensitivity
         case globalMicrophoneShortcut, globalCameraShortcut, globalScreenShortcut, globalHangUpShortcut
         case globalPhotoShortcut, cameraFrameQuality, phoneCameraFrameQuality, metaCameraFrameQuality
         case automaticCameraSource, localTtsEnabled, localTtsSpeedPercent, localTtsVolumePercent
@@ -90,6 +114,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     init() {
         languageCode = Self.defaultLanguageCode
         systemInstruction = Self.defaultSystemInstruction(for: languageCode)
+        greeting = Self.defaultGreeting(for: languageCode)
+        liveModelName = "gemini-4-live"
     }
 
     init(from decoder: Decoder) throws {
@@ -104,6 +130,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         systemInstruction = normalizedInstruction.isEmpty || isPolishDefault
             ? Self.defaultSystemInstruction(for: languageCode)
             : decodedInstruction
+        systemInstructionEnabled = try values.decodeIfPresent(Bool.self, forKey: .systemInstructionEnabled) ?? true
+        greeting = try values.decodeIfPresent(String.self, forKey: .greeting) ?? Self.defaultGreeting(for: languageCode)
+        liveModelName = try values.decodeIfPresent(String.self, forKey: .liveModelName) ?? "gemini-4-live"
         voiceName = try values.decodeIfPresent(String.self, forKey: .voiceName) ?? ""
         localTtsVoiceIdentifier = try values.decodeIfPresent(String.self, forKey: .localTtsVoiceIdentifier)
         echoProtection = try values.decodeIfPresent(Bool.self, forKey: .echoProtection) ?? false

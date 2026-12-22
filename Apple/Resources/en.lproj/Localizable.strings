@@ -80,6 +80,15 @@
 "settings.api_section" = "Gemini API key";
 "settings.get_key" = "Create an API key in Google AI Studio";
 "settings.conversation_section" = "Conversation";
+"settings.speech_section" = "Speech";
+"settings.models_section" = "AI models";
+"settings.greeting" = "Greeting";
+"settings.live_model" = "Gemini Live model";
+"settings.refresh_live_models" = "Refresh available models";
+"settings.live_models_empty" = "No models are currently available. Refresh the list or check the API key.";
+"settings.live_models_refreshing" = "Refreshing available models…";
+"settings.shortcuts_section" = "Shortcuts";
+"settings.integrations_section" = "Integrations";
 "settings.language" = "App language";
 "settings.about_section" = "About";
 "settings.original_author" = "Created by";
@@ -248,6 +257,7 @@
 "diagnostics.phone_camera_not_run" = "Phone camera test: not run. No image was captured.";
 "diagnostics.microphone_not_run" = "Microphone test: not run. No audio was recorded.";
 "diagnostics.device_tests" = "Device tests";
+"diagnostics.run_all_tests" = "Run all diagnostic tests";
 "diagnostics.test_button" = "Test %@";
 "diagnostics.test.not_run" = "Not tested";
 "diagnostics.test.running" = "Testing";
@@ -284,3 +294,9 @@
 "settings.api_key_hide" = "Hide API key";
 "settings.api_key_show_hint" = "Reveals the API key until you hide it or leave Settings.";
 "settings.api_key_hide_hint" = "Hides the API key.";
+"settings.api_keys_count" = "Saved Gemini API keys: %d";
+"settings.api_keys_validation_note" = "Each key is tested with the Gemini Live model catalog before it is saved.";
+"settings.api_keys_import" = "Add API keys from file";
+"settings.api_keys_save" = "Test and add key";
+"settings.api_keys_testing" = "Testing API key…";
+"settings.api_keys_saved" = "Saved %d tested API key(s).";

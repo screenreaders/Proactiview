@@ -81,6 +81,15 @@
 "settings.api_section" = "Kunci API";
 "settings.get_key" = "Dapatkan kunci API";
 "settings.conversation_section" = "Percakapan";
+"settings.speech_section" = "Suara";
+"settings.models_section" = "Model AI";
+"settings.greeting" = "Sapaan";
+"settings.live_model" = "Model Gemini Live";
+"settings.refresh_live_models" = "Perbarui model yang tersedia";
+"settings.live_models_empty" = "Tidak ada model yang tersedia saat ini. Segarkan daftar atau periksa kunci API.";
+"settings.live_models_refreshing" = "Memperbarui model yang tersedia…";
+"settings.shortcuts_section" = "Pintasan";
+"settings.integrations_section" = "Integrasi";
 "settings.language" = "Bahasa aplikasi";
 "settings.system_instruction" = "Instruksi sistem";
 "settings.reset_instruction" = "Pulihkan instruksi bawaan";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "Tes kamera ponsel: tidak dijalankan. Tidak ada gambar yang diambil.";
 "diagnostics.microphone_not_run" = "Tes mikrofon: tidak dijalankan. Tidak ada audio yang direkam.";
 "diagnostics.device_tests" = "Tes perangkat";
+"diagnostics.run_all_tests" = "Jalankan semua tes diagnostik";
 "diagnostics.test_button" = "Uji %@";
 "diagnostics.test.not_run" = "Belum diuji";
 "diagnostics.test.running" = "Sedang menguji";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "Sembunyikan kunci API";
 "settings.api_key_show_hint" = "Kunci API akan terlihat sampai Anda menyembunyikannya atau keluar dari Pengaturan.";
 "settings.api_key_hide_hint" = "Menyembunyikan kunci API.";
+"settings.api_keys_count" = "Kunci API Gemini tersimpan: %d";
+"settings.api_keys_validation_note" = "Setiap kunci diuji dengan katalog model Gemini Live sebelum disimpan.";
+"settings.api_keys_import" = "Impor file kunci API";
+"settings.api_keys_save" = "Uji dan tambahkan kunci";
+"settings.api_keys_testing" = "Menguji kunci API…";
+"settings.api_keys_saved" = "%d kunci API teruji berhasil disimpan.";

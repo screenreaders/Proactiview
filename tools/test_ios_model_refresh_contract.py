@@ -1,0 +1,66 @@
+from pathlib import Path
+import unittest
+
+SOURCE = Path(__file__).parents[1] / "Apple/Sources/App/AppModel.swift"
+
+
+class IOSModelRefreshContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        text = SOURCE.read_text()
+        cls.body = text.split("    func refreshLiveModels() async {", 1)[1].split("\n    }", 1)[0]
+
+    def test_refresh_rejects_stale_request_and_tracks_loading_owner(self):
+        self.assertIn("liveModelsRefreshGeneration", self.body)
+        self.assertIn("generation == liveModelsRefreshGeneration", self.body)
+        self.assertIn("keyStore.readAll()", self.body)
+        self.assertIn("currentKeys.first == key", self.body)
+        self.assertIn("isLoadingLiveModels = false", self.body)
+
+    def test_changed_key_clears_stale_models_and_loading_state(self):
+        guard = "guard currentKeys.first == key else {"
+        self.assertIn(guard, self.body)
+        stale_key_branch = self.body.split(guard, 1)[1].split("\n            }", 1)[0]
+        self.assertIn("liveModels = []", stale_key_branch)
+        self.assertIn("isLoadingLiveModels = false", stale_key_branch)
+
+    def test_settings_entry_refreshes_live_models(self):
+        root_view = (SOURCE.parent / "RootView.swift").read_text()
+        settings_view = root_view.split("private struct SettingsView:", 1)[1]
+        settings_task = settings_view.split("        .task {", 1)[1].split("        .onChange(of: draft)", 1)[0]
+        self.assertIn("await model.refreshLiveModels()", settings_task)
+
+    def test_diagnostic_promotes_only_when_key_ring_is_unchanged(self):
+        app_model = SOURCE.read_text()
+        diagnostic = app_model.split("    func runGeminiConnectionDiagnostic() async {", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("try keyStore.readAll() == keys", diagnostic)
+
+    def test_keychain_read_failure_is_not_reported_as_empty_catalog(self):
+        app_model = SOURCE.read_text()
+        refresh = app_model.split("    func refreshLiveModels() async {", 1)[1].split("\n    }", 1)[0]
+        self.assertNotIn("(try? keyStore.readAll().first) == key", refresh)
+        self.assertIn("presentedError = error.localizedDescription", refresh)
+
+    def test_successful_key_validation_invalidates_older_inflight_saves(self):
+        app_model = SOURCE.read_text()
+        method = app_model.split("    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("apiKeyValidationGeneration", app_model)
+        self.assertIn("generation == apiKeyValidationGeneration", method)
+
+    def test_normal_live_connection_promotes_the_key_that_succeeded(self):
+        app_model = SOURCE.read_text()
+        handler = app_model.split("    private func handle(_ event: GeminiLiveTransport.Event) async {", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("case let .apiKeyActivated(index):", handler)
+        self.assertIn("keyStore.promote(index: index)", handler)
+
+    def test_key_ring_compare_and_write_have_no_main_actor_suspension(self):
+        app_model = SOURCE.read_text()
+        self.assertIn("@MainActor\nfinal class AppModel", app_model)
+        method = app_model.split(
+            "    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1
+        )[1].split("\n    }", 1)[0]
+        commit = method.split("guard generation == apiKeyValidationGeneration", 1)[1].split(
+            "try keyStore.replaceAll(candidates)", 1
+        )[0]
+        self.assertNotIn("await ", commit)
+        self.assertIn("testExternalKeyRingChangeDuringValidationDoesNotGetOverwritten", (SOURCE.parents[2] / "Tests/AppModelAPIKeyValidationTests.swift").read_text())

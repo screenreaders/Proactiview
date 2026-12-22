@@ -12,6 +12,27 @@ import MWDATCamera
 #endif
 
 final class LocalTtsAndMetaPolicyTests: XCTestCase {
+    func testSystemInstructionToggleDefaultsOnAndPersistsOff() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Proactiview-instruction-toggle-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let settingsURL = directory.appendingPathComponent("settings.json")
+        try Data("{\"languageCode\":\"pl\",\"systemInstruction\":\"legacy prompt\"}".utf8).write(to: settingsURL)
+        let store = AppSettingsStore(fileURL: settingsURL)
+        let defaults = try await store.load()
+        XCTAssertTrue(defaults.systemInstructionEnabled)
+        XCTAssertEqual(defaults.systemInstruction, "legacy prompt")
+
+        var disabledSettings = defaults
+        disabledSettings.systemInstructionEnabled = false
+        try await store.save(disabledSettings)
+
+        let restored = try await store.load()
+        XCTAssertFalse(restored.systemInstructionEnabled)
+    }
+
     func testMetaCameraDiagnosticStageCodesAreStableAndMatchAndroid() {
         XCTAssertEqual(
             CameraDiagnosticStage.allCases.map(\.code),
@@ -155,7 +176,7 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertTrue(actionBody.contains("accessibilityLabel"))
     }
 
-    func testMetaAuthorCreditUsesAccessibleExactMailtoAndKeepsOriginalAuthor() throws {
+    func testAboutKeepsTheIOSVersionCreditAndRemovesAuthorsFromHome() throws {
         let source = try String(
             contentsOf: URL(fileURLWithPath: #filePath)
                 .deletingLastPathComponent()
@@ -163,10 +184,14 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
                 .appendingPathComponent("Sources/App/RootView.swift"),
             encoding: .utf8
         )
-        XCTAssertTrue(source.contains("Link(\"screenreaders@gmail.com\", destination: URL(string: \"mailto:screenreaders@gmail.com\")!)"))
-        XCTAssertTrue(source.contains("Text(\"Tadeusz Rogowski\")"))
-        XCTAssertTrue(source.contains("Text(\"Ray-Ban Meta\")"))
-        XCTAssertTrue(source.contains("Text(\"Paulina Gajoch\")"))
+        let home = source.split(separator: "private var homeList", maxSplits: 1).last.map(String.init) ?? ""
+        let settings = source.split(separator: "private struct SettingsView: View", maxSplits: 1).last.map(String.init) ?? ""
+        let about = settings.split(separator: "Section(L(\"settings.about_section\"))", maxSplits: 1).last.map(String.init) ?? ""
+
+        XCTAssertFalse(home.contains("AuthorsView()"))
+        XCTAssertFalse(home.contains("home.authors"))
+        XCTAssertTrue(about.contains("Text(\"Kazimierz Parzych\")"))
+        XCTAssertTrue(about.contains("settings.apple_version"))
     }
 
     func testAppendingTranscriptWhenDisabledIsIgnoredAndReenabledCapturesNewText() {
@@ -364,7 +389,7 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         )
     }
 
-    func testMetaPermissionRefreshInDiagnosticsChecksCurrentDATPermissionOnAppearanceAndReturnToApp() throws {
+    func testMetaPermissionRefreshInvalidatesStaleResultWithoutChangingOrdinaryLookup() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -376,6 +401,10 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
             contentsOf: root.appendingPathComponent("Sources/App/RootView.swift"),
             encoding: .utf8
         )
+        let appModel = try String(
+            contentsOf: root.appendingPathComponent("Sources/App/AppModel.swift"),
+            encoding: .utf8
+        )
         let view = diagnostics.split(separator: "private struct DiagnosticsView", maxSplits: 1)[1]
             .split(separator: "private struct", maxSplits: 1)[0]
 
@@ -384,6 +413,35 @@ final class LocalTtsAndMetaPolicyTests: XCTestCase {
         XCTAssertTrue(view.contains("if phase == .active"))
         XCTAssertTrue(controller.contains("wearables.checkPermissionStatus(.camera)"))
         XCTAssertTrue(controller.contains("cameraPermissionCheckGeneration"))
+        let ordinaryCheck = controller.split(separator: "func checkCameraPermission()", maxSplits: 1)[1]
+            .split(separator: "private func checkCameraPermissionForDiagnostic", maxSplits: 1)[0]
+        XCTAssertTrue(ordinaryCheck.contains("guard generation == cameraPermissionCheckGeneration"))
+        XCTAssertFalse(ordinaryCheck.contains("lastConnectionDiagnosticErrorCode"))
+        XCTAssertFalse(ordinaryCheck.contains("diagnosticReservationGeneration"))
+        XCTAssertTrue(ordinaryCheck.contains("cameraPermissionCheckFailed = true"))
+
+        let refresh = view.split(separator: "private func refreshMetaCameraPermissionStatus()", maxSplits: 1)[1]
+            .split(separator: "#endif", maxSplits: 1)[0]
+        XCTAssertTrue(refresh.contains("invalidateMetaDiagnosticResult()"))
+        let invalidation = view.split(separator: "private func invalidateMetaDiagnosticResult()", maxSplits: 1)[1]
+            .split(separator: "private var", maxSplits: 1)[0]
+        XCTAssertTrue(invalidation.contains("!isAllDiagnosticTestsRunning"))
+        XCTAssertTrue(invalidation.contains("!model.metaWearables.isConnectionDiagnosticRunning"))
+        XCTAssertTrue(invalidation.contains("metaDiagnosticResult = nil"))
+        XCTAssertTrue(invalidation.contains("invalidateConnectionDiagnosticResultForPermissionRefresh()"))
+        let controllerInvalidation = controller
+            .split(separator: "func invalidateConnectionDiagnosticResultForPermissionRefresh()", maxSplits: 1)[1]
+            .split(separator: "func checkCameraPermission()", maxSplits: 1)[0]
+        XCTAssertTrue(controllerInvalidation.contains("guard !isConnectionDiagnosticRunning"))
+        XCTAssertTrue(controllerInvalidation.contains("lastConnectionDiagnosticStage = .notRun"))
+        XCTAssertTrue(controllerInvalidation.contains("lastConnectionDiagnosticErrorCode = nil"))
+
+        let report = appModel.split(separator: "func diagnosticLogText()", maxSplits: 1)[1]
+            .split(separator: "private func diagnosticTimestamp", maxSplits: 1)[0]
+        XCTAssertTrue(report.contains("hasCheckedCameraPermission"))
+        XCTAssertTrue(report.contains("cameraPermissionCheckFailed"))
+        XCTAssertTrue(report.contains("hasCameraPermission"))
+        XCTAssertTrue(report.contains("ostatni test DAT"))
     }
 
     func testMetaDiagnosticPermissionQueryFailureIsUnavailable() {

@@ -81,6 +81,15 @@
 "settings.api_section" = "API কী";
 "settings.get_key" = "API কী সংগ্রহ করুন";
 "settings.conversation_section" = "কথোপকথন";
+"settings.speech_section" = "বক্তৃতা";
+"settings.models_section" = "এআই মডেল";
+"settings.greeting" = "শুভেচ্ছা";
+"settings.live_model" = "Gemini Live মডেল";
+"settings.refresh_live_models" = "উপলভ্য মডেলগুলো হালনাগাদ করুন";
+"settings.live_models_empty" = "এখন কোনো মডেল উপলভ্য নেই। তালিকা হালনাগাদ করুন বা API কী পরীক্ষা করুন।";
+"settings.live_models_refreshing" = "উপলভ্য মডেল হালনাগাদ হচ্ছে…";
+"settings.shortcuts_section" = "শর্টকাট";
+"settings.integrations_section" = "ইন্টিগ্রেশন";
 "settings.language" = "??????? ????";
 "settings.system_instruction" = "সিস্টেম নির্দেশনা";
 "settings.reset_instruction" = "ডিফল্ট নির্দেশনা ফিরিয়ে আনুন";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "ফোনের ক্যামেরা পরীক্ষা: চালানো হয়নি। কোনো ছবি তোলা হয়নি।";
 "diagnostics.microphone_not_run" = "মাইক্রোফোন পরীক্ষা: চালানো হয়নি। কোনো অডিও রেকর্ড করা হয়নি।";
 "diagnostics.device_tests" = "ডিভাইস পরীক্ষা";
+"diagnostics.run_all_tests" = "সব ডায়াগনস্টিক পরীক্ষা চালান";
 "diagnostics.test_button" = "%@ পরীক্ষা করুন";
 "diagnostics.test.not_run" = "পরীক্ষা করা হয়নি";
 "diagnostics.test.running" = "পরীক্ষা চলছে";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "API কী লুকান";
 "settings.api_key_show_hint" = "আপনি এটি লুকানো পর্যন্ত বা সেটিংস থেকে বেরিয়ে যাওয়া পর্যন্ত API কী দেখা যাবে।";
 "settings.api_key_hide_hint" = "API কী লুকায়।";
+"settings.api_keys_count" = "সংরক্ষিত Gemini API কী: %d";
+"settings.api_keys_validation_note" = "সংরক্ষণের আগে Gemini Live মডেল ক্যাটালগ দিয়ে প্রতিটি কী পরীক্ষা করা হয়।";
+"settings.api_keys_import" = "API কী ফাইল আমদানি করুন";
+"settings.api_keys_save" = "কী পরীক্ষা করে যোগ করুন";
+"settings.api_keys_testing" = "API কী পরীক্ষা হচ্ছে…";
+"settings.api_keys_saved" = "%dটি পরীক্ষিত API কী সংরক্ষিত হয়েছে।";

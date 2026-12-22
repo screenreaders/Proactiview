@@ -14,6 +14,18 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    private func openSettingsDiagnostics() {
+        let settingsTab = app.tabBars.buttons["Ustawienia"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
+        settingsTab.tap()
+
+        let diagnosticsLink = element(identifier: "settings.diagnostics")
+        scrollToHittable(diagnosticsLink)
+        XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
+        XCTAssertTrue(diagnosticsLink.isHittable)
+        diagnosticsLink.tap()
+    }
+
     private func launchApp(with arguments: [String] = []) {
         app.launchArguments = [
             "-ProactiviewAppLanguage", "pl",
@@ -73,9 +85,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @available(iOS 17.0, *)
     func testMetaDiagnosticsShowsCameraStageAndOnlyAllowlistedSdkCode() throws {
-        let diagnosticsLink = element(identifier: "home.diagnostics")
-        XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
-        diagnosticsLink.tap()
+        openSettingsDiagnostics()
         let run = element(identifier: "diagnostics.meta.connection-test")
         scrollToHittable(run)
         XCTAssertTrue(run.waitForExistence(timeout: 5))
@@ -89,9 +99,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     func testDiagnosticsCanClearStoredLogsWithAnAccessibleButton() throws {
-        let diagnosticsLink = element(identifier: "home.diagnostics")
-        XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
-        diagnosticsLink.tap()
+        openSettingsDiagnostics()
 
         let phoneCameraTest = element(identifier: "diagnostics.phone-camera.test")
         XCTAssertTrue(phoneCameraTest.waitForExistence(timeout: 5))
@@ -111,9 +119,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testDeviceDiagnosticsRunAndExposeFinalStates() throws {
         app.terminate()
         launchApp(with: ["-ui-test-reset-state"])
-        let diagnosticsLink = element(identifier: "home.diagnostics")
-        XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
-        diagnosticsLink.tap()
+        openSettingsDiagnostics()
 
         let probes: [(identifier: String, timeout: TimeInterval)] = [
             ("diagnostics.phone-camera.test", 15),
@@ -140,6 +146,43 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    func testRunAllDiagnosticsButtonExecutesAllChecks() throws {
+        app.terminate()
+        launchApp(with: ["-ui-test-reset-state"])
+        openSettingsDiagnostics()
+
+        let run = element(identifier: "diagnostics.run-all-tests")
+        scrollToHittable(run)
+        XCTAssertTrue(run.waitForExistence(timeout: 5))
+        XCTAssertTrue(run.isHittable)
+        XCTAssertEqual(run.label, "Uruchom wszystkie testy diagnostyczne")
+
+        let aggregateStatus = element(identifier: "diagnostics.run-all-tests.status")
+        XCTAssertTrue(aggregateStatus.waitForExistence(timeout: 5))
+        XCTAssertEqual(aggregateStatus.label, "Nie testowano")
+        run.tap()
+
+        let finished = NSPredicate(format: "label != %@ AND label != %@", "Nie testowano", "Test trwa")
+        let aggregateExpectation = XCTNSPredicateExpectation(predicate: finished, object: aggregateStatus)
+        XCTAssertEqual(XCTWaiter.wait(for: [aggregateExpectation], timeout: 60), .completed)
+
+        for identifier in [
+            "diagnostics.phone-camera.test.status",
+            "diagnostics.microphone.test.status",
+            "diagnostics.gemini.test.status",
+            "diagnostics.meta.connection-test.status"
+        ] {
+            let status = element(identifier: identifier)
+            XCTAssertTrue(status.waitForExistence(timeout: 5), identifier)
+            let expectation = XCTNSPredicateExpectation(predicate: finished, object: status)
+            XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, identifier)
+            print("DIAGNOSTICS_PROBE_RESULT \(identifier)=\(status.label)")
+        }
+        XCTAssertEqual(app.alerts.count, 0, "The full diagnostic run must not show an in-app alert.")
+        let systemAlerts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts
+        XCTAssertEqual(systemAlerts.count, 0, "The full diagnostic run must not request a new system permission.")
+    }
+
     func testSystemowyAudytDostepnosci() throws {
         XCTAssertTrue(element(identifier: "home.start").waitForExistence(timeout: 60))
         XCTAssertTrue(element(identifier: "home.title").exists)
@@ -147,10 +190,10 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.start").exists)
         XCTAssertTrue(element(identifier: "home.history").exists)
         XCTAssertTrue(element(identifier: "home.favorites").exists)
-        XCTAssertTrue(element(identifier: "home.whats-new").exists)
-        XCTAssertTrue(element(identifier: "home.help").exists)
-        XCTAssertTrue(element(identifier: "home.authors").exists)
-        XCTAssertTrue(element(identifier: "home.diagnostics").exists)
+        XCTAssertFalse(element(identifier: "home.whats-new").exists)
+        XCTAssertFalse(element(identifier: "home.help").exists)
+        XCTAssertFalse(element(identifier: "home.authors").exists)
+        XCTAssertFalse(element(identifier: "home.diagnostics").exists)
 
         var findings: [String] = []
         try app.performAccessibilityAudit { issue in
@@ -165,6 +208,35 @@ final class AccessibilityAuditTests: XCTestCase {
             return true
         }
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
+    }
+
+    func testSecondaryPagesAreAvailableFromSettings() throws {
+        let settingsTab = app.tabBars.buttons["Ustawienia"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
+        settingsTab.tap()
+
+        for identifier in ["settings.whats-new", "settings.help", "settings.diagnostics"] {
+            let link = element(identifier: identifier)
+            scrollToHittable(link, attempts: 16)
+            XCTAssertTrue(link.waitForExistence(timeout: 5), identifier)
+            XCTAssertTrue(link.isHittable, identifier)
+        }
+    }
+
+    func testSystemInstructionToggleIsAccessibleAndResetActionIsGone() throws {
+        let settingsTab = app.tabBars.buttons["Ustawienia"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
+        settingsTab.tap()
+
+        let toggle = element(identifier: "settings.system-instruction-enabled")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.label, "Instrukcja systemowa")
+        XCTAssertFalse(app.buttons["Przywróć domyślną instrukcję"].exists)
+
+        let initialValue = toggle.value as? String
+        toggle.tap()
+        XCTAssertNotEqual(toggle.value as? String, initialValue)
+        toggle.tap()
     }
 
     func testGlowneEkranyPrzyNajwiekszymRozmiarzeTekstu() throws {

@@ -81,6 +81,15 @@
 "settings.api_section" = "Ключ API";
 "settings.get_key" = "Получить ключ API";
 "settings.conversation_section" = "Разговор";
+"settings.speech_section" = "Речь";
+"settings.models_section" = "Модели ИИ";
+"settings.greeting" = "Приветствие";
+"settings.live_model" = "Модель Gemini Live";
+"settings.refresh_live_models" = "Обновить доступные модели";
+"settings.live_models_empty" = "Сейчас доступных моделей нет. Обновите список или проверьте API-ключ.";
+"settings.live_models_refreshing" = "Обновление доступных моделей…";
+"settings.shortcuts_section" = "Ярлыки";
+"settings.integrations_section" = "Интеграции";
 "settings.language" = "???? ??????????";
 "settings.system_instruction" = "Системная инструкция";
 "settings.reset_instruction" = "Восстановить инструкцию по умолчанию";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "Проверка камеры телефона: не выполнялась. Изображения не снимались.";
 "diagnostics.microphone_not_run" = "Проверка микрофона: не выполнялась. Аудио не записывалось.";
 "diagnostics.device_tests" = "Проверка устройств";
+"diagnostics.run_all_tests" = "Запустить все диагностические тесты";
 "diagnostics.test_button" = "Проверить: %@";
 "diagnostics.test.not_run" = "Не проверено";
 "diagnostics.test.running" = "Идёт проверка";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "Скрыть ключ API";
 "settings.api_key_show_hint" = "Ключ API будет виден, пока вы не скроете его или не выйдете из настроек.";
 "settings.api_key_hide_hint" = "Скрывает ключ API.";
+"settings.api_keys_count" = "Сохранено ключей Gemini API: %d";
+"settings.api_keys_validation_note" = "Перед сохранением каждый ключ проверяется по каталогу моделей Gemini Live.";
+"settings.api_keys_import" = "Импортировать файл ключей API";
+"settings.api_keys_save" = "Проверить и добавить ключ";
+"settings.api_keys_testing" = "Проверка ключа API…";
+"settings.api_keys_saved" = "Сохранено проверенных ключей API: %d.";

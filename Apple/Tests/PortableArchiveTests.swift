@@ -380,6 +380,24 @@ final class PortableArchiveTests: XCTestCase {
         )
     }
 
+    func testPustaInstrukcjaPomijaCalePoleSystemInstruction() throws {
+        let configuration = GeminiLiveConfiguration(
+            instruction: "",
+            voiceName: "",
+            history: [],
+            videoEnabled: true,
+            lightControlEnabled: true,
+            screenSharingAvailable: true,
+            photoCaptureAvailable: true
+        )
+        let root = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: configuration.setupMessage()) as? [String: Any]
+        )
+        let setup = try XCTUnwrap(root["setup"] as? [String: Any])
+
+        XCTAssertNil(setup["systemInstruction"])
+    }
+
     func testInteraktywnaRozmowaZachowujeObslugeWideoPrzedStartemKamery() throws {
         XCTAssertTrue(GeminiLiveConfiguration.interactiveCallSupportsVideo)
 

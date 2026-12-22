@@ -81,6 +81,15 @@
 "settings.api_section" = "API-Schlüssel";
 "settings.get_key" = "API-Schlüssel abrufen";
 "settings.conversation_section" = "Gespräch";
+"settings.speech_section" = "Sprachfunktionen";
+"settings.models_section" = "KI-Modelle";
+"settings.greeting" = "Begrüßung";
+"settings.live_model" = "Gemini-Live-Modell";
+"settings.refresh_live_models" = "Verfügbare Modelle aktualisieren";
+"settings.live_models_empty" = "Derzeit sind keine Modelle verfügbar. Aktualisieren Sie die Liste oder prüfen Sie den API-Schlüssel.";
+"settings.live_models_refreshing" = "Verfügbare Modelle werden aktualisiert…";
+"settings.shortcuts_section" = "Kurzbefehle";
+"settings.integrations_section" = "Integrationen";
 "settings.language" = "App-Sprache";
 "settings.system_instruction" = "Systemanweisung";
 "settings.reset_instruction" = "Standardanweisung wiederherstellen";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "Handykameratest: nicht ausgeführt. Es wurde kein Bild aufgenommen.";
 "diagnostics.microphone_not_run" = "Mikrofontest: nicht ausgeführt. Es wurde kein Audio aufgenommen.";
 "diagnostics.device_tests" = "Gerätetests";
+"diagnostics.run_all_tests" = "Alle Diagnosetests ausführen";
 "diagnostics.test_button" = "%@ testen";
 "diagnostics.test.not_run" = "Nicht getestet";
 "diagnostics.test.running" = "Test läuft";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "API-Schlüssel ausblenden";
 "settings.api_key_show_hint" = "Der API-Schlüssel bleibt sichtbar, bis du ihn ausblendest oder die Einstellungen verlässt.";
 "settings.api_key_hide_hint" = "Blendet den API-Schlüssel aus.";
+"settings.api_keys_count" = "Gespeicherte Gemini-API-Schlüssel: %d";
+"settings.api_keys_validation_note" = "Jeder Schlüssel wird vor dem Speichern mit dem Gemini-Live-Modellkatalog geprüft.";
+"settings.api_keys_import" = "API-Schlüsseldatei importieren";
+"settings.api_keys_save" = "Schlüssel prüfen und hinzufügen";
+"settings.api_keys_testing" = "API-Schlüssel wird geprüft…";
+"settings.api_keys_saved" = "%d geprüfte(n) API-Schlüssel gespeichert.";

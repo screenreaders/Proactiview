@@ -43,6 +43,26 @@ class ProductNameLocalizationContractTests(unittest.TestCase):
                 self.assertEqual(app_name.group(1), "Vena AI")
                 self.assertNotIn("Proactiview", text)
 
+    def test_new_greeting_model_and_settings_sections_are_localized(self) -> None:
+        required_keys = (
+            "settings.greeting",
+            "settings.live_model",
+            "settings.refresh_live_models",
+            "settings.shortcuts_section",
+            "settings.integrations_section",
+        )
+        localizations = sorted((ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"))
+        self.assertEqual(len(localizations), 14)
+        for path in localizations:
+            text = path.read_text(encoding="utf-8")
+            translations = {
+                match.group(1): match.group(2).strip()
+                for match in re.finditer(r'(?m)^\s*"([^"\n]+)"\s*=\s*"([^"\n]*)";$', text)
+            }
+            for key in required_keys:
+                with self.subTest(localization=path.parent.name, key=key):
+                    self.assertTrue(translations.get(key), f"Missing or empty translation for {key} in {path}")
+
 
 class DiagnosticLogClearControlContractTests(unittest.TestCase):
     def test_diagnostics_view_has_an_accessible_log_clear_button(self) -> None:
@@ -147,6 +167,32 @@ class MetaSimulatorSigningTests(unittest.TestCase):
         self.assertIn("test \"$DISPLAY_NAME\" = 'Vena AI'", package_step)
         self.assertNotIn("Proactiview-iOS-tests.xcresult", failure_upload_step)
 
+    def test_ipa_artifact_upload_has_one_guarded_retry(self) -> None:
+        workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
+        primary = workflow_step("Upload IPA and verification records")
+        retry_name = "Retry IPA and verification records upload once"
+        self.assertIn(f"      - name: {retry_name}\n", workflow, "A single guarded retry is required after transient upload failure.")
+        retry = workflow_step(retry_name)
+
+        self.assertIn("id: upload-primary", primary)
+        self.assertIn("continue-on-error: true", primary)
+        self.assertIn("if: steps.upload-primary.outcome == 'failure'", retry)
+        self.assertIn("overwrite: true", retry)
+        self.assertIn("if-no-files-found: error", primary)
+        self.assertIn("if-no-files-found: error", retry)
+        self.assertEqual(primary.count("actions/upload-artifact@"), 1)
+        self.assertEqual(retry.count("actions/upload-artifact@"), 1)
+        self.assertEqual(
+            primary.split("uses: ", 1)[1].splitlines()[0],
+            retry.split("uses: ", 1)[1].splitlines()[0],
+        )
+        self.assertIn("BUILD-RECEIPT.txt", primary)
+        self.assertIn("BUILD-RECEIPT.txt", retry)
+        self.assertLess(
+            workflow.index("Upload IPA and verification records"),
+            workflow.index("Retry IPA and verification records upload once"),
+        )
+
     def test_xcodegen_bootstrap_uses_a_pinned_prebuilt_release_with_checksum(self) -> None:
         step = workflow_step("Install XcodeGen when needed")
         self.assertIn("XCODEGEN_VERSION=2.49.1", step)
@@ -185,6 +231,11 @@ class MobileVersionContractTests(unittest.TestCase):
             '<string name="app_name" translatable="false">Vena AI</string>',
             android_strings,
         )
+
+    def test_android_native_package_is_arm64_only(self) -> None:
+        gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
+        self.assertRegex(gradle, r"abiFilters\s+'arm64-v8a'")
+        self.assertNotRegex(gradle, r"abiFilters[^\n]*(?:armeabi-v7a|x86(?:_64)?)")
 
     def test_gradle_accepts_only_semantic_zero_major_versions(self) -> None:
         gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
@@ -227,6 +278,11 @@ class MobileVersionContractTests(unittest.TestCase):
 
         self.assertTrue(app_version.startswith("0."), "Mobile app versioning must start in major version 0.")
         self.assertTrue(build_number.isdigit() and int(build_number) > 0, "A positive build number is required.")
+        self.assertEqual(
+            app_version,
+            f"0.1.{build_number}",
+            "Mobile patch version must track the explicit build number (0.1.19, 0.1.20, ...).",
+        )
         self.assertTrue(
             android_version_code.isdigit() and int(android_version_code) > 0,
             "Android versionCode must remain a positive monotonic integer.",
@@ -316,7 +372,7 @@ class GeminiSystemPromptParityContractTests(unittest.TestCase):
 
 
 class LocalTtsLanguageParityContractTests(unittest.TestCase):
-    def test_selected_language_filters_online_catalog_and_local_voice_selection(self):
+    def test_selected_language_filters_online_catalog_without_erasing_saved_local_voice(self):
         android_voices = (ROOT / "app/src/main/java/pl/proactivelive/app/GeminiVoices.java").read_text(encoding="utf-8")
         apple_voices = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
         apple_speaker = (ROOT / "Apple/Sources/Services/LocalTranscriptSpeaker.swift").read_text(encoding="utf-8")
@@ -330,8 +386,9 @@ class LocalTtsLanguageParityContractTests(unittest.TestCase):
         self.assertIn("Locale(identifier: tag).language.languageCode?.identifier == language", apple_voices)
         self.assertIn("static func matchesLanguage", apple_policy)
         self.assertIn("LocalTtsVoicePolicy.matchesLanguage(requestedVoice.language, languageCode: languageCode)", apple_speaker)
-        self.assertIn("LocalTtsVoicePolicy.matchesLanguage($0.language, languageCode: draft.languageCode)", apple_settings)
-        self.assertIn("draft.localTtsVoiceIdentifier = nil", apple_settings)
+        self.assertNotIn("AVSpeechSynthesisVoice.speechVoices()", apple_settings)
+        self.assertNotIn("localSystemTtsVoicesForSelectedLanguage", apple_settings)
+        self.assertNotIn("draft.localTtsVoiceIdentifier = nil", apple_settings)
         self.assertIn("LocalTtsVoicePolicy.selectOfflineVoice", android_speaker)
         self.assertIn("requestedLocale.getLanguage().equalsIgnoreCase(voice.locale().getLanguage())", android_policy)
 
@@ -356,9 +413,14 @@ class MetaWhatsNewContractTests(unittest.TestCase):
         )[1].split("#else", 1)[0]
         self.assertIn("return WhatsNewView(version: version)", whats_new_destination)
         home = root_view.split("private var homeList: some View", 1)[1]
-        meta_home = home.split("if isMetaVariant {", 1)[1].split("} else {", 1)[0]
-        self.assertIn("NavigationLink(value: HomeRoute.whatsNew)", meta_home)
-        self.assertIn('accessibilityIdentifier("home.whats-new")', meta_home)
+        home_list = home.split("#if os(iOS)\n    private var metaTabs:", 1)[0]
+        self.assertNotIn("NavigationLink(value: HomeRoute.whatsNew)", home_list)
+        self.assertNotIn('accessibilityIdentifier("home.whats-new")', home_list)
+        settings_links = root_view.split('Section(L("home.help")) {', 1)[1].split(
+            'Section(L("settings.about_section")) {', 1
+        )[0]
+        self.assertIn("SettingsWhatsNewDestination()", settings_links)
+        self.assertIn('accessibilityIdentifier("settings.whats-new")', settings_links)
         self.assertIn("@AppStorage(\"VenaAIMetaLastSeenWhatsNewBuild\")", root_view)
         self.assertIn("CFBundleVersion", root_view)
         self.assertIn("guard isMetaVariant else { return }", root_view)
@@ -455,7 +517,8 @@ class DiagnosticLogContractTests(unittest.TestCase):
         self.assertIn('L("settings.meta_connection_test_detail")', view)
         self.assertIn('meta diagnostic stage=', controller)
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
-        self.assertIn('etap testu DAT=', app_model)
+        self.assertIn('ostatni test DAT: etap=', app_model)
+        self.assertIn('zgoda kamery=', app_model)
         self.assertIn('błąd=', app_model)
         self.assertIn('private-token-value', (ROOT / "Apple/Tests/LocalTtsAndMetaPolicyTests.swift").read_text(encoding="utf-8"))
         self.assertIn('allowedDomains', policy)
@@ -478,7 +541,8 @@ class DiagnosticLogContractTests(unittest.TestCase):
         self.assertIn('case streamFailure = "stream_failure"', policy)
         error_callback_start = controller.index("camera.stream.errorPublisher.listen")
         self.assertIn(".streamFailure", controller[error_callback_start:error_callback_start + 800])
-        self.assertIn("etap testu DAT=", app_model)
+        self.assertIn("ostatni test DAT: etap=", app_model)
+        self.assertIn("zgoda kamery=", app_model)
 
 
 class AccessibilitySelectorContractTests(unittest.TestCase):
@@ -619,16 +683,13 @@ class MetaVoiceInvocationSourceContractTests(unittest.TestCase):
         self.assertIn(".onChange(of: model.voiceInvocationRequestID)", root_view)
         self.assertIn("CallView(startsAutomatically: true)", root_view)
 
-    def test_ios_local_tts_lists_native_voices_and_discloses_engine_limit(self) -> None:
+    def test_ios_local_tts_settings_hide_native_voice_catalog(self) -> None:
         root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
-        polish = (ROOT / "Apple/Resources/pl.lproj/Localizable.strings").read_text(encoding="utf-8")
-        english = (ROOT / "Apple/Resources/en.lproj/Localizable.strings").read_text(encoding="utf-8")
-        self.assertIn("AVSpeechSynthesisVoice.speechVoices()", root_view)
-        self.assertIn("ForEach(localSystemTtsVoices, id: \\.identifier)", root_view)
-        self.assertIn('"settings.local_tts_catalog_info"', polish)
-        self.assertIn('"settings.local_tts_catalog_info"', english)
-        self.assertIn("nie wystawia listy ani wyboru mechanizmów TTS", polish)
-        self.assertIn("does not provide a list or selector for system TTS engines", english)
+        settings = root_view.split("private struct SettingsView: View", 1)[1].split("private struct CallView: View", 1)[0]
+        self.assertNotIn("AVSpeechSynthesisVoice.speechVoices()", settings)
+        self.assertNotIn("localSystemTtsVoicesForSelectedLanguage", settings)
+        self.assertNotIn('L("settings.local_tts_voice")', settings)
+        self.assertNotIn("settings.local_tts_catalog", settings)
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
         transcript_speaker = (ROOT / "Apple/Sources/Services/LocalTranscriptSpeaker.swift").read_text(encoding="utf-8")
         self.assertIn("preferredVoiceIdentifier: settings.localTtsVoiceIdentifier", app_model)
@@ -1044,6 +1105,29 @@ class DiagnosticProbeContractTests(unittest.TestCase):
         self.assertIn("GeminiLiveFrameRatePolicy.canPublish", transport)
         self.assertIn("lastVideoFrameUptime", transport)
         self.assertIn('if item.kind == "wideo"', transport)
+
+        meta_publish = meta.split(
+            "private func publishFrame(_ data: Data, generation: UInt64)", 1
+        )[1].split("private func handleUnexpectedSessionStop", 1)[0]
+        meta_policy = meta_publish.index("GeminiLiveFrameRatePolicy.canPublish")
+        meta_timestamp = meta_publish.index("lastPublishedFrameUptime = uptime")
+        meta_handler = meta_publish.index("frameHandler?(data)")
+        self.assertLess(meta_policy, meta_timestamp)
+        self.assertLess(meta_timestamp, meta_handler)
+
+        phone_capture = phone.split("func captureOutput(", 1)[1].split("\n    private func", 1)[0]
+        phone_policy = phone_capture.index("GeminiLiveFrameRatePolicy.canPublish")
+        phone_timestamp = phone_capture.index("lastFrameUptime = uptime")
+        self.assertLess(phone_policy, phone_timestamp)
+
+        transport_drain = transport.split("private func drainMediaQueue(generation: Int)", 1)[1].split(
+            "private func clearMediaQueue", 1
+        )[0]
+        transport_policy = transport_drain.index("GeminiLiveFrameRatePolicy.canPublish")
+        transport_send = transport_drain.index("try await send(item.data)")
+        transport_timestamp = transport_drain.index("lastVideoFrameUptime = ProcessInfo.processInfo.systemUptime")
+        self.assertLess(transport_policy, transport_send)
+        self.assertLess(transport_send, transport_timestamp)
 
 
 if __name__ == "__main__":

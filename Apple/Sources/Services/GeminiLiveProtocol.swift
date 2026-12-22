@@ -9,6 +9,8 @@ struct GeminiLiveConfiguration: Sendable {
     var instruction: String
     var voiceName: String
     var history: [TranscriptEntry]
+    var greeting: String = ""
+    var modelName: String = "gemini-4-live"
     var videoEnabled: Bool = false
     var lightControlEnabled: Bool = false
     var screenSharingAvailable: Bool = false
@@ -23,18 +25,9 @@ struct GeminiLiveConfiguration: Sendable {
         }
 
         let turns = recentTurns()
-        var systemInstruction = instruction
-        if videoEnabled && lightControlEnabled {
-            systemInstruction += "\n\n" + Self.lightInstruction
-        }
-        if screenSharingAvailable { systemInstruction += "\n\n" + Self.screenInstruction }
-        if photoCaptureAvailable { systemInstruction += "\n\n" + Self.photoInstruction }
-        systemInstruction += "\n\n" + Self.endCallInstruction
-
         var setup: [String: Any] = [
-            "model": "models/gemini-4-live",
+            "model": "models/\(modelName)",
             "generationConfig": generation,
-            "systemInstruction": ["parts": [["text": systemInstruction]]],
             "inputAudioTranscription": [:],
             "outputAudioTranscription": [:],
             "proactivity": ["proactiveAudio": true, "proactiveVideo": videoEnabled],
@@ -46,6 +39,16 @@ struct GeminiLiveConfiguration: Sendable {
             "contextWindowCompression": ["slidingWindow": [:]],
             "sessionResumption": resumptionHandle.map { ["handle": $0] } ?? [:]
         ]
+        if !instruction.isEmpty {
+            var systemInstruction = instruction
+            if videoEnabled && lightControlEnabled {
+                systemInstruction += "\n\n" + Self.lightInstruction
+            }
+            if screenSharingAvailable { systemInstruction += "\n\n" + Self.screenInstruction }
+            if photoCaptureAvailable { systemInstruction += "\n\n" + Self.photoInstruction }
+            systemInstruction += "\n\n" + Self.endCallInstruction
+            setup["systemInstruction"] = ["parts": [["text": systemInstruction]]]
+        }
         var toolDeclarations: [[String: Any]] = [Self.endCallTool]
         if videoEnabled && lightControlEnabled { toolDeclarations.insert(Self.lightTool, at: 0) }
         if photoCaptureAvailable { toolDeclarations.append(Self.photoTool) }
@@ -58,6 +61,18 @@ struct GeminiLiveConfiguration: Sendable {
 
     func historyMessage() throws -> Data? {
         let turns = recentTurns()
+        guard !turns.isEmpty else { return nil }
+        return try JSONSerialization.data(withJSONObject: [
+            "clientContent": ["turns": turns, "turnComplete": true]
+        ])
+    }
+
+    func initialGreetingMessage() throws -> Data? {
+        let text = greeting.trimmingCharacters(in: .whitespacesAndNewlines)
+        var turns = recentTurns()
+        if !text.isEmpty {
+            turns.append(["role": "user", "parts": [["text": text]]])
+        }
         guard !turns.isEmpty else { return nil }
         return try JSONSerialization.data(withJSONObject: [
             "clientContent": ["turns": turns, "turnComplete": true]
@@ -278,12 +293,14 @@ enum GeminiLiveError: LocalizedError, Sendable, Equatable {
     case invalidResponse
     case disconnected
     case service(code: Int, status: String, message: String)
+    case allAPIKeysRejected
 
     var errorDescription: String? {
         switch self {
         case .missingAPIKey: "Brakuje klucza API Gemini."
         case .invalidResponse: "Gemini zwróciło nieprawidłową odpowiedź."
         case .disconnected: "Połączenie z Gemini zostało zakończone."
+        case .allAPIKeysRejected: "Gemini Live: wszystkie klucze API zostały odrzucone (HTTP 402)."
         case let .service(code, status, message):
             "Błąd Gemini \(code): \([status, message].filter { !$0.isEmpty }.joined(separator: ": "))"
         }

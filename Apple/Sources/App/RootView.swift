@@ -147,27 +147,7 @@ struct RootView: View {
                 }
 
 #if os(iOS)
-                if isMetaVariant {
-                    NavigationLink(value: HomeRoute.whatsNew) {
-                        HomeNavigationLabel(title: L("home.whats_new"), systemImage: "sparkles")
-                    }
-                    .accessibilityIdentifier("home.whats-new")
-
-                    NavigationLink { HelpView() } label: {
-                        HomeNavigationLabel(title: L("home.help"), systemImage: "questionmark.circle")
-                    }
-                    .accessibilityIdentifier("home.help")
-
-                    NavigationLink { AuthorsView() } label: {
-                        HomeNavigationLabel(title: L("home.authors"), systemImage: "person.2")
-                    }
-                    .accessibilityIdentifier("home.authors")
-
-                    NavigationLink { DiagnosticsView() } label: {
-                        HomeNavigationLabel(title: L("home.diagnostics"), systemImage: "stethoscope")
-                    }
-                    .accessibilityIdentifier("home.diagnostics")
-                } else {
+                if !isMetaVariant {
                     NavigationLink {
                         SettingsView()
                     } label: {
@@ -273,6 +253,25 @@ private struct WhatsNewView: View {
     }
 }
 
+private struct SettingsWhatsNewDestination: View {
+    @AppStorage("VenaAIMetaLastSeenWhatsNewBuild") private var lastSeenBuild = ""
+
+    private var version: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+
+    private var build: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+    }
+
+    var body: some View {
+        WhatsNewView(version: version) {
+            guard !version.isEmpty, !build.isEmpty else { return }
+            lastSeenBuild = "\(version)+\(build)"
+        }
+    }
+}
+
 private struct HelpView: View {
     var body: some View {
         List {
@@ -290,27 +289,6 @@ private struct HelpView: View {
     }
 }
 
-private struct AuthorsView: View {
-    var body: some View {
-        List {
-            Section(L("settings.original_author")) {
-                Text("Paulina Gajoch")
-                Link("paulinagajoch@gmail.com", destination: URL(string: "mailto:paulinagajoch@gmail.com")!)
-            }
-            Section(L("settings.meta_credit")) {
-                Text("Tadeusz Rogowski")
-                Text("Ray-Ban Meta")
-                Link("screenreaders@gmail.com", destination: URL(string: "mailto:screenreaders@gmail.com")!)
-            }
-            Section(L("settings.apple_version")) {
-                Text("Kazimierz Parzych")
-                Link("kazek5p@gmail.com", destination: URL(string: "mailto:kazek5p@gmail.com")!)
-            }
-        }
-        .navigationTitle(L("home.authors"))
-    }
-}
-
 private struct DiagnosticsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
@@ -319,6 +297,8 @@ private struct DiagnosticsView: View {
     @State private var microphonePermissionStatusKey: String?
     @State private var reportCopied = false
     @State private var logsCleared = false
+    @State private var isAllDiagnosticTestsRunning = false
+    @State private var allDiagnosticTestsStatusKey = "diagnostics.test.not_run"
 #if canImport(MWDATCore) && canImport(MWDATCamera)
     @State private var metaDiagnosticResult: MetaConnectionDiagnosticPolicy.Result?
 #endif
@@ -331,6 +311,15 @@ private struct DiagnosticsView: View {
             }
 
             Section(L("diagnostics.device_tests")) {
+                Button(L("diagnostics.run_all_tests")) {
+                    runAllDiagnosticTests()
+                }
+                .disabled(!model.canRunDeviceDiagnostics || isAllDiagnosticTestsRunning)
+                .accessibilityIdentifier("diagnostics.run-all-tests")
+                Text(L(allDiagnosticTestsStatusKey))
+                    .accessibilityIdentifier("diagnostics.run-all-tests.status")
+                    .accessibilityAddTraits(.updatesFrequently)
+
                 diagnosticTestRow(
                     titleKey: "call.camera",
                     status: model.phoneCameraDiagnostic,
@@ -410,9 +399,39 @@ private struct DiagnosticsView: View {
         }
 #if canImport(MWDATCore) && canImport(MWDATCamera)
         .onChange(of: model.metaWearables.registrationState) { _, state in
-            if state == .registered { refreshMetaCameraPermissionStatus() }
+            if state == .registered {
+                refreshMetaCameraPermissionStatus()
+            } else {
+                invalidateMetaDiagnosticResult()
+            }
+        }
+        .onChange(of: model.metaWearables.hasCameraPermission) { _, _ in
+            invalidateMetaDiagnosticResult()
         }
 #endif
+    }
+
+    private func runAllDiagnosticTests() {
+        guard !isAllDiagnosticTestsRunning, model.canRunDeviceDiagnostics else { return }
+        isAllDiagnosticTestsRunning = true
+        allDiagnosticTestsStatusKey = "diagnostics.test.running"
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        metaDiagnosticResult = nil
+#endif
+        Task {
+            await model.runAllDeviceDiagnostics()
+            var allSucceeded = model.phoneCameraDiagnostic.state == .success
+                && model.microphoneDiagnostic.state == .success
+                && model.geminiConnectionDiagnostic.state == .success
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+            metaDiagnosticResult = await model.metaWearables.runConnectionDiagnostic(
+                quality: model.settings.metaCameraFrameQuality
+            )
+            allSucceeded = allSucceeded && metaDiagnosticResult == .cameraStreamOK
+#endif
+            allDiagnosticTestsStatusKey = allSucceeded ? "diagnostics.test.success" : "diagnostics.test.failure"
+            isAllDiagnosticTestsRunning = false
+        }
     }
 
     private func refreshSystemPermissionStatuses() {
@@ -442,7 +461,17 @@ private struct DiagnosticsView: View {
 
 #if canImport(MWDATCore) && canImport(MWDATCamera)
     private func refreshMetaCameraPermissionStatus() {
+        guard !isAllDiagnosticTestsRunning,
+              !model.metaWearables.isConnectionDiagnosticRunning else { return }
+        invalidateMetaDiagnosticResult()
         Task { await model.metaWearables.checkCameraPermission() }
+    }
+
+    private func invalidateMetaDiagnosticResult() {
+        guard !isAllDiagnosticTestsRunning,
+              !model.metaWearables.isConnectionDiagnosticRunning else { return }
+        metaDiagnosticResult = nil
+        model.metaWearables.invalidateConnectionDiagnosticResultForPermissionRefresh()
     }
 #endif
 
@@ -474,7 +503,7 @@ private struct DiagnosticsView: View {
                     .accessibilityAddTraits(.updatesFrequently)
             }
             Button(String(format: L("diagnostics.test_button"), L(titleKey)), action: action)
-                .disabled(!model.canRunDeviceDiagnostics)
+                .disabled(!model.canRunDeviceDiagnostics || isAllDiagnosticTestsRunning)
                 .accessibilityIdentifier(identifier)
         }
     }
@@ -495,7 +524,7 @@ private struct DiagnosticsView: View {
                     )
                 }
             }
-            .disabled(controller.isConnectionDiagnosticRunning || isConversationActive)
+            .disabled(controller.isConnectionDiagnosticRunning || isConversationActive || isAllDiagnosticTestsRunning)
             .accessibilityIdentifier("diagnostics.meta.connection-test")
             if controller.isConnectionDiagnosticRunning {
                 Text(L("settings.meta_connection_test_running"))
@@ -1112,6 +1141,9 @@ private struct TranscriptView: View {
 private struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var apiKey = ""
+    @State private var storedAPIKeyCount: Int?
+    @State private var isSavingAPIKeys = false
+    @State private var showsAPIKeyImporter = false
     @State private var confirmation = ""
     @State private var showsDeleteConfirmation = false
     @State private var draft = AppSettings()
@@ -1122,6 +1154,7 @@ private struct SettingsView: View {
     @State private var settingsSaveTask: Task<Void, Never>?
     @State private var showsVoicePicker = false
     @State private var showsLanguagePicker = false
+    @State private var isGeminiSettingsExpanded = true
     @State private var localizationRevision = 0
     @State private var isAPIKeyVisible = false
     @FocusState private var isAPIKeyFocused: Bool
@@ -1130,157 +1163,130 @@ private struct SettingsView: View {
     var body: some View {
         Form {
             Section(L("settings.api_section")) {
-                apiKeyField
-
-                Button(L("settings.paste_key")) {
-                    pasteAPIKey()
-                }
-
-                Link(L("settings.get_key"), destination: URL(string: "https://aistudio.google.com/apikey")!)
-
-                Button(L("settings.delete_key"), role: .destructive) {
-                    showsDeleteConfirmation = true
-                }
-                .frame(minHeight: 44)
-                .confirmationDialog(
-                    L("settings.delete_key_question"),
-                    isPresented: $showsDeleteConfirmation,
-                    titleVisibility: .visible
-                ) {
-                    Button(L("settings.delete_key_confirm"), role: .destructive) {
-                        do {
-                            try model.keyStore.delete()
-                            apiKey = ""
-                            confirmation = L("settings.key_deleted")
-                        } catch {
-                            model.presentedError = error.localizedDescription
-                        }
+                DisclosureGroup("Gemini", isExpanded: $isGeminiSettingsExpanded) {
+                    apiKeyField
+                        .disabled(isSavingAPIKeys)
+                    Text(storedAPIKeyCount.map { String(format: L("settings.api_keys_count"), $0) }
+                         ?? L("diagnostics.not_checked"))
+                        .accessibilityIdentifier("settings.api-key-list")
+                    Text(L("settings.api_keys_validation_note"))
+                        .font(.footnote)
+                    Button(L("settings.api_keys_import")) {
+                        showsAPIKeyImporter = true
                     }
-                    Button(L("common.cancel"), role: .cancel) {}
-                }
+                    .accessibilityIdentifier("settings.api-keys-import")
+                    .disabled(isSavingAPIKeys)
+                    .frame(minHeight: 44)
+                    Button(L("settings.api_keys_save")) {
+                        saveEnteredAPIKey()
+                    }
+                    .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSavingAPIKeys)
+                    .accessibilityIdentifier("settings.api-keys-save")
+                    .frame(minHeight: 44)
+                    if isSavingAPIKeys {
+                        ProgressView(L("settings.api_keys_testing"))
+                            .accessibilityIdentifier("settings.api-keys-testing")
+                    }
 
-                if !confirmation.isEmpty {
-                    Text(confirmation)
-                        .accessibilityLabel(confirmation)
+                    Button(L("settings.paste_key")) {
+                        pasteAPIKey()
+                    }
+                    .disabled(isSavingAPIKeys)
+
+                    Link(L("settings.get_key"), destination: URL(string: "https://aistudio.google.com/apikey")!)
+
+                    Button(L("settings.delete_key"), role: .destructive) {
+                        showsDeleteConfirmation = true
+                    }
+                    .disabled(isSavingAPIKeys)
+                    .frame(minHeight: 44)
+                    .confirmationDialog(
+                        L("settings.delete_key_question"),
+                        isPresented: $showsDeleteConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button(L("settings.delete_key_confirm"), role: .destructive) {
+                            do {
+                                try model.keyStore.delete()
+                                storedAPIKeyCount = 0
+                                apiKey = ""
+                                confirmation = L("settings.key_deleted")
+                                Task { await model.refreshLiveModels() }
+                            } catch {
+                                model.presentedError = error.localizedDescription
+                            }
+                        }
+                        Button(L("common.cancel"), role: .cancel) {}
+                    }
+
+                    if !confirmation.isEmpty {
+                        Text(confirmation)
+                            .accessibilityLabel(confirmation)
+                    }
+                    Link(L("settings.billing"), destination: URL(string: "https://aistudio.google.com/billing")!)
+                        .accessibilityIdentifier("settings.billing")
                 }
+                .accessibilityIdentifier("settings.gemini-section")
             }
 
-            Section(L("settings.conversation_section")) {
+            Section(L("settings.speech_section")) {
                 Button {
                     showsLanguagePicker = true
                 } label: {
-                    Text("\(L("settings.language")): \(languageName(draft.languageCode))")
+                    Text(L("settings.language") + ": " + languageName(draft.languageCode))
                 }
-
-                TextEditor(text: $draft.systemInstruction)
-                    .frame(minHeight: 120)
-                    .accessibilityLabel(L("settings.system_instruction"))
-
-                Button(L("settings.reset_instruction")) {
-                    draft.systemInstruction = AppSettings.defaultSystemInstruction(for: draft.languageCode)
-                }
-
                 Button {
                     showsVoicePicker = true
                 } label: {
-                    Text(String(
-                        format: L("settings.voice_button"),
-                        selectedVoiceName
-                    ))
+                    Text(String(format: L("settings.voice_button"), selectedVoiceName))
                 }
                 .disabled(model.isLoadingVoices)
-
-                if model.isLoadingVoices {
-                    ProgressView(L("settings.voice_catalog_loading"))
-                }
-
+                if model.isLoadingVoices { ProgressView(L("settings.voice_catalog_loading")) }
                 Toggle(L("settings.conversation_transcription"), isOn: $draft.conversationTranscriptionEnabled)
-                .accessibilityIdentifier("settings.conversation-transcription")
-                .accessibilityHint(L("settings.conversation_transcription_hint"))
-                Text(L("settings.conversation_transcription_info"))
-                    .font(.footnote)
-            Toggle(L("settings.echo_protection"), isOn: $draft.echoProtection)
-                Text(L("settings.echo_protection_info"))
-                    .font(.footnote)
+                    .accessibilityIdentifier("settings.conversation-transcription")
+                    .accessibilityHint(L("settings.conversation_transcription_hint"))
+                Text(L("settings.conversation_transcription_info")).font(.footnote)
+                Toggle(L("settings.echo_protection"), isOn: $draft.echoProtection)
+                Text(L("settings.echo_protection_info")).font(.footnote)
                 Toggle(L("settings.local_tts"), isOn: $draft.localTtsEnabled)
-                Slider(value: Binding(
-                    get: { Double(draft.localTtsSpeedPercent) },
-                    set: { draft.localTtsSpeedPercent = Int($0.rounded()) }
-                ), in: 50...200, step: 1) {
+                Slider(value: Binding(get: { Double(draft.localTtsSpeedPercent) }, set: { draft.localTtsSpeedPercent = Int($0.rounded()) }), in: 50...200, step: 1) {
                     Text(L("settings.local_tts_speed"))
                 }
                 .accessibilityLabel(L("settings.local_tts_speed"))
                 .accessibilityValue(Text(String(format: L("settings.local_tts_speed_value"), draft.localTtsSpeedPercent)))
                 .accessibilityHint(L("settings.local_tts_adjustment_hint"))
                 .disabled(!draft.localTtsEnabled)
-                Slider(value: Binding(
-                    get: { Double(draft.localTtsVolumePercent) },
-                    set: { draft.localTtsVolumePercent = Int($0.rounded()) }
-                ), in: 0...100, step: 1) {
+                Slider(value: Binding(get: { Double(draft.localTtsVolumePercent) }, set: { draft.localTtsVolumePercent = Int($0.rounded()) }), in: 0...100, step: 1) {
                     Text(L("settings.local_tts_volume"))
                 }
                 .accessibilityLabel(L("settings.local_tts_volume"))
                 .accessibilityValue(Text(String(format: L("settings.local_tts_volume_value"), draft.localTtsVolumePercent)))
                 .accessibilityHint(L("settings.local_tts_adjustment_hint"))
                 .disabled(!draft.localTtsEnabled)
-                Picker(L("settings.local_tts_voice"), selection: Binding(
-                    get: { draft.localTtsVoiceIdentifier ?? "" },
-                    set: { draft.localTtsVoiceIdentifier = $0.isEmpty ? nil : $0 }
-                )) {
-                    Text(L("settings.voice_auto")).tag("")
-                    ForEach(localSystemTtsVoicesForSelectedLanguage, id: \.identifier) { voice in
-                        Text(voice.name).tag(voice.identifier)
-                    }
+                Text(L("settings.local_tts_info")).font(.footnote)
+            }
+
+            Section(L("settings.models_section")) {
+                TextField(L("settings.greeting"), text: $draft.greeting)
+                Picker(L("settings.live_model"), selection: $draft.liveModelName) {
+                    ForEach(model.liveModels) { item in Text(item.displayName).tag(item.name) }
                 }
-                Text(L("settings.local_tts_info"))
-                    .font(.footnote)
-                DisclosureGroup(L("settings.local_tts_catalog")) {
-                    Text(L("settings.local_tts_catalog_info"))
+                .disabled(model.liveModels.isEmpty)
+                Button(L("settings.refresh_live_models")) { Task { await model.refreshLiveModels() } }
+                if model.liveModels.isEmpty && !model.isLoadingLiveModels {
+                    Text(L("settings.live_models_empty"))
                         .font(.footnote)
-                    if localSystemTtsVoices.isEmpty {
-                        Text(L("settings.local_tts_catalog_empty"))
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(localSystemTtsVoices, id: \.identifier) { voice in
-                            let language = Locale(identifier: AppLocalization.languageCode)
-                                .localizedString(forIdentifier: voice.language) ?? voice.language
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(voice.name)
-                                Text("\(language) (\(voice.language))")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
+                        .foregroundStyle(.secondary)
                 }
+                if model.isLoadingLiveModels {
+                    ProgressView(L("settings.live_models_refreshing"))
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+                Toggle(L("settings.system_instruction"), isOn: $draft.systemInstructionEnabled)
+                    .accessibilityIdentifier("settings.system-instruction-enabled")
             }
 
-#if os(iOS)
-            Section(L("settings.camera_section")) {
-                Picker(L("settings.phone_camera_quality"), selection: $draft.phoneCameraFrameQuality) {
-                    Text(L("settings.camera_quality_low")).tag(CameraFrameQuality.low)
-                    Text(L("settings.camera_quality_medium")).tag(CameraFrameQuality.medium)
-                    Text(L("settings.camera_quality_high")).tag(CameraFrameQuality.high)
-                }
-#if canImport(MWDATCore)
-                Picker(L("settings.meta_camera_quality"), selection: $draft.metaCameraFrameQuality) {
-                    Text(L("settings.camera_quality_low")).tag(CameraFrameQuality.low)
-                    Text(L("settings.camera_quality_medium")).tag(CameraFrameQuality.medium)
-                    Text(L("settings.camera_quality_high")).tag(CameraFrameQuality.high)
-                }
-                Toggle(L("settings.camera_source_auto"), isOn: $draft.automaticCameraSource)
-                Text(L("settings.camera_source_auto_info"))
-                    .font(.footnote)
-#endif
-            }
-#endif
-
-#if os(iOS) && canImport(MWDATCore) && canImport(MWDATCamera)
-            MetaWearablesSettingsSection(controller: model.metaWearables, model: model)
-#endif
-
-            Section(L("settings.gestures_section")) {
+            Section(L("settings.shortcuts_section")) {
 #if os(iOS)
                 Toggle(L("settings.shake_enabled"), isOn: $draft.shakeEnabled)
                 Picker(L("settings.shake_sensitivity"), selection: $draft.shakeSensitivity) {
@@ -1300,6 +1306,40 @@ private struct SettingsView: View {
 #endif
             }
 
+            #if os(iOS)
+            Section(L("settings.integrations_section")) {
+                Picker(L("settings.phone_camera_quality"), selection: $draft.phoneCameraFrameQuality) {
+                    Text(L("settings.camera_quality_low")).tag(CameraFrameQuality.low)
+                    Text(L("settings.camera_quality_medium")).tag(CameraFrameQuality.medium)
+                    Text(L("settings.camera_quality_high")).tag(CameraFrameQuality.high)
+                }
+                #if canImport(MWDATCore)
+                Picker(L("settings.meta_camera_quality"), selection: $draft.metaCameraFrameQuality) {
+                    Text(L("settings.camera_quality_low")).tag(CameraFrameQuality.low)
+                    Text(L("settings.camera_quality_medium")).tag(CameraFrameQuality.medium)
+                    Text(L("settings.camera_quality_high")).tag(CameraFrameQuality.high)
+                }
+                Toggle(L("settings.camera_source_auto"), isOn: $draft.automaticCameraSource)
+                Text(L("settings.camera_source_auto_info")).font(.footnote)
+                #endif
+                #if canImport(MWDATCore) && canImport(MWDATCamera)
+                MetaWearablesSettingsSection(controller: model.metaWearables, model: model)
+                #endif
+                Button(L("settings.import")) { showsImporter = true }
+                Button(L("settings.export")) {
+                    do {
+                        exportedDocument = try model.exportArchive(includeAPIKey: includeAPIKeyInExport)
+                        showsExporter = true
+                    } catch { model.presentedError = error.localizedDescription }
+                }
+                Toggle(L("settings.export_api_key"), isOn: $includeAPIKeyInExport)
+                Text(L(includeAPIKeyInExport ? "settings.export_api_key_warning" : "settings.export_api_key_safe")).font(.footnote)
+            }
+            #endif
+
+
+
+#if !os(iOS)
             Section(L("settings.data_section")) {
                 Button(L("settings.import")) {
                     showsImporter = true
@@ -1320,10 +1360,28 @@ private struct SettingsView: View {
                     : "settings.export_api_key_safe"))
                     .font(.footnote)
             }
+#endif
 
-            Section {
-                Link(L("settings.billing"), destination: URL(string: "https://aistudio.google.com/billing")!)
+#if os(iOS)
+            Section(L("home.help")) {
+                NavigationLink {
+                    SettingsWhatsNewDestination()
+                } label: {
+                    HomeNavigationLabel(title: L("home.whats_new"), systemImage: "sparkles")
+                }
+                .accessibilityIdentifier("settings.whats-new")
+
+                NavigationLink { HelpView() } label: {
+                    HomeNavigationLabel(title: L("home.help"), systemImage: "questionmark.circle")
+                }
+                .accessibilityIdentifier("settings.help")
+
+                NavigationLink { DiagnosticsView() } label: {
+                    HomeNavigationLabel(title: L("home.diagnostics"), systemImage: "stethoscope")
+                }
+                .accessibilityIdentifier("settings.diagnostics")
             }
+#endif
 
             Section(L("settings.about_section")) {
                 Image("VenaLogo")
@@ -1334,9 +1392,9 @@ private struct SettingsView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(L("settings.apple_version"))
-                        .font(.headline)
                     Text("Kazimierz Parzych")
+                        .font(.headline)
+                    Text(L("settings.apple_version"))
                     Link("kazek5p@gmail.com", destination: URL(string: "mailto:kazek5p@gmail.com")!)
                 }
                 .padding(.vertical, 4)
@@ -1352,7 +1410,9 @@ private struct SettingsView: View {
         }
         .task {
             draft = model.settings
-            apiKey = (try? model.keyStore.read()) ?? ""
+            storedAPIKeyCount = try? model.keyStore.readAll().count
+            apiKey = ""
+            await model.refreshLiveModels()
             await model.loadAssistantVoices(languageCode: draft.languageCode)
         }
         .onChange(of: draft) { _, newValue in
@@ -1370,20 +1430,12 @@ private struct SettingsView: View {
                 == AppSettings.defaultSystemInstruction(for: oldLanguage) {
                 draft.systemInstruction = AppSettings.defaultSystemInstruction(for: newLanguage)
             }
-            if let localVoiceID = draft.localTtsVoiceIdentifier,
-               !localSystemTtsVoicesForSelectedLanguage.contains(where: { $0.identifier == localVoiceID }) {
-                draft.localTtsVoiceIdentifier = nil
-            }
             draft.voiceName = ""
             Task { await model.loadAssistantVoices(languageCode: newLanguage) }
-        }
-        .onChange(of: isAPIKeyFocused) { wasFocused, isFocused in
-            if wasFocused && !isFocused { saveAPIKeyIfNeeded() }
         }
         .onDisappear {
             settingsSaveTask?.cancel()
             Task { await model.saveSettings(draft) }
-            saveAPIKeyIfNeeded()
             isAPIKeyVisible = false
         }
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.json]) { result in
@@ -1395,9 +1447,20 @@ private struct SettingsView: View {
                 Task {
                     await model.importArchive(data)
                     draft = model.settings
-                    apiKey = (try? model.keyStore.read()) ?? ""
+                    storedAPIKeyCount = try? model.keyStore.readAll().count
+                    apiKey = ""
                     confirmation = L("settings.imported")
                 }
+            } catch {
+                model.presentedError = error.localizedDescription
+            }
+        }
+        .fileImporter(isPresented: $showsAPIKeyImporter, allowedContentTypes: [.plainText, .json]) { result in
+            do {
+                let url = try result.get()
+                let hasAccess = url.startAccessingSecurityScopedResource()
+                defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+                saveAPIKeys(from: try Data(contentsOf: url), appending: true)
             } catch {
                 model.presentedError = error.localizedDescription
             }
@@ -1421,20 +1484,6 @@ private struct SettingsView: View {
         }
         .sheet(isPresented: $showsLanguagePicker) {
             LanguagePickerView(selection: $draft.languageCode)
-        }
-    }
-
-    private var localSystemTtsVoices: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices().sorted {
-            if $0.language != $1.language { return $0.language.localizedCaseInsensitiveCompare($1.language) == .orderedAscending }
-            if $0.name != $1.name { return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            return $0.identifier < $1.identifier
-        }
-    }
-
-    private var localSystemTtsVoicesForSelectedLanguage: [AVSpeechSynthesisVoice] {
-        localSystemTtsVoices.filter {
-            LocalTtsVoicePolicy.matchesLanguage($0.language, languageCode: draft.languageCode)
         }
     }
 
@@ -1487,31 +1536,34 @@ private struct SettingsView: View {
             .autocorrectionDisabled()
             .focused($isAPIKeyFocused)
             .submitLabel(.done)
-            .onSubmit { saveAPIKeyIfNeeded() }
 #else
         field
             .accessibilityLabel(L("settings.api_key"))
             .accessibilityIdentifier("settings.api-key")
             .accessibilityHint(L("settings.api_key_hint"))
             .focused($isAPIKeyFocused)
-            .onSubmit { saveAPIKeyIfNeeded() }
 #endif
     }
 
-    private func saveAPIKeyIfNeeded() {
-        let normalizedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalizedKey.isEmpty else { return }
-        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-")
-        guard normalizedKey.unicodeScalars.allSatisfy(allowed.contains) else {
-            model.presentedError = L("settings.key_invalid")
-            return
-        }
-        do {
-            try model.keyStore.save(normalizedKey)
-            apiKey = normalizedKey
-            confirmation = L("settings.key_saved")
-        } catch {
-            model.presentedError = error.localizedDescription
+    private func saveEnteredAPIKey() {
+        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        saveAPIKeys(from: Data(apiKey.utf8), appending: true)
+    }
+
+    private func saveAPIKeys(from data: Data, appending: Bool) {
+        guard !isSavingAPIKeys else { return }
+        isSavingAPIKeys = true
+        Task { @MainActor in
+            defer { isSavingAPIKeys = false }
+            do {
+                let testedCount = try await model.testAndSaveAPIKeys(from: data, appending: appending)
+                storedAPIKeyCount = try? model.keyStore.readAll().count
+                apiKey = ""
+                isAPIKeyVisible = false
+                confirmation = String(format: L("settings.api_keys_saved"), testedCount)
+            } catch {
+                model.presentedError = error.localizedDescription
+            }
         }
     }
 
@@ -1529,7 +1581,6 @@ private struct SettingsView: View {
             return
         }
         apiKey = normalizedKey
-        saveAPIKeyIfNeeded()
     }
 }
 
@@ -1542,7 +1593,7 @@ private struct MetaWearablesSettingsSection: View {
     @State private var metaConnectionDiagnosticResult: MetaConnectionDiagnosticPolicy.Result?
 
     var body: some View {
-        Section(L("settings.meta_section")) {
+        Group {
             LabeledContent(L("settings.meta_registration"), value: registrationStatus)
             Button(L("settings.meta_registration_start")) {
                 Task { await model.startMetaRegistration() }

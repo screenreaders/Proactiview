@@ -81,6 +81,15 @@
 "settings.api_section" = "API キー";
 "settings.get_key" = "API キーを取得";
 "settings.conversation_section" = "会話";
+"settings.speech_section" = "音声";
+"settings.models_section" = "AI モデル";
+"settings.greeting" = "あいさつ";
+"settings.live_model" = "Gemini Live モデル";
+"settings.refresh_live_models" = "利用可能なモデルを更新";
+"settings.live_models_empty" = "現在利用できるモデルはありません。リストを更新するか、API キーを確認してください。";
+"settings.live_models_refreshing" = "利用可能なモデルを更新中…";
+"settings.shortcuts_section" = "ショートカット";
+"settings.integrations_section" = "連携機能";
 "settings.language" = "??????";
 "settings.system_instruction" = "システムプロンプト";
 "settings.reset_instruction" = "デフォルトに戻す";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "スマートフォンのカメラテスト：未実行。画像は撮影されていません。";
 "diagnostics.microphone_not_run" = "マイクテスト：未実行。音声は録音されていません。";
 "diagnostics.device_tests" = "デバイスのテスト";
+"diagnostics.run_all_tests" = "すべての診断テストを実行";
 "diagnostics.test_button" = "%@をテスト";
 "diagnostics.test.not_run" = "未テスト";
 "diagnostics.test.running" = "テスト中";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "API キーを非表示";
 "settings.api_key_show_hint" = "API キーは、非表示にするか設定を終了するまで表示されます。";
 "settings.api_key_hide_hint" = "API キーを非表示にします。";
+"settings.api_keys_count" = "保存済み Gemini API キー: %d";
+"settings.api_keys_validation_note" = "保存する前に、各キーを Gemini Live モデルカタログでテストします。";
+"settings.api_keys_import" = "API キーファイルを読み込む";
+"settings.api_keys_save" = "キーをテストして追加";
+"settings.api_keys_testing" = "API キーをテスト中…";
+"settings.api_keys_saved" = "テスト済みの API キーを %d 件保存しました。";

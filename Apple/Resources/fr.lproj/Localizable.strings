@@ -81,6 +81,15 @@
 "settings.api_section" = "Clé API";
 "settings.get_key" = "Obtenir une clé API";
 "settings.conversation_section" = "Conversation";
+"settings.speech_section" = "Parole";
+"settings.models_section" = "Modèles d’IA";
+"settings.greeting" = "Salutation";
+"settings.live_model" = "Modèle Gemini Live";
+"settings.refresh_live_models" = "Actualiser les modèles disponibles";
+"settings.live_models_empty" = "Aucun modèle n’est disponible. Actualisez la liste ou vérifiez la clé API.";
+"settings.live_models_refreshing" = "Actualisation des modèles disponibles…";
+"settings.shortcuts_section" = "Raccourcis";
+"settings.integrations_section" = "Intégrations";
 "settings.language" = "Langue de l?application";
 "settings.system_instruction" = "Instruction système";
 "settings.reset_instruction" = "Rétablir l’instruction par défaut";
@@ -249,6 +258,7 @@
 "diagnostics.phone_camera_not_run" = "Test de l’appareil photo du téléphone : non effectué. Aucune image n’a été capturée.";
 "diagnostics.microphone_not_run" = "Test du microphone : non effectué. Aucun son n’a été enregistré.";
 "diagnostics.device_tests" = "Tests de l’appareil";
+"diagnostics.run_all_tests" = "Exécuter tous les tests de diagnostic";
 "diagnostics.test_button" = "Tester %@";
 "diagnostics.test.not_run" = "Non testé";
 "diagnostics.test.running" = "Test en cours";
@@ -285,3 +295,9 @@
 "settings.api_key_hide" = "Masquer la clé API";
 "settings.api_key_show_hint" = "La clé API reste visible jusqu’à ce que vous la masquiez ou quittiez Réglages.";
 "settings.api_key_hide_hint" = "Masque la clé API.";
+"settings.api_keys_count" = "Clés API Gemini enregistrées : %d";
+"settings.api_keys_validation_note" = "Chaque clé est testée avec le catalogue des modèles Gemini Live avant son enregistrement.";
+"settings.api_keys_import" = "Importer un fichier de clés API";
+"settings.api_keys_save" = "Tester et ajouter la clé";
+"settings.api_keys_testing" = "Test de la clé API…";
+"settings.api_keys_saved" = "%d clé(s) API testée(s) enregistrée(s).";

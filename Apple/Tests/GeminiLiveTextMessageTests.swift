@@ -6,6 +6,36 @@ import XCTest
 #endif
 
 final class GeminiLiveTextMessageTests: XCTestCase {
+    func testSetupMessageOmitsSystemInstructionWhenDisabledEvenWithAdditions() throws {
+        let configuration = GeminiLiveConfiguration(
+            instruction: "",
+            voiceName: "Kore",
+            history: [],
+            videoEnabled: false,
+            lightControlEnabled: false,
+            screenSharingAvailable: false,
+            photoCaptureAvailable: false
+        )
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: configuration.setupMessage()) as? [String: Any])
+        let setup = try XCTUnwrap(object["setup"] as? [String: Any])
+        XCTAssertNil(setup["systemInstruction"])
+    }
+
+    func testSetupMessageIncludesSystemInstructionWhenPresent() throws {
+        let configuration = GeminiLiveConfiguration(
+            instruction: "Custom instruction",
+            voiceName: "Kore",
+            history: [],
+            videoEnabled: false,
+            lightControlEnabled: false,
+            screenSharingAvailable: false,
+            photoCaptureAvailable: false
+        )
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: configuration.setupMessage()) as? [String: Any])
+        let setup = try XCTUnwrap(object["setup"] as? [String: Any])
+        XCTAssertNotNil(setup["systemInstruction"])
+    }
+
     func testTextTurnSerializesAsCompletedGeminiUserMessage() throws {
         let sourceText = "Check the sign beside the entrance."
         let data = try GeminiLiveConfiguration.textTurnMessage(sourceText)

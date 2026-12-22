@@ -2,10 +2,84 @@ import Foundation
 import Security
 
 struct APIKeyStore: Sendable {
-    private let service = "pl.proactivelive.app"
-    private let account = "gemini-api-key"
+    private let service: String
+    private let legacyAccount = "gemini-api-key"
+    private let ringAccount = "gemini-api-keys"
+
+    init(service: String = "pl.proactivelive.app") {
+        self.service = service
+    }
 
     func read() throws -> String? {
+        try readAll().first
+    }
+
+    func readAll() throws -> [String] {
+        if let ringData = try readData(account: ringAccount) {
+            guard let keys = try? JSONDecoder().decode([String].self, from: ringData) else {
+                throw KeyStoreError.invalidStoredKeys
+            }
+            do {
+                return try GeminiAPIKeyFileParser.normalize(keys)
+            } catch {
+                throw KeyStoreError.invalidStoredKeys
+            }
+        }
+
+        guard let legacyData = try readData(account: legacyAccount) else { return [] }
+        guard let legacyKey = String(data: legacyData, encoding: .utf8) else {
+            throw KeyStoreError.invalidStoredKeys
+        }
+        let trimmed = legacyKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        do {
+            return try GeminiAPIKeyFileParser.normalize([trimmed])
+        } catch {
+            throw KeyStoreError.invalidStoredKeys
+        }
+    }
+
+    func replaceAll(_ keys: [String]) throws {
+        let normalized = try GeminiAPIKeyFileParser.normalize(keys)
+        let data = try JSONEncoder().encode(normalized)
+        try writeData(data, account: ringAccount)
+        try? deleteAccount(legacyAccount)
+    }
+
+    func add(_ key: String) throws {
+        let normalized = try GeminiAPIKeyFileParser.normalize([key])[0]
+        var keys = try readAll()
+        guard !keys.contains(normalized) else { return }
+        keys.append(normalized)
+        try replaceAll(keys)
+    }
+
+    func promote(index: Int) throws {
+        var keys = try readAll()
+        guard keys.indices.contains(index) else { throw KeyStoreError.indexOutOfRange }
+        guard index != 0 else { return }
+        let promoted = keys.remove(at: index)
+        keys.insert(promoted, at: 0)
+        try replaceAll(keys)
+    }
+
+    func save(_ key: String) throws {
+        try replaceAll([key])
+    }
+
+    func delete() throws {
+        var firstFailure: Error?
+        for account in [ringAccount, legacyAccount] {
+            do {
+                try deleteAccount(account)
+            } catch {
+                if firstFailure == nil { firstFailure = error }
+            }
+        }
+        if let firstFailure { throw firstFailure }
+    }
+
+    private func readData(account: String) throws -> Data? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -16,24 +90,20 @@ struct APIKeyStore: Sendable {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess,
-              let data = result as? Data,
-              let key = String(data: data, encoding: .utf8) else {
+        guard status == errSecSuccess, let data = result as? Data else {
             throw KeyStoreError.status(status)
         }
-        return key
+        return data
     }
 
-    func save(_ key: String) throws {
-        let normalized = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalized.isEmpty else { throw KeyStoreError.emptyKey }
+    private func writeData(_ data: Data, account: String) throws {
         let identity: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
         let attributes: [String: Any] = [
-            kSecValueData as String: Data(normalized.utf8),
+            kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         ]
         let status = SecItemUpdate(identity as CFDictionary, attributes as CFDictionary)
@@ -47,7 +117,7 @@ struct APIKeyStore: Sendable {
         }
     }
 
-    func delete() throws {
+    private func deleteAccount(_ account: String) throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -62,11 +132,15 @@ struct APIKeyStore: Sendable {
 
 enum KeyStoreError: LocalizedError {
     case emptyKey
+    case invalidStoredKeys
+    case indexOutOfRange
     case status(OSStatus)
 
     var errorDescription: String? {
         switch self {
         case .emptyKey: "Klucz API nie może być pusty."
+        case .invalidStoredKeys: "Zapisany zestaw kluczy API jest nieprawidłowy."
+        case .indexOutOfRange: "Nie znaleziono klucza API do ustawienia jako główny."
         case let .status(status): "Nie udało się użyć Pęku kluczy. Kod błędu: \(status)."
         }
     }

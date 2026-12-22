@@ -198,8 +198,10 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
             entries = re.findall(r'^"([^"\n]+)"\s*=\s*"(?:\\.|[^"\\])*";\s*$', path.read_text(encoding="utf-8"), re.M)
             self.assertEqual(len(entries), len(set(entries)), str(path))
             keys = {key for key in entries if key.startswith("diagnostics.") or key in (
-                "settings.api_key_show", "settings.api_key_hide", "settings.api_key_show_hint", "settings.api_key_hide_hint")}
-            self.assertEqual(len(keys), 41, str(path))
+                "settings.api_key_show", "settings.api_key_hide", "settings.api_key_show_hint", "settings.api_key_hide_hint",
+                "settings.api_keys_count", "settings.api_keys_validation_note", "settings.api_keys_import",
+                "settings.api_keys_save", "settings.api_keys_testing", "settings.api_keys_saved")}
+            self.assertEqual(len(keys), 48, str(path))
             if expected is None:
                 expected = keys
             self.assertEqual(keys, expected, str(path))
@@ -251,19 +253,29 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("metaCameraPermissionStatus = granted", callback,
                       "A current null DAT response must replace a previously cached status in the report.")
 
-    def test_ios_authors_and_diagnostics_are_independent_screens(self) -> None:
+    def test_ios_author_link_is_removed_and_support_pages_are_in_settings(self) -> None:
         ios = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
-        for token in ("AuthorsView()", "DiagnosticsView()", 'accessibilityIdentifier("home.authors")',
-                      'accessibilityIdentifier("home.diagnostics")'):
-            self.assertTrue(token in ios, "iOS screen contract missing " + token)
+        home = ios.split("private var homeList", 1)[1].split(".navigationTitle(\"\")", 1)[0]
+        settings = ios.split("private struct SettingsView: View", 1)[1].split("private struct CallView: View", 1)[0]
 
-    def test_ios_meta_variant_has_two_tabs_help_and_existing_history_gating(self) -> None:
+        for token in ("AuthorsView()", 'accessibilityIdentifier("home.authors")',
+                      'accessibilityIdentifier("home.help")', 'accessibilityIdentifier("home.diagnostics")',
+                      'accessibilityIdentifier("home.whats-new")'):
+            self.assertNotIn(token, home, "The Vena AI home card must not expose " + token)
+        for token in ("HelpView()", "DiagnosticsView()", 'accessibilityIdentifier("settings.help")',
+                      'accessibilityIdentifier("settings.diagnostics")', 'accessibilityIdentifier("settings.whats-new")'):
+            self.assertIn(token, settings, "Settings must expose " + token)
+
+    def test_ios_meta_variant_has_two_tabs_and_existing_history_gating(self) -> None:
         source = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
         required = (
             "isMetaVariant",
             "TabView",
-            'accessibilityIdentifier("home.help")',
+            'accessibilityIdentifier("settings.help")',
+            'accessibilityIdentifier("settings.diagnostics")',
+            'accessibilityIdentifier("settings.whats-new")',
             "HelpView()",
+            "DiagnosticsView()",
             'accessibilityIdentifier("tab.settings")',
             "model.settings.conversationTranscriptionEnabled",
             "HistoryView(favoritesOnly: false)",
@@ -272,6 +284,75 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         )
         missing = [token for token in required if token not in source]
         self.assertEqual(missing, [], "iOS Meta navigation contract is incomplete: " + ", ".join(missing))
+
+    def test_ios_settings_hides_system_voice_catalog_and_ends_with_about(self) -> None:
+        source = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        settings = source.split("private struct SettingsView: View", 1)[1].split("private struct CallView: View", 1)[0]
+        body = settings.split("var body: some View", 1)[1].split(".id(localizationRevision)", 1)[0]
+
+        self.assertNotIn("settings.local_tts_catalog", body)
+        self.assertIn('DisclosureGroup("Gemini"', body)
+        self.assertIn('Text("Kazimierz Parzych")', body)
+        self.assertIn('L("settings.apple_version")', body)
+        self.assertEqual(body.rfind("Section("), body.rfind('Section(L("settings.about_section"))'))
+
+    def test_ios_settings_does_not_render_the_system_tts_voice_catalog(self) -> None:
+        source = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        settings = source.split("private struct SettingsView: View", 1)[1].split("private struct CallView: View", 1)[0]
+        body = settings.split("var body: some View", 1)[1].split(".id(localizationRevision)", 1)[0]
+
+        self.assertNotIn('L("settings.local_tts_voice")', body)
+        self.assertNotIn("localSystemTtsVoicesForSelectedLanguage", body)
+        self.assertNotIn("AVSpeechSynthesisVoice.speechVoices()", settings)
+
+    def test_ios_models_menu_groups_gemini_options_and_billing(self) -> None:
+        source = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        settings = source.split("private struct SettingsView: View", 1)[1].split("private struct CallView: View", 1)[0]
+        body = settings.split("var body: some View", 1)[1].split(".id(localizationRevision)", 1)[0]
+        models = body.split('Section(L("settings.api_section")) {', 1)[1].split(
+            'Section(L("settings.conversation_section")) {', 1
+        )[0]
+
+        self.assertIn('DisclosureGroup("Gemini",', models)
+        self.assertIn('accessibilityIdentifier("settings.gemini-section")', models)
+        gemini = models.split('DisclosureGroup("Gemini",', 1)[1]
+        self.assertIn('Link(L("settings.billing")', gemini)
+        self.assertIn('accessibilityIdentifier("settings.billing")', gemini)
+        self.assertNotIn('Section {\n                Link(L("settings.billing")', body)
+
+    def test_ios_diagnostics_offer_one_action_for_the_full_device_suite(self) -> None:
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        diagnostics = root_view.split("private struct DiagnosticsView: View", 1)[1].split("private struct CallView: View", 1)[0]
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        ui_tests = (ROOT / "Apple/UITests/AccessibilityAuditTests.swift").read_text(encoding="utf-8")
+
+        self.assertIn('accessibilityIdentifier("diagnostics.run-all-tests")', diagnostics)
+        self.assertIn('accessibilityIdentifier("diagnostics.run-all-tests.status")', diagnostics)
+        self.assertIn("runAllDeviceDiagnostics()", diagnostics)
+        self.assertIn("runConnectionDiagnostic(", diagnostics)
+        self.assertIn("func runAllDeviceDiagnostics()", app_model)
+        self.assertIn("testRunAllDiagnosticsButtonExecutesAllChecks", ui_tests)
+
+    def test_ios_system_instruction_is_hidden_and_toggle_controls_sending(self) -> None:
+        source = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        settings = source.split("private struct SettingsView: View", 1)[1].split("private struct CallView: View", 1)[0]
+        body = settings.split("var body: some View", 1)[1].split(".id(localizationRevision)", 1)[0]
+        app_settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+
+        self.assertIn('Toggle(L("settings.system_instruction"), isOn: $draft.systemInstructionEnabled)', body)
+        self.assertNotIn("TextEditor(text: $draft.systemInstruction)", body)
+        self.assertNotIn('L("settings.reset_instruction")', body)
+        self.assertIn("systemInstructionEnabled", app_settings)
+        self.assertIn("settings.systemInstructionEnabled", app_model)
+        protocol = (ROOT / "Apple/Sources/Services/GeminiLiveProtocol.swift").read_text(encoding="utf-8")
+        self.assertIn(
+            "if !instruction.isEmpty {",
+            protocol,
+            "The disabled toggle must omit systemInstruction, including feature-specific additions.",
+        )
+        self.assertIn('setup["systemInstruction"] = ["parts": [["text": systemInstruction]]]', protocol)
+        self.assertNotIn('"systemInstruction": ["parts": [["text": systemInstruction]]]', protocol)
 
     def test_apple_meta_display_name_and_configured_bundle_identity(self) -> None:
         project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
@@ -324,12 +405,49 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
             'accessibilityIdentifier("settings.api-key")' in root_view,
             "The iOS API key field needs a stable accessibility identifier.",
         )
-        self.assertTrue("keyStore.save(normalizedKey)" in root_view, "The iOS settings screen must keep saving the key.")
+        self.assertIn("saveAPIKeys(from: Data(apiKey.utf8), appending: true)", root_view)
+        self.assertIn("model.testAndSaveAPIKeys(from: data, appending: appending)", root_view)
+        self.assertNotIn("keyStore.save(normalizedKey)", root_view)
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
         self.assertTrue(
             "TranscriptCapturePolicy.shouldCapture" in app_model,
             "The existing transcription capture policy must remain active.",
         )
+
+    def test_ios_api_keys_are_prevalidated_before_storage_and_failover_is_scoped(self) -> None:
+        key_store = (ROOT / "Apple/Sources/Services/APIKeyStore.swift").read_text(encoding="utf-8")
+        parser = (ROOT / "Apple/Sources/Services/GeminiAPIKeyFileParser.swift").read_text(encoding="utf-8")
+        failover = (ROOT / "Apple/Sources/Services/GeminiAPIKeyFailoverPolicy.swift").read_text(encoding="utf-8")
+        transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
+        root_view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+
+        self.assertIn("func readAll()", key_store)
+        self.assertIn("func replaceAll(", key_store)
+        self.assertIn("func promote(", key_store)
+        self.assertIn("enum GeminiAPIKeyFileParser", parser)
+        self.assertIn("enum GeminiAPIKeyFailoverPolicy", failover)
+        self.assertIn("statusCode == 402", failover)
+        self.assertIn("setupComplete", failover)
+        self.assertIn("isResuming", failover)
+        self.assertIn("func connect(apiKeys:", transport)
+        self.assertIn("GeminiAPIKeyFailoverPolicy.shouldTryNextKey", transport)
+        self.assertIn("func testAndSaveAPIKeys(from data:", app_model)
+        validation = app_model.split("func testAndSaveAPIKeys(from data:", 1)[1].split("\n    func hasAPIKey", 1)[0]
+        self.assertIn("GeminiAPIKeyFileParser.parse", validation)
+        self.assertIn("for key in importedKeys", validation)
+        self.assertIn("fetchLiveModels(key)", validation)
+        self.assertLess(validation.index("fetchLiveModels(key)"), validation.index("keyStore.replaceAll"))
+        self.assertIn("modelCatalogFetcher", app_model)
+        self.assertIn("GeminiLiveModelCatalog.fetchModels(apiKey:", app_model)
+        self.assertIn("settings.api-key-list", root_view)
+        self.assertIn("settings.api-keys-import", root_view)
+        self.assertIn("settings.api-keys-save", root_view)
+        self.assertIn("model.testAndSaveAPIKeys", root_view)
+        self.assertIn("showsAPIKeyImporter", root_view)
+        self.assertNotIn("saveAPIKeyIfNeeded", root_view)
+        self.assertNotIn("apiKey", settings)
 
     def test_android_and_ios_use_the_existing_vena_logo_and_launcher_art(self) -> None:
         android_manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
@@ -358,6 +476,61 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
             self.assertTrue((ROOT / f"app/src/main/res/mipmap-{density}/ic_launcher_foreground.png").is_file())
             self.assertTrue((ROOT / f"app/src/main/res/mipmap-{density}/ic_launcher_monochrome.png").is_file())
+
+    def test_ios_greeting_is_sent_once_after_new_live_setup(self) -> None:
+        settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        protocol = (ROOT / "Apple/Sources/Services/GeminiLiveProtocol.swift").read_text(encoding="utf-8")
+        transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
+
+        requirements = (
+            ("var greeting:", settings, "settings model must store the greeting"),
+            ('TextField(L("settings.greeting"), text: $draft.greeting', view, "greeting field must be editable"),
+            ("greeting: settings.greeting", app_model, "call setup must receive the saved greeting"),
+            ("initialGreetingMessage()", protocol, "protocol must encode the initial greeting"),
+            ("greetingDispatch.claim", transport, "transport must claim the greeting once"),
+            ("if message.setupComplete", transport, "greeting must wait for setup completion"),
+        )
+        for token, source, message in requirements:
+            self.assertTrue(token in source, message)
+
+    def test_ios_live_transport_resets_greeting_state_and_sends_history_once(self) -> None:
+        transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
+        connect = transport.split(
+            "func connect(apiKeys: [String], configuration: GeminiLiveConfiguration) async throws {", 1
+        )[1].split("\n    func currentAPIKeyIndex()", 1)[0]
+        handler = transport.split("private func handle(_ message: GeminiServerMessage) async throws {", 1)[1].split(
+            "\n    private func resumeSession()", 1
+        )[0]
+
+        self.assertIn("greetingDispatch.resetForNewConnection()", connect)
+        self.assertNotIn("seededHistory", transport, "The initial history and greeting must not be sent twice.")
+        self.assertEqual(handler.count("initialGreetingMessage()"), 1)
+        self.assertNotIn("historyMessage()", handler)
+
+    def test_ios_live_model_catalog_is_displayed_and_drives_setup_model(self) -> None:
+        settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        protocol = (ROOT / "Apple/Sources/Services/GeminiLiveProtocol.swift").read_text(encoding="utf-8")
+        catalog = (ROOT / "Apple/Sources/Services/GeminiLiveModelCatalog.swift").read_text(encoding="utf-8")
+
+        requirements = (
+            ("var liveModelName:", settings, "settings must persist a selected Live model"),
+            ("func refreshLiveModels() async", app_model, "AppModel must fetch models for the current key"),
+            ('Picker(L("settings.live_model"), selection: $draft.liveModelName)', view, "settings must present the fetched model list"),
+            ("modelName: settings.liveModelName", app_model, "call setup must use the selected model"),
+            ('"model": "models/\\(modelName)"', protocol, "setup must serialize the selected model ID"),
+            ('"bidiGenerateContent"', catalog, "catalog must filter Live-capable models"),
+        )
+        for token, source, message in requirements:
+            self.assertTrue(token in source, message)
+
+    def test_ios_settings_use_shortcuts_and_integrations_sections(self) -> None:
+        view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        self.assertIn('Section(L("settings.shortcuts_section"))', view)
+        self.assertIn('Section(L("settings.integrations_section"))', view)
 
 
 if __name__ == "__main__":
