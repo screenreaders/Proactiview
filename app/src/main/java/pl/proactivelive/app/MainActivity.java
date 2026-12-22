@@ -104,6 +104,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final String HISTORY_RECORDING_PREFERENCE = "history_recording_enabled";
     private static final String ECHO_PROTECTION_PREFERENCE = "echo_protection";
     private static final String SYSTEM_PROMPT_ENABLED_PREFERENCE = "system_prompt_enabled";
+    private static final String GREETING_PREFERENCE = "gemini_greeting";
     private static final String SETTINGS_MIGRATED = "app_settings_migrated";
     private static final String WELCOME_COMPLETE = "welcome_complete";
     private static final String SHAKE_HINT_SHOWN = "shake_hint_shown";
@@ -137,7 +138,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private enum Screen { HOME, WELCOME, SETTINGS, CALL, HISTORY, CONVERSATION, HELP, AUTHORS, DIAGNOSTICS, WHATS_NEW }
     private enum ButtonStyle { PRIMARY, SECONDARY, DANGER }
 
-    private record SettingsValues(String voice, String instruction, boolean systemPromptEnabled, boolean echoProtection,
+    private record SettingsValues(String voice, String greeting, String instruction, boolean systemPromptEnabled, boolean echoProtection,
                                   boolean shakeEnabled, int sensitivity, CameraFrameQuality phoneCameraQuality,
                                   CameraFrameQuality metaCameraQuality, boolean localTts,
                                   int localTtsSpeedPercent, int localTtsVolumePercent) {}
@@ -1275,12 +1276,23 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         });
         add(content, remove, 4);
         remove.setVisibility(keys.hasKey() ? View.VISIBLE : View.GONE);
+        EditText greeting = new EditText(this);
+        greeting.setId(View.generateViewId());
+        greeting.setSingleLine(true);
+        greeting.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        greeting.setHint(R.string.settings_greeting_default);
+        greeting.setText(preferences.getString(GREETING_PREFERENCE, getString(R.string.settings_greeting_default)));
+        TextView greetingHeading = heading(R.string.settings_greeting, 18);
+        greetingHeading.setLabelFor(greeting.getId());
+        add(content, greetingHeading, 12);
+        add(content, greeting, 4);
 
         String promptLanguage = getString(R.string.prompt_language);
         String promptPreference = systemPromptKey();
         String defaultPrompt = defaultAssistantInstruction();
         String storedPrompt = preferences.getString(promptPreference, defaultPrompt);
         SettingsValues previous = new SettingsValues(preferences.getString(VOICE_PREFERENCE, ""),
+                preferences.getString(GREETING_PREFERENCE, getString(R.string.settings_greeting_default)),
                 normalizePrompt(storedPrompt, defaultPrompt),
                 preferences.getBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, true),
                 preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false),
@@ -1538,8 +1550,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         add(actions, save, 0);
         pinActions(actions, false);
         Supplier<SettingsValues> edited = () -> new SettingsValues((String) voice.getTag(),
-                normalizePrompt(prompt.getText().toString(), defaultPrompt), systemPromptEnabled.isChecked(),
-                echoProtection.isChecked(), shakeEnabled.isChecked(), sensitivity.indexOfChild(sensitivity.findViewById(sensitivity.getCheckedRadioButtonId())),
+                greeting.getText().toString().trim(), normalizePrompt(prompt.getText().toString(), defaultPrompt),
+                systemPromptEnabled.isChecked(), echoProtection.isChecked(), shakeEnabled.isChecked(), sensitivity.indexOfChild(sensitivity.findViewById(sensitivity.getCheckedRadioButtonId())),
                 selectedCameraQuality(cameraQuality), selectedCameraQuality(metaCameraQuality), localTts.isChecked(),
                 speed.getProgress() + 50, volume.getProgress());
         settingsDirty = () -> {
@@ -1575,6 +1587,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             load(() -> {
                 SharedPreferences.Editor editor = preferences.edit()
                         .putBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, next.systemPromptEnabled())
+                        .putString(GREETING_PREFERENCE, next.greeting())
                         .putString(VOICE_PREFERENCE, next.voice())
                         .putBoolean(ECHO_PROTECTION_PREFERENCE, next.echoProtection())
                         .putBoolean(SHAKE_ENABLED, next.shakeEnabled())
@@ -2295,8 +2308,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         boolean systemPromptEnabled = preferences.getBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, true);
         String instruction = preferences.getString(systemPromptKey(), defaultAssistantInstruction());
         if (!systemPromptEnabled) instruction = "";
+        String greeting = preferences.getString(GREETING_PREFERENCE, getString(R.string.settings_greeting_default));
         call = callService == null ? null : callService.begin(
-                key, instruction, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
+                key, instruction, greeting, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
                 selectedLocalTtsVoice(), playbackSettings, echoProtection, conversation, entries);
         if (call == null) {
             starting = false;

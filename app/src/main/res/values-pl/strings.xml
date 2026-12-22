@@ -12,6 +12,8 @@
     <string name="settings_section_photos">Zdjęcia i zrzuty ekranu</string>
     <string name="settings_section_backup">Kopia danych</string>
     <string name="settings_section_about">Plan i informacje</string>
+    <string name="settings_greeting">Powitanie Gemini na początku rozmowy</string>
+    <string name="settings_greeting_default">Cześć! W czym mogę pomóc?</string>
     <string name="voice_heading">Głos asystenta</string>
     <string name="meta_glasses_heading">Okulary Meta</string>
     <string name="meta_glasses_info">Najpierw zarejestruj Vena AI w Meta AI, a potem sparuj tam okulary. Przycisk rejestracji otwiera Meta AI, ale sam nie łączy okularów. Gdy są połączone, aplikacja użyje ich kamery; po rozłączeniu przełączy się na kamerę telefonu.</string>

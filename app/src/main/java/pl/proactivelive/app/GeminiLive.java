@@ -99,6 +99,7 @@ final class GeminiLive {
     record MediaTokens(int microphone, int camera) {}
 
     private final String instruction;
+    private final String greeting;
     private final String voiceName;
     private final JSONArray initialTurns;
     private final Listener listener;
@@ -121,10 +122,16 @@ final class GeminiLive {
     private long lastVideoFrameUptimeNanos = Long.MIN_VALUE;
     private boolean sentAudio;
 
-    GeminiLive(String instruction, String voiceName, List<HistoryStore.Entry> history, Listener listener) {
+    GeminiLive(String instruction, String greeting, String voiceName, List<HistoryStore.Entry> history, Listener listener) {
         this.instruction = instruction;
+        this.greeting = greeting == null ? "" : greeting.trim();
         this.voiceName = voiceName;
-        initialTurns = recentTurns(history);
+        JSONArray turns = recentTurns(history);
+        if (!this.greeting.isEmpty()) {
+            turns.put(put(json("role", "user"), "parts",
+                    new JSONArray().put(json("text", this.greeting))));
+        }
+        initialTurns = turns;
         this.listener = listener;
     }
 

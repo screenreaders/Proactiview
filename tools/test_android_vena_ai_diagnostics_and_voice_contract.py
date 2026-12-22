@@ -93,6 +93,19 @@ class AndroidVenaAiDiagnosticsAndVoiceContractTests(unittest.TestCase):
         self.assertIn("SYSTEM_PROMPT_ENABLED_PREFERENCE", start_call)
         self.assertIn('if (!systemPromptEnabled) instruction = "";', start_call)
 
+    def test_android_user_greeting_is_saved_and_sent_once_after_setup(self):
+        activity = MAIN.read_text(encoding="utf-8")
+        live = (ROOT / "app/src/main/java/pl/proactivelive/app/GeminiLive.java").read_text(encoding="utf-8")
+        settings = activity.split("private void showSettings(", 1)[1].split("private void showLocalTtsCatalog(", 1)[0]
+        start_call = activity.split("private void startCall(", 1)[1].split("private boolean hasPermission", 1)[0]
+        self.assertIn("EditText greeting", settings)
+        self.assertIn("GREETING_PREFERENCE", settings)
+        self.assertIn("GREETING_PREFERENCE", start_call)
+        self.assertIn("greeting.trim()", live)
+        self.assertIn("if (!this.greeting.isEmpty())", live)
+        self.assertIn('turns.put(put(json("role", "user")', live)
+        self.assertIn("seedHistory = handle == null && initialTurns.length() != 0", live)
+
     def test_polish_gemini_instruction_uses_only_the_system_prompt_section(self):
         prompt_path = ROOT / "app/src/main/res/raw/gemini_system_instruction_pl.txt"
         self.assertTrue(prompt_path.is_file(), "The requested Polish Gemini system instruction is missing.")
