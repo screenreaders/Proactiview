@@ -1369,8 +1369,6 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             speed.setEnabled(checked);
             volume.setEnabled(checked);
         });
-        add(content, button(R.string.local_tts_catalog_installed_button, ButtonStyle.SECONDARY,
-                this::showLocalTtsCatalog), 4);
         add(content, heading(R.string.settings_section_conversation, 20), 20);
         CheckBox echoProtection = new CheckBox(this);
         echoProtection.setText(R.string.echo_protection);

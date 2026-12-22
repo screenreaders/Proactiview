@@ -327,6 +327,12 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         missing = [token for token in required if token not in source]
         self.assertEqual(missing, [], "iOS Meta navigation contract is incomplete: " + ", ".join(missing))
 
+    def test_android_settings_hide_the_system_voice_catalog_button(self) -> None:
+        source = (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8")
+        settings = source.split("private void showSettings(", 1)[1].split("private void showHelp(", 1)[0]
+
+        self.assertNotIn("local_tts_catalog_installed_button", settings)
+
     def test_ios_settings_hides_system_voice_catalog_and_ends_with_about(self) -> None:
         source = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
         settings = source.split("private struct SettingsView: View", 1)[1].split("private struct CallView: View", 1)[0]

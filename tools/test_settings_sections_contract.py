@@ -74,7 +74,6 @@ class SettingsSectionsContractTests(unittest.TestCase):
             "pasteKey(key)",
             "keys.hasKey() ? View.VISIBLE : View.GONE",
             "chooseVoice(voice, normalizeKey(key.getText()))",
-            "showLocalTtsCatalog",
             "historyRecordingEnabled()",
             "requestMetaCameraPermission",
             "cameraQuality.check(",
