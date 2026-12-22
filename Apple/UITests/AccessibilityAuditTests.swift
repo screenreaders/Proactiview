@@ -190,9 +190,9 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.start").exists)
         XCTAssertTrue(element(identifier: "home.history").exists)
         XCTAssertTrue(element(identifier: "home.favorites").exists)
+        XCTAssertFalse(element(identifier: "home.authors").exists)
         XCTAssertFalse(element(identifier: "home.whats-new").exists)
         XCTAssertFalse(element(identifier: "home.help").exists)
-        XCTAssertFalse(element(identifier: "home.authors").exists)
         XCTAssertFalse(element(identifier: "home.diagnostics").exists)
 
         var findings: [String] = []
