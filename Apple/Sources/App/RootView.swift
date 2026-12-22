@@ -1269,7 +1269,10 @@ private struct SettingsView: View {
             Section(L("settings.models_section")) {
                 TextField(L("settings.greeting"), text: $draft.greeting)
                 Picker(L("settings.live_model"), selection: $draft.liveModelName) {
-                    ForEach(model.liveModels) { item in Text(item.displayName).tag(item.name) }
+                    ForEach(model.liveModels) { item in
+                        Text(item.displayName)
+                            .tag(item.id)
+                    }
                 }
                 .disabled(model.liveModels.isEmpty)
                 Button(L("settings.refresh_live_models")) { Task { await model.refreshLiveModels() } }

@@ -30,6 +30,16 @@ class IOSModelRefreshContract(unittest.TestCase):
         settings_task = settings_view.split("        .task {", 1)[1].split("        .onChange(of: draft)", 1)[0]
         self.assertIn("await model.refreshLiveModels()", settings_task)
 
+    def test_model_picker_displays_catalog_label_and_selects_catalog_id(self):
+        root_view = (SOURCE.parent / "RootView.swift").read_text()
+        settings_view = root_view.split("private struct SettingsView:", 1)[1]
+        picker = settings_view.split(
+            'Picker(L("settings.live_model"), selection: $draft.liveModelName) {', 1
+        )[1].split(".disabled(model.liveModels.isEmpty)", 1)[0]
+        self.assertIn("Text(item.displayName)", picker)
+        self.assertIn(".tag(item.id)", picker)
+        self.assertNotIn("item.name", picker)
+
     def test_diagnostic_promotes_only_when_key_ring_is_unchanged(self):
         app_model = SOURCE.read_text()
         diagnostic = app_model.split("    func runGeminiConnectionDiagnostic() async {", 1)[1].split("\n    }", 1)[0]
