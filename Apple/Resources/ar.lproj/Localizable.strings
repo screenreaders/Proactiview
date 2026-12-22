@@ -247,6 +247,16 @@
 "diagnostics.permissions" = "الأذونات";
 "diagnostics.phone_camera_not_run" = "اختبار كاميرا الهاتف: لم يُجرَ. لم تُلتقط أي صورة.";
 "diagnostics.microphone_not_run" = "اختبار ميكروفون الهاتف: لم يُجرَ. لم يُسجَّل أي صوت.";
+"diagnostics.device_tests" = "اختبارات الأجهزة";
+"diagnostics.test_button" = "اختبار %@";
+"diagnostics.test.not_run" = "لم يُختبر";
+"diagnostics.test.running" = "جارٍ الاختبار";
+"diagnostics.test.success" = "نجح الاختبار";
+"diagnostics.test.failure" = "فشل الاختبار";
+"diagnostics.test.permission_required" = "الإذن مطلوب";
+"diagnostics.test.unavailable" = "غير متاح";
+"diagnostics.test_safety_note" = "يتم فحص الكاميرا والميكروفون محليًا؛ لا تُحفظ بياناتهما ولا تُرسل، ولا يُطلب إذن جديد.";
+"diagnostics.gemini_test_note" = "يتحقق من تأكيد إعداد الخادم؛ لا يرسل صوتًا أو صورًا.";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "مفتاح Gemini API";
 "diagnostics.key_configured" = "مُعدّ";
@@ -263,6 +273,7 @@
 "diagnostics.permission_granted" = "ممنوح";
 "diagnostics.permission_denied" = "مرفوض";
 "diagnostics.permission_not_requested" = "لم يُطلب";
+"diagnostics.permission_check_failed" = "تعذّر التحقق من الإذن";
 "diagnostics.meta_test_not_run" = "اختبار بث كاميرا نظارات Meta: لم يُجرَ.";
 "diagnostics.not_applicable" = "لا ينطبق";
 "diagnostics.platform" = "النظام الأساسي";

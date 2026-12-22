@@ -16,7 +16,7 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
     private let lock = NSLock()
     private var currentDevice: AVCaptureDevice?
     private var frameHandler: (@Sendable (Data) -> Void)?
-    private var lastFrameUptime = -Double.infinity
+    private var lastFrameUptime: TimeInterval?
     private var position: CameraPosition = .back
     private var frameQuality = CameraFrameQuality.default
     private var isDeliveringFrames = false
@@ -118,20 +118,37 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
     }
 
     func stop() {
+        stopFrameDelivery()
+        sessionQueue.async { [weak self] in
+            self?.stopSession()
+        }
+    }
+
+    func stopAndWait() async {
+        stopFrameDelivery()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            sessionQueue.async { [weak self] in
+                self?.stopSession()
+                continuation.resume()
+            }
+        }
+    }
+
+    private func stopFrameDelivery() {
         lock.withCameraLock {
             isDeliveringFrames = false
             frameHandler = nil
             latestPhotoFrame = nil
         }
-        sessionQueue.async { [weak self] in
-            guard let self else { return }
-            if let device = self.lock.withCameraLock({ self.currentDevice }), device.hasTorch,
-               device.torchMode != .off, (try? device.lockForConfiguration()) != nil {
-                device.torchMode = .off
-                device.unlockForConfiguration()
-            }
-            if self.session.isRunning { self.session.stopRunning() }
+    }
+
+    private func stopSession() {
+        if let device = lock.withCameraLock({ currentDevice }), device.hasTorch,
+           device.torchMode != .off, (try? device.lockForConfiguration()) != nil {
+            device.torchMode = .off
+            device.unlockForConfiguration()
         }
+        if session.isRunning { session.stopRunning() }
     }
 
     func captureOutput(
@@ -142,7 +159,9 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
         let now = Date()
         let uptime = ProcessInfo.processInfo.systemUptime
         let shouldEncode = lock.withCameraLock {
-            guard uptime - lastFrameUptime >= 1 else { return false }
+            guard GeminiLiveFrameRatePolicy.canPublish(lastFrameUptime: lastFrameUptime, now: uptime) else {
+                return false
+            }
             lastFrameUptime = uptime
             return true
         }

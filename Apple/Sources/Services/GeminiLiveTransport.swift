@@ -41,6 +41,7 @@ actor GeminiLiveTransport {
     private var sentAudio = 0
     private var sentVideo = 0
     private var enqueuedAudio = 0
+    private var lastVideoFrameUptime: TimeInterval?
 
     func eventStream() -> AsyncThrowingStream<Event, Error> {
         AsyncThrowingStream { continuation in
@@ -55,6 +56,7 @@ actor GeminiLiveTransport {
         let normalizedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedKey.isEmpty else { throw GeminiLiveError.missingAPIKey }
         await closeSocketOnly()
+        lastVideoFrameUptime = nil
         self.apiKey = normalizedKey
         self.configuration = configuration
         resumptionHandle = nil
@@ -256,6 +258,17 @@ actor GeminiLiveTransport {
 
     private func drainMediaQueue(generation: Int) async {
         while !closed, ready, generation == mediaGeneration, let item = mediaQueue.first {
+            if item.kind == "wideo",
+               !GeminiLiveFrameRatePolicy.canPublish(
+                lastFrameUptime: lastVideoFrameUptime,
+                now: ProcessInfo.processInfo.systemUptime
+               ) {
+                mediaQueue.removeFirst()
+                queuedMediaBytes -= item.data.count
+                droppedVideo += 1
+                continuation?.yield(.mediaDropped(item.kind, droppedVideo))
+                continue
+            }
             do {
                 try await send(item.data)
             } catch {
@@ -278,6 +291,7 @@ actor GeminiLiveTransport {
                     ))
                 }
             } else {
+                lastVideoFrameUptime = ProcessInfo.processInfo.systemUptime
                 sentVideo += 1
                 continuation?.yield(.mediaSent("wideo", sentVideo))
                 continuation?.yield(.mediaMetrics(

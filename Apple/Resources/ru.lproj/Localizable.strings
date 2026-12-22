@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "Разрешения";
 "diagnostics.phone_camera_not_run" = "Проверка камеры телефона: не выполнялась. Изображения не снимались.";
 "diagnostics.microphone_not_run" = "Проверка микрофона: не выполнялась. Аудио не записывалось.";
+"diagnostics.device_tests" = "Проверка устройств";
+"diagnostics.test_button" = "Проверить: %@";
+"diagnostics.test.not_run" = "Не проверено";
+"diagnostics.test.running" = "Идёт проверка";
+"diagnostics.test.success" = "Проверка пройдена";
+"diagnostics.test.failure" = "Проверка не пройдена";
+"diagnostics.test.permission_required" = "Требуется разрешение";
+"diagnostics.test.unavailable" = "Недоступно";
+"diagnostics.test_safety_note" = "Камера и микрофон проверяются локально; данные не сохраняются и не отправляются, новые разрешения не запрашиваются.";
+"diagnostics.gemini_test_note" = "Проверяет подтверждение настройки сервера; аудио и изображения не отправляются.";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Ключ API Gemini";
 "diagnostics.key_configured" = "настроен";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "предоставлено";
 "diagnostics.permission_denied" = "отклонено";
 "diagnostics.permission_not_requested" = "не запрашивалось";
+"diagnostics.permission_check_failed" = "Не удалось проверить разрешение";
 "diagnostics.meta_test_not_run" = "Проверка видеопотока камеры очков Meta: не выполнялась.";
 "diagnostics.not_applicable" = "не применимо";
 "diagnostics.platform" = "Платформа";

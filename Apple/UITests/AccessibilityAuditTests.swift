@@ -103,6 +103,38 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertEqual(result.label, "Logi diagnostyczne wyczyszczone.")
     }
 
+    func testDeviceDiagnosticsRunAndExposeFinalStates() throws {
+        app.terminate()
+        launchApp(with: ["-ui-test-reset-state"])
+        let diagnosticsLink = element(identifier: "home.diagnostics")
+        XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
+        diagnosticsLink.tap()
+
+        let probes: [(identifier: String, timeout: TimeInterval)] = [
+            ("diagnostics.phone-camera.test", 15),
+            ("diagnostics.microphone.test", 15),
+            ("diagnostics.gemini.test", 25),
+        ]
+        for probe in probes {
+            let run = element(identifier: probe.identifier)
+            for _ in 0..<8 where !run.isHittable { app.swipeUp() }
+            XCTAssertTrue(run.waitForExistence(timeout: 5), probe.identifier)
+            XCTAssertTrue(run.isHittable, probe.identifier)
+            let status = element(identifier: "\(probe.identifier).status")
+            XCTAssertTrue(status.waitForExistence(timeout: 5), probe.identifier)
+            XCTAssertEqual(status.label, "Nie testowano", probe.identifier)
+
+            run.tap()
+            let finished = NSPredicate(format: "label != %@ AND label != %@", "Nie testowano", "Test trwa")
+            let expectation = XCTNSPredicateExpectation(predicate: finished, object: status)
+            XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: probe.timeout), .completed, probe.identifier)
+            XCTAssertNotEqual(status.label, "Nie testowano", probe.identifier)
+            XCTAssertNotEqual(status.label, "Test trwa", probe.identifier)
+            XCTAssertEqual(app.alerts.count, 0, "The diagnostic probe must not request permission or show an alert.")
+            print("DIAGNOSTICS_PROBE_RESULT \(probe.identifier)=\(status.label)")
+        }
+    }
+
     func testSystemowyAudytDostepnosci() throws {
         XCTAssertTrue(element(identifier: "home.start").waitForExistence(timeout: 60))
         XCTAssertTrue(element(identifier: "home.title").exists)

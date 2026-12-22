@@ -76,13 +76,19 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("buildDiagnosticsReport()", copy)
         self.assertIn("diagnostics_report_copied", copy)
 
-    def test_android_meta_stream_frame_rate_matches_ios_and_gemini_cadence(self):
+    def test_meta_stream_source_rates_and_gemini_publish_limit_are_distinct(self):
         android = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")
         ios = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        phone_camera = (ROOT / "Apple/Sources/Services/LiveCameraController.swift").read_text(encoding="utf-8")
+        transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
+        policy = (ROOT / "Apple/Sources/Core/GeminiLiveFrameRatePolicy.swift").read_text(encoding="utf-8")
         self.assertIn("frameRate = 2", android)
         self.assertIn("frameRate: 2", ios)
         self.assertIn("FRAME_INTERVAL_MS = 1_000L", android)
-        self.assertIn("timeIntervalSince(lastFrameTime) >= 1", ios)
+        self.assertIn("GeminiLiveFrameRatePolicy.canPublish(", ios)
+        self.assertIn("GeminiLiveFrameRatePolicy.canPublish(", phone_camera)
+        self.assertIn("GeminiLiveFrameRatePolicy.canPublish(", transport)
+        self.assertIn("static let maximumFramesPerSecond = 1", policy)
 
     def test_android_dat_session_and_stream_errors_are_observed_before_start(self):
         android = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")
@@ -193,7 +199,7 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
             self.assertEqual(len(entries), len(set(entries)), str(path))
             keys = {key for key in entries if key.startswith("diagnostics.") or key in (
                 "settings.api_key_show", "settings.api_key_hide", "settings.api_key_show_hint", "settings.api_key_hide_hint")}
-            self.assertEqual(len(keys), 28, str(path))
+            self.assertEqual(len(keys), 41, str(path))
             if expected is None:
                 expected = keys
             self.assertEqual(keys, expected, str(path))

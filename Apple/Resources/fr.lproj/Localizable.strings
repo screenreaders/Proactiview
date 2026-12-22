@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "Autorisations";
 "diagnostics.phone_camera_not_run" = "Test de l’appareil photo du téléphone : non effectué. Aucune image n’a été capturée.";
 "diagnostics.microphone_not_run" = "Test du microphone : non effectué. Aucun son n’a été enregistré.";
+"diagnostics.device_tests" = "Tests de l’appareil";
+"diagnostics.test_button" = "Tester %@";
+"diagnostics.test.not_run" = "Non testé";
+"diagnostics.test.running" = "Test en cours";
+"diagnostics.test.success" = "Test réussi";
+"diagnostics.test.failure" = "Échec du test";
+"diagnostics.test.permission_required" = "Autorisation requise";
+"diagnostics.test.unavailable" = "Indisponible";
+"diagnostics.test_safety_note" = "La caméra et le microphone sont vérifiés localement ; les médias ne sont ni enregistrés ni envoyés et aucune nouvelle autorisation n’est demandée.";
+"diagnostics.gemini_test_note" = "Vérifie la confirmation de configuration du serveur ; n’envoie ni audio ni image.";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Clé API Gemini";
 "diagnostics.key_configured" = "configurée";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "accordée";
 "diagnostics.permission_denied" = "refusée";
 "diagnostics.permission_not_requested" = "non demandée";
+"diagnostics.permission_check_failed" = "Impossible de vérifier l’autorisation";
 "diagnostics.meta_test_not_run" = "Test du flux vidéo de la caméra des lunettes Meta : non effectué.";
 "diagnostics.not_applicable" = "sans objet";
 "diagnostics.platform" = "Plateforme";

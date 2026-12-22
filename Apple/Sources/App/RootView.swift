@@ -315,6 +315,8 @@ private struct DiagnosticsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var apiKeyConfigured: Bool? = nil
+    @State private var cameraPermissionStatusKey: String?
+    @State private var microphonePermissionStatusKey: String?
     @State private var reportCopied = false
     @State private var logsCleared = false
 #if canImport(MWDATCore) && canImport(MWDATCamera)
@@ -326,15 +328,37 @@ private struct DiagnosticsView: View {
             Section(L("diagnostics.permissions")) {
                 LabeledContent(L("call.camera"), value: cameraPermissionStatus)
                 LabeledContent(L("call.microphone"), value: microphonePermissionStatus)
-                Text(L("diagnostics.phone_camera_not_run"))
-                    .font(.footnote)
-                Text(L("diagnostics.microphone_not_run"))
+            }
+
+            Section(L("diagnostics.device_tests")) {
+                diagnosticTestRow(
+                    titleKey: "call.camera",
+                    status: model.phoneCameraDiagnostic,
+                    identifier: "diagnostics.phone-camera.test"
+                ) {
+                    Task { await model.runPhoneCameraDiagnostic() }
+                }
+                diagnosticTestRow(
+                    titleKey: "call.microphone",
+                    status: model.microphoneDiagnostic,
+                    identifier: "diagnostics.microphone.test"
+                ) {
+                    Task { await model.runMicrophoneDiagnostic() }
+                }
+                Text(L("diagnostics.test_safety_note"))
                     .font(.footnote)
             }
 
             Section(L("diagnostics.gemini")) {
                 LabeledContent(L("diagnostics.api_key"), value: apiKeyStatus)
-                Text(L("diagnostics.gemini_not_tested"))
+                diagnosticTestRow(
+                    titleKey: "diagnostics.gemini",
+                    status: model.geminiConnectionDiagnostic,
+                    identifier: "diagnostics.gemini.test"
+                ) {
+                    Task { await model.runGeminiConnectionDiagnostic() }
+                }
+                Text(L("diagnostics.gemini_test_note"))
                     .font(.footnote)
                 NavigationLink(L("diagnostics.open_call")) {
                     CallView(startsAutomatically: false)
@@ -373,12 +397,13 @@ private struct DiagnosticsView: View {
         }
         .navigationTitle(L("diagnostics.title"))
         .onAppear {
-            apiKeyConfigured = model.hasAPIKey()
+            refreshSystemPermissionStatuses()
 #if canImport(MWDATCore) && canImport(MWDATCamera)
             refreshMetaCameraPermissionStatus()
 #endif
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshSystemPermissionStatuses() }
 #if canImport(MWDATCore) && canImport(MWDATCamera)
             if phase == .active { refreshMetaCameraPermissionStatus() }
 #endif
@@ -386,6 +411,31 @@ private struct DiagnosticsView: View {
 #if canImport(MWDATCore) && canImport(MWDATCamera)
         .onChange(of: model.metaWearables.registrationState) { _, state in
             if state == .registered { refreshMetaCameraPermissionStatus() }
+        }
+#endif
+    }
+
+    private func refreshSystemPermissionStatuses() {
+        apiKeyConfigured = model.hasAPIKey()
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: cameraPermissionStatusKey = "diagnostics.permission_granted"
+        case .denied, .restricted: cameraPermissionStatusKey = "diagnostics.permission_denied"
+        case .notDetermined: cameraPermissionStatusKey = "diagnostics.permission_not_requested"
+        @unknown default: cameraPermissionStatusKey = "diagnostics.not_checked"
+        }
+#if os(iOS)
+        switch AVAudioSession.sharedInstance().recordPermission {
+        case .granted: microphonePermissionStatusKey = "diagnostics.permission_granted"
+        case .denied: microphonePermissionStatusKey = "diagnostics.permission_denied"
+        case .undetermined: microphonePermissionStatusKey = "diagnostics.permission_not_requested"
+        @unknown default: microphonePermissionStatusKey = "diagnostics.not_checked"
+        }
+#else
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: microphonePermissionStatusKey = "diagnostics.permission_granted"
+        case .denied, .restricted: microphonePermissionStatusKey = "diagnostics.permission_denied"
+        case .notDetermined: microphonePermissionStatusKey = "diagnostics.permission_not_requested"
+        @unknown default: microphonePermissionStatusKey = "diagnostics.not_checked"
         }
 #endif
     }
@@ -402,20 +452,30 @@ private struct DiagnosticsView: View {
     }
 
     private var cameraPermissionStatus: String {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized: L("diagnostics.permission_granted")
-        case .denied, .restricted: L("diagnostics.permission_denied")
-        case .notDetermined: L("diagnostics.permission_not_requested")
-        @unknown default: L("diagnostics.not_checked")
-        }
+        L(cameraPermissionStatusKey ?? "diagnostics.not_checked")
     }
 
     private var microphonePermissionStatus: String {
-        switch AVAudioSession.sharedInstance().recordPermission {
-        case .granted: L("diagnostics.permission_granted")
-        case .denied: L("diagnostics.permission_denied")
-        case .undetermined: L("diagnostics.permission_not_requested")
-        @unknown default: L("diagnostics.not_checked")
+        L(microphonePermissionStatusKey ?? "diagnostics.not_checked")
+    }
+
+    private func diagnosticTestRow(
+        titleKey: String,
+        status: DiagnosticTestStatus,
+        identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(L(titleKey))
+                Spacer()
+                Text(L(status.state.localizationKey))
+                    .accessibilityIdentifier("\(identifier).status")
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            Button(String(format: L("diagnostics.test_button"), L(titleKey)), action: action)
+                .disabled(!model.canRunDeviceDiagnostics)
+                .accessibilityIdentifier(identifier)
         }
     }
 
@@ -479,6 +539,7 @@ private struct DiagnosticsView: View {
     }
 
     private func metaCameraPermissionStatus(_ controller: MetaWearablesController) -> String {
+        if controller.cameraPermissionCheckFailed { return L("diagnostics.permission_check_failed") }
         guard controller.hasCheckedCameraPermission else { return L("meta.permission_not_checked") }
         return L(controller.hasCameraPermission ? "meta.permission_granted" : "meta.permission_denied")
     }

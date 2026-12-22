@@ -247,6 +247,16 @@
 "diagnostics.permissions" = "Permissions";
 "diagnostics.phone_camera_not_run" = "Phone camera test: not run. No image was captured.";
 "diagnostics.microphone_not_run" = "Microphone test: not run. No audio was recorded.";
+"diagnostics.device_tests" = "Device tests";
+"diagnostics.test_button" = "Test %@";
+"diagnostics.test.not_run" = "Not tested";
+"diagnostics.test.running" = "Testing";
+"diagnostics.test.success" = "Test passed";
+"diagnostics.test.failure" = "Test failed";
+"diagnostics.test.permission_required" = "Permission required";
+"diagnostics.test.unavailable" = "Unavailable";
+"diagnostics.test_safety_note" = "Camera and microphone samples are checked locally; media is not saved or sent, and no new permissions are requested.";
+"diagnostics.gemini_test_note" = "Checks for server setup confirmation; sends no audio or images.";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Gemini API key";
 "diagnostics.key_configured" = "configured";
@@ -263,6 +273,7 @@
 "diagnostics.permission_granted" = "granted";
 "diagnostics.permission_denied" = "denied";
 "diagnostics.permission_not_requested" = "not requested";
+"diagnostics.permission_check_failed" = "Could not check permission";
 "diagnostics.meta_test_not_run" = "Meta glasses camera stream test: not run.";
 "diagnostics.not_applicable" = "not applicable";
 "diagnostics.platform" = "Platform";

@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "Izin";
 "diagnostics.phone_camera_not_run" = "Tes kamera ponsel: tidak dijalankan. Tidak ada gambar yang diambil.";
 "diagnostics.microphone_not_run" = "Tes mikrofon: tidak dijalankan. Tidak ada audio yang direkam.";
+"diagnostics.device_tests" = "Tes perangkat";
+"diagnostics.test_button" = "Uji %@";
+"diagnostics.test.not_run" = "Belum diuji";
+"diagnostics.test.running" = "Sedang menguji";
+"diagnostics.test.success" = "Tes berhasil";
+"diagnostics.test.failure" = "Tes gagal";
+"diagnostics.test.permission_required" = "Izin diperlukan";
+"diagnostics.test.unavailable" = "Tidak tersedia";
+"diagnostics.test_safety_note" = "Kamera dan mikrofon diperiksa secara lokal; media tidak disimpan atau dikirim, dan izin baru tidak diminta.";
+"diagnostics.gemini_test_note" = "Memeriksa konfirmasi penyiapan server; tidak mengirim audio atau gambar.";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Kunci API Gemini";
 "diagnostics.key_configured" = "dikonfigurasi";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "diberikan";
 "diagnostics.permission_denied" = "ditolak";
 "diagnostics.permission_not_requested" = "belum diminta";
+"diagnostics.permission_check_failed" = "Izin tidak dapat diperiksa";
 "diagnostics.meta_test_not_run" = "Tes aliran kamera kacamata Meta: tidak dijalankan.";
 "diagnostics.not_applicable" = "tidak berlaku";
 "diagnostics.platform" = "Platform";

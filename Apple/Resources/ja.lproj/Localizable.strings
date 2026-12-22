@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "権限";
 "diagnostics.phone_camera_not_run" = "スマートフォンのカメラテスト：未実行。画像は撮影されていません。";
 "diagnostics.microphone_not_run" = "マイクテスト：未実行。音声は録音されていません。";
+"diagnostics.device_tests" = "デバイスのテスト";
+"diagnostics.test_button" = "%@をテスト";
+"diagnostics.test.not_run" = "未テスト";
+"diagnostics.test.running" = "テスト中";
+"diagnostics.test.success" = "テスト成功";
+"diagnostics.test.failure" = "テスト失敗";
+"diagnostics.test.permission_required" = "許可が必要です";
+"diagnostics.test.unavailable" = "利用できません";
+"diagnostics.test_safety_note" = "カメラとマイクは端末内で確認します。メディアは保存も送信もされず、新たな許可も求めません。";
+"diagnostics.gemini_test_note" = "サーバーのセットアップ確認を検証します。音声や画像は送信しません。";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Gemini API キー";
 "diagnostics.key_configured" = "設定済み";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "許可済み";
 "diagnostics.permission_denied" = "拒否";
 "diagnostics.permission_not_requested" = "未リクエスト";
+"diagnostics.permission_check_failed" = "許可を確認できませんでした";
 "diagnostics.meta_test_not_run" = "Meta グラスのカメラストリームテスト：未実行。";
 "diagnostics.not_applicable" = "該当なし";
 "diagnostics.platform" = "プラットフォーム";

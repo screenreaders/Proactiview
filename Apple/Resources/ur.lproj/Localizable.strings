@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "اجازتیں";
 "diagnostics.phone_camera_not_run" = "فون کے کیمرے کا ٹیسٹ: نہیں چلایا گیا۔ کوئی تصویر نہیں لی گئی۔";
 "diagnostics.microphone_not_run" = "مائیکروفون ٹیسٹ: نہیں چلایا گیا۔ کوئی آڈیو ریکارڈ نہیں کیا گیا۔";
+"diagnostics.device_tests" = "ڈیوائس کے ٹیسٹ";
+"diagnostics.test_button" = "%@ آزمائیں";
+"diagnostics.test.not_run" = "ٹیسٹ نہیں ہوا";
+"diagnostics.test.running" = "ٹیسٹ جاری ہے";
+"diagnostics.test.success" = "ٹیسٹ کامیاب";
+"diagnostics.test.failure" = "ٹیسٹ ناکام";
+"diagnostics.test.permission_required" = "اجازت درکار ہے";
+"diagnostics.test.unavailable" = "دستیاب نہیں";
+"diagnostics.test_safety_note" = "کیمرہ اور مائیکروفون مقامی طور پر جانچے جاتے ہیں؛ میڈیا محفوظ یا ارسال نہیں ہوتا اور نئی اجازت طلب نہیں کی جاتی۔";
+"diagnostics.gemini_test_note" = "سرور کی سیٹ اپ تصدیق جانچتا ہے؛ آڈیو یا تصاویر نہیں بھیجتا۔";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Gemini API کلید";
 "diagnostics.key_configured" = "ترتیب شدہ";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "اجازت دی گئی";
 "diagnostics.permission_denied" = "اجازت مسترد کی گئی";
 "diagnostics.permission_not_requested" = "اجازت نہیں مانگی گئی";
+"diagnostics.permission_check_failed" = "اجازت کی جانچ نہیں ہو سکی";
 "diagnostics.meta_test_not_run" = "Meta چشمے کے کیمرہ اسٹریم کا ٹیسٹ: نہیں چلایا گیا۔";
 "diagnostics.not_applicable" = "لاگو نہیں";
 "diagnostics.platform" = "پلیٹ فارم";

@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "Permisos";
 "diagnostics.phone_camera_not_run" = "Prueba de la cámara del teléfono: no realizada. No se capturó ninguna imagen.";
 "diagnostics.microphone_not_run" = "Prueba del micrófono: no realizada. No se grabó ningún audio.";
+"diagnostics.device_tests" = "Pruebas del dispositivo";
+"diagnostics.test_button" = "Probar %@";
+"diagnostics.test.not_run" = "Sin probar";
+"diagnostics.test.running" = "Prueba en curso";
+"diagnostics.test.success" = "Prueba superada";
+"diagnostics.test.failure" = "Prueba fallida";
+"diagnostics.test.permission_required" = "Se requiere permiso";
+"diagnostics.test.unavailable" = "No disponible";
+"diagnostics.test_safety_note" = "La cámara y el micrófono se comprueban localmente; los medios no se guardan ni se envían y no se solicitan permisos nuevos.";
+"diagnostics.gemini_test_note" = "Comprueba la confirmación de configuración del servidor; no envía audio ni imágenes.";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Clave de API de Gemini";
 "diagnostics.key_configured" = "configurada";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "concedido";
 "diagnostics.permission_denied" = "denegado";
 "diagnostics.permission_not_requested" = "no solicitado";
+"diagnostics.permission_check_failed" = "No se pudo comprobar el permiso";
 "diagnostics.meta_test_not_run" = "Prueba de transmisión de la cámara de las gafas Meta: no realizada.";
 "diagnostics.not_applicable" = "no aplicable";
 "diagnostics.platform" = "Plataforma";

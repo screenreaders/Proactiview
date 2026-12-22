@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "अनुमतियाँ";
 "diagnostics.phone_camera_not_run" = "फ़ोन कैमरा परीक्षण: नहीं चलाया गया। कोई तस्वीर नहीं ली गई।";
 "diagnostics.microphone_not_run" = "माइक्रोफ़ोन परीक्षण: नहीं चलाया गया। कोई ऑडियो रिकॉर्ड नहीं किया गया।";
+"diagnostics.device_tests" = "डिवाइस परीक्षण";
+"diagnostics.test_button" = "%@ जाँचें";
+"diagnostics.test.not_run" = "जाँच नहीं हुई";
+"diagnostics.test.running" = "जाँच जारी है";
+"diagnostics.test.success" = "जाँच सफल";
+"diagnostics.test.failure" = "जाँच विफल";
+"diagnostics.test.permission_required" = "अनुमति आवश्यक है";
+"diagnostics.test.unavailable" = "उपलब्ध नहीं";
+"diagnostics.test_safety_note" = "कैमरा और माइक्रोफ़ोन का नमूना डिवाइस पर ही जाँचा जाता है; मीडिया सहेजा या भेजा नहीं जाता और नई अनुमति नहीं माँगी जाती।";
+"diagnostics.gemini_test_note" = "सर्वर की सेटअप पुष्टि जाँचता है; कोई ऑडियो या चित्र नहीं भेजता।";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Gemini API कुंजी";
 "diagnostics.key_configured" = "कॉन्फ़िगर की गई";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "अनुमति दी गई";
 "diagnostics.permission_denied" = "अनुमति अस्वीकार की गई";
 "diagnostics.permission_not_requested" = "अनुमति नहीं माँगी गई";
+"diagnostics.permission_check_failed" = "अनुमति की जाँच नहीं हो सकी";
 "diagnostics.meta_test_not_run" = "Meta चश्मे के कैमरा स्ट्रीम का परीक्षण: नहीं चलाया गया।";
 "diagnostics.not_applicable" = "लागू नहीं";
 "diagnostics.platform" = "प्लेटफ़ॉर्म";

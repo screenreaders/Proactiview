@@ -70,6 +70,7 @@ class DiagnosticLogClearControlContractTests(unittest.TestCase):
         for active_state in (".connecting", ".connected", ".reconnecting"):
             self.assertIn(active_state, policy)
         self.assertIn("previewingVoiceID == nil", policy)
+        self.assertIn("isDeviceDiagnosticRunning", policy)
         self.assertIn("!metaWearables.isConnectionDiagnosticRunning", policy)
 
     def test_log_clear_messages_are_localized_in_every_ios_language(self) -> None:
@@ -391,7 +392,10 @@ class DiagnosticLogContractTests(unittest.TestCase):
         settings_error = load.split("try await settingsStore.load()", 1)[1]
         self.assertIn('diagnostic("settings_read_error category_code=\\(code)")', settings_error)
         self.assertIn("let entries = (try? String(contentsOf: diagnosticURL, encoding: .utf8))", diagnostic_log)
-        self.assertIn("return header + entries", diagnostic_log)
+        self.assertIn('return header + "Testy urządzeń: "', diagnostic_log)
+        self.assertIn("phoneCameraDiagnostic.state.rawValue", diagnostic_log)
+        self.assertIn("microphoneDiagnostic.state.rawValue", diagnostic_log)
+        self.assertIn("geminiConnectionDiagnostic.state.rawValue", diagnostic_log)
 
     def test_voice_preview_session_can_be_stubbed_and_402_is_not_retried(self) -> None:
         service = (ROOT / "Apple/Sources/Services/GeminiVoiceService.swift").read_text(encoding="utf-8")
@@ -929,6 +933,117 @@ class VoiceCallTerminationContractTests(unittest.TestCase):
         self.assertIn('response: ["ended": true]', end_call_handler)
         self.assertIn("await endConversation()", end_call_handler)
         self.assertIn('response: ["error": "Live voice input is paused or unavailable"]', end_call_handler)
+
+
+class DiagnosticProbeContractTests(unittest.TestCase):
+    def test_diagnostics_probe_controls_have_translations_in_every_ios_language(self) -> None:
+        localizations = sorted((ROOT / "Apple/Resources").glob("*.lproj/Localizable.strings"))
+        required_keys = (
+            "diagnostics.device_tests",
+            "diagnostics.test_button",
+            "diagnostics.test.not_run",
+            "diagnostics.test.running",
+            "diagnostics.test.success",
+            "diagnostics.test.failure",
+            "diagnostics.test.permission_required",
+            "diagnostics.permission_check_failed",
+            "diagnostics.test.unavailable",
+            "diagnostics.test_safety_note",
+            "diagnostics.gemini_test_note",
+        )
+        self.assertEqual(len(localizations), 14)
+        for path in localizations:
+            with self.subTest(localization=path.parent.name):
+                text = path.read_text(encoding="utf-8")
+                for key in required_keys:
+                    self.assertRegex(text, rf'(?m)^\s*"{re.escape(key)}"\s*=\s*".+";$')
+
+    def test_diagnostics_screen_runs_three_explicit_live_probes(self) -> None:
+        view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+
+        for method in (
+            "runPhoneCameraDiagnostic()",
+            "runMicrophoneDiagnostic()",
+            "runGeminiConnectionDiagnostic()",
+        ):
+            with self.subTest(method=method):
+                self.assertIn(method, app_model, f"missing production diagnostic probe {method}")
+                self.assertIn(method, view, f"Diagnostics does not expose {method}")
+
+        for identifier in (
+            "diagnostics.phone-camera.test",
+            "diagnostics.microphone.test",
+            "diagnostics.gemini.test",
+        ):
+            with self.subTest(identifier=identifier):
+                self.assertIn(f'identifier: "{identifier}"', view)
+        self.assertIn(".accessibilityIdentifier(identifier)", view)
+
+        self.assertIn("isDeviceDiagnosticRunning", app_model)
+        self.assertIn(".permissionRequired", app_model)
+        self.assertIn("camera.start(", app_model)
+        self.assertIn("LiveAudioEngine(", app_model)
+        self.assertIn("GeminiLiveTransport()", app_model)
+        self.assertIn("case .connected", app_model)
+
+    def test_system_permission_status_refreshes_after_return_without_prompting(self) -> None:
+        view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        diagnostics = view.split("private struct DiagnosticsView", 1)[1].split("private struct", 1)[0]
+
+        self.assertIn("refreshSystemPermissionStatuses()", diagnostics)
+        self.assertIn(".onAppear", diagnostics)
+        self.assertIn("onChange(of: scenePhase)", diagnostics)
+        self.assertIn("if phase == .active", diagnostics)
+        self.assertIn("AVCaptureDevice.authorizationStatus(for: .video)", diagnostics)
+        self.assertIn("AVAudioSession.sharedInstance().recordPermission", diagnostics)
+        self.assertNotIn("requestAccess(for: .video)", diagnostics)
+        self.assertNotIn("requestRecordPermission()", diagnostics)
+
+    def test_permission_lookup_failure_is_not_saved_as_a_permanent_meta_error(self) -> None:
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        lookup = controller.split("func checkCameraPermission() async -> Bool {", 1)[1].split(
+            "private func checkCameraPermissionForDiagnostic", 1
+        )[0]
+        monitoring = controller.split("func startMonitoring()", 1)[1].split("func startRegistration()", 1)[0]
+
+        self.assertNotIn("lastError = error.localizedDescription", lookup)
+        self.assertIn("cameraPermissionCheckFailed", lookup)
+        self.assertNotIn("lastError == nil", monitoring)
+
+    def test_meta_permission_query_failure_has_distinct_current_status(self) -> None:
+        view = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        controller = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        permission_status = view.split("private func metaCameraPermissionStatus", 1)[1].split(
+            "private func metaDiagnosticMessageKey", 1
+        )[0]
+        diagnostic_lookup = controller.split("private func checkCameraPermissionForDiagnostic", 1)[1].split(
+            "func requestCameraPermission", 1
+        )[0]
+        failure_path = diagnostic_lookup.split("} catch {", 1)[1]
+
+        self.assertIn("controller.cameraPermissionCheckFailed", permission_status)
+        self.assertIn('L("diagnostics.permission_check_failed")', permission_status)
+        self.assertIn('lastConnectionDiagnosticErrorCode = "camera_permission_query_failed"', failure_path)
+        self.assertNotIn("lastError = error.localizedDescription", diagnostic_lookup)
+
+    def test_frame_rate_policy_matches_gemini_live_limit_at_both_camera_sources(self) -> None:
+        policy_path = ROOT / "Apple/Sources/Core/GeminiLiveFrameRatePolicy.swift"
+        self.assertTrue(policy_path.is_file(), "missing tested Gemini Live frame-rate policy")
+        if not policy_path.is_file():
+            return
+        policy = policy_path.read_text(encoding="utf-8")
+        meta = (ROOT / "Apple/Sources/Services/MetaWearablesController.swift").read_text(encoding="utf-8")
+        phone = (ROOT / "Apple/Sources/Services/LiveCameraController.swift").read_text(encoding="utf-8")
+        transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
+
+        self.assertIn("maximumFramesPerSecond = 1", policy)
+        self.assertIn("minimumFrameInterval", policy)
+        self.assertIn("GeminiLiveFrameRatePolicy.canPublish", meta)
+        self.assertIn("GeminiLiveFrameRatePolicy.canPublish", phone)
+        self.assertIn("GeminiLiveFrameRatePolicy.canPublish", transport)
+        self.assertIn("lastVideoFrameUptime", transport)
+        self.assertIn('if item.kind == "wideo"', transport)
 
 
 if __name__ == "__main__":

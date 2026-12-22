@@ -109,6 +109,7 @@ final class MetaWearablesController: ObservableObject {
     @Published private(set) var isDeviceConnected = false
     @Published private(set) var hasCameraPermission = false
     @Published private(set) var hasCheckedCameraPermission = false
+    @Published private(set) var cameraPermissionCheckFailed = false
     @Published private(set) var hasCheckedConnectionStatus = false
     @Published private(set) var isGlassesAppUpdateRequired = false
     @Published private(set) var availabilityStatus = MetaConnectionDiagnosticPolicy.AvailabilityStatus.unknown
@@ -135,6 +136,7 @@ final class MetaWearablesController: ObservableObject {
     private var voiceInvocationDeviceIdentifier: DeviceIdentifier?
     private var frameHandler: (@MainActor (Data) -> Void)?
     private var lastFrameTime = Date.distantPast
+    private var lastPublishedFrameUptime: TimeInterval?
     private var latestFrame: Data?
     private var diagnosticFrameContinuation: AsyncStream<DiagnosticFrameEvent>.Continuation?
     private var cameraPermissionCheckGeneration: UInt64 = 0
@@ -174,7 +176,7 @@ final class MetaWearablesController: ObservableObject {
     }
 
     func startMonitoring() {
-        guard let wearables, registrationTask == nil, deviceTask == nil, availabilityTask == nil, lastError == nil else { return }
+        guard let wearables, registrationTask == nil, deviceTask == nil, availabilityTask == nil else { return }
         availabilityStatus = .unknown
         hasCheckedConnectionStatus = false
         registrationTask = Task { [weak self, wearables] in
@@ -247,12 +249,14 @@ final class MetaWearablesController: ObservableObject {
             cameraPermissionCheckGeneration &+= 1
             hasCameraPermission = false
             hasCheckedCameraPermission = false
+            cameraPermissionCheckFailed = false
             return false
         }
         cameraPermissionCheckGeneration &+= 1
         let generation = cameraPermissionCheckGeneration
         hasCameraPermission = false
         hasCheckedCameraPermission = false
+        cameraPermissionCheckFailed = false
         do {
             let granted = try await wearables.checkPermissionStatus(.camera) == .granted
             guard generation == cameraPermissionCheckGeneration else { return false }
@@ -260,9 +264,9 @@ final class MetaWearablesController: ObservableObject {
             hasCheckedCameraPermission = true
         } catch {
             guard generation == cameraPermissionCheckGeneration else { return false }
-            lastError = error.localizedDescription
             hasCameraPermission = false
             hasCheckedCameraPermission = false
+            cameraPermissionCheckFailed = true
         }
         return hasCameraPermission
     }
@@ -272,17 +276,20 @@ final class MetaWearablesController: ObservableObject {
             cameraPermissionCheckGeneration &+= 1
             hasCameraPermission = false
             hasCheckedCameraPermission = false
+            cameraPermissionCheckFailed = false
             return .appNotRegistered
         }
         cameraPermissionCheckGeneration &+= 1
         let generation = cameraPermissionCheckGeneration
         hasCameraPermission = false
         hasCheckedCameraPermission = false
+        cameraPermissionCheckFailed = false
         do {
             let granted = try await wearables.checkPermissionStatus(.camera) == .granted
             guard generation == cameraPermissionCheckGeneration else { return .unavailable }
             hasCameraPermission = granted
             hasCheckedCameraPermission = true
+            cameraPermissionCheckFailed = false
             return MetaConnectionDiagnosticPolicy.cameraPermissionResult(
                 querySucceeded: true,
                 granted: granted
@@ -291,6 +298,9 @@ final class MetaWearablesController: ObservableObject {
             guard generation == cameraPermissionCheckGeneration else { return .unavailable }
             hasCameraPermission = false
             hasCheckedCameraPermission = false
+            cameraPermissionCheckFailed = true
+            lastConnectionDiagnosticErrorCode = "camera_permission_query_failed"
+            VoicePreviewDiagnostics.write("meta diagnostic stage=camera_permission_check error=camera_permission_query_failed")
             return MetaConnectionDiagnosticPolicy.cameraPermissionResult(
                 querySucceeded: false,
                 granted: false
@@ -306,6 +316,7 @@ final class MetaWearablesController: ObservableObject {
         let generation = cameraPermissionCheckGeneration
         hasCameraPermission = false
         hasCheckedCameraPermission = false
+        cameraPermissionCheckFailed = false
         let status = try await wearables.requestPermission(.camera)
         guard generation == cameraPermissionCheckGeneration else { return hasCameraPermission }
         hasCameraPermission = status == .granted
@@ -530,6 +541,7 @@ final class MetaWearablesController: ObservableObject {
         self.frameHandler = frameHandler
         latestFrame = nil
         lastFrameTime = .distantPast
+        lastPublishedFrameUptime = nil
         frameToken = camera.stream.videoFramePublisher.listen { [weak self] frame in
             guard let image = frame.makeUIImage(),
                   let jpeg = image.jpegData(compressionQuality: 0.62) else {
@@ -618,6 +630,7 @@ final class MetaWearablesController: ObservableObject {
         frameHandler = nil
         latestFrame = nil
         lastFrameTime = .distantPast
+        lastPublishedFrameUptime = nil
         await frameToken?.cancel()
         await stateToken?.cancel()
         await errorToken?.cancel()
@@ -764,6 +777,7 @@ final class MetaWearablesController: ObservableObject {
             cameraPermissionCheckGeneration &+= 1
             hasCameraPermission = false
             hasCheckedCameraPermission = false
+            cameraPermissionCheckFailed = false
             return
         }
     }
@@ -843,8 +857,12 @@ final class MetaWearablesController: ObservableObject {
     }
 
     private func publishFrame(_ data: Data, generation: UInt64) {
+        let uptime = ProcessInfo.processInfo.systemUptime
         guard sessionCallbackGeneration.isCurrent(generation),
-              Date().timeIntervalSince(lastFrameTime) >= 1 else { return }
+              GeminiLiveFrameRatePolicy.canPublish(lastFrameUptime: lastPublishedFrameUptime, now: uptime) else {
+            return
+        }
+        lastPublishedFrameUptime = uptime
         lastFrameTime = Date()
         latestFrame = data
         frameHandler?(data)

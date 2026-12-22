@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "权限";
 "diagnostics.phone_camera_not_run" = "手机摄像头测试：未运行。未拍摄任何图像。";
 "diagnostics.microphone_not_run" = "麦克风测试：未运行。未录制任何音频。";
+"diagnostics.device_tests" = "设备测试";
+"diagnostics.test_button" = "测试%@";
+"diagnostics.test.not_run" = "未测试";
+"diagnostics.test.running" = "正在测试";
+"diagnostics.test.success" = "测试通过";
+"diagnostics.test.failure" = "测试失败";
+"diagnostics.test.permission_required" = "需要权限";
+"diagnostics.test.unavailable" = "不可用";
+"diagnostics.test_safety_note" = "摄像头和麦克风仅在本地检查；媒体不会保存或发送，也不会请求新的权限。";
+"diagnostics.gemini_test_note" = "检查服务器的设置确认；不会发送音频或图像。";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Gemini API 密钥";
 "diagnostics.key_configured" = "已配置";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "已授予";
 "diagnostics.permission_denied" = "已拒绝";
 "diagnostics.permission_not_requested" = "未请求";
+"diagnostics.permission_check_failed" = "无法检查权限";
 "diagnostics.meta_test_not_run" = "Meta 眼镜摄像头视频流测试：未运行。";
 "diagnostics.not_applicable" = "不适用";
 "diagnostics.platform" = "平台";

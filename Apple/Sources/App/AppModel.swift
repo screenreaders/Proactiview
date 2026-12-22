@@ -27,6 +27,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var previewingVoiceID: String?
     @Published private(set) var geminiTechnicalState = "Nie połączono"
     @Published private(set) var microphoneTechnicalState = "Nieaktywny"
+    @Published private(set) var phoneCameraDiagnostic = DiagnosticTestStatus()
+    @Published private(set) var microphoneDiagnostic = DiagnosticTestStatus()
+    @Published private(set) var geminiConnectionDiagnostic = DiagnosticTestStatus()
+    @Published private(set) var isDeviceDiagnosticRunning = false
 
     let store: ConversationStore
     let keyStore: APIKeyStore
@@ -282,6 +286,180 @@ final class AppModel: ObservableObject {
         catch {
             presentedError = error.localizedDescription
             return false
+        }
+    }
+
+    var canRunDeviceDiagnostics: Bool {
+        guard !isDeviceDiagnosticRunning,
+              previewingVoiceID == nil,
+              !isSavingPhoto,
+              !isComposingMessage,
+              !cameraStartInProgress else { return false }
+        switch callState {
+        case .connecting, .connected, .reconnecting:
+            return false
+        default:
+            break
+        }
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+        return !metaWearables.isConnectionDiagnosticRunning
+#else
+        return true
+#endif
+    }
+
+    func runPhoneCameraDiagnostic() async {
+        guard canRunDeviceDiagnostics else { return }
+        phoneCameraDiagnostic.begin()
+        isDeviceDiagnosticRunning = true
+        defer { isDeviceDiagnosticRunning = false }
+
+        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+            phoneCameraDiagnostic.finish(.permissionRequired)
+            return
+        }
+        let position: LiveCameraController.CameraPosition
+        if camera.hasBackCamera {
+            position = .back
+        } else if camera.hasFrontCamera {
+            position = .front
+        } else {
+            phoneCameraDiagnostic.finish(.unavailable)
+            return
+        }
+
+        let (frames, continuation) = AsyncStream<Bool>.makeStream()
+        do {
+            try await camera.start(position: position, quality: settings.phoneCameraFrameQuality) { jpeg in
+                continuation.yield(!jpeg.isEmpty)
+                continuation.finish()
+            }
+            let receivedFrame = await waitForDiagnosticSample(frames, timeout: .seconds(5))
+            continuation.finish()
+            await camera.stopAndWait()
+            phoneCameraDiagnostic.finish(receivedFrame ? .success : .failure)
+        } catch {
+            continuation.finish()
+            await camera.stopAndWait()
+            phoneCameraDiagnostic.finish(.failure)
+        }
+    }
+
+    func runMicrophoneDiagnostic() async {
+        guard canRunDeviceDiagnostics else { return }
+        microphoneDiagnostic.begin()
+        isDeviceDiagnosticRunning = true
+        defer { isDeviceDiagnosticRunning = false }
+
+        guard microphonePermissionIsGranted else {
+            microphoneDiagnostic.finish(.permissionRequired)
+            return
+        }
+        let microphone = LiveAudioEngine()
+        let (samples, continuation) = AsyncStream<Bool>.makeStream()
+        do {
+            try microphone.start(captureHandler: { pcm in
+                continuation.yield(!pcm.isEmpty)
+                continuation.finish()
+            })
+            let receivedSample = await waitForDiagnosticSample(samples, timeout: .seconds(5))
+            continuation.finish()
+            microphone.stop()
+            microphoneDiagnostic.finish(receivedSample ? .success : .failure)
+        } catch {
+            continuation.finish()
+            microphone.stop()
+            microphoneDiagnostic.finish(.failure)
+        }
+    }
+
+    func runGeminiConnectionDiagnostic() async {
+        guard canRunDeviceDiagnostics else { return }
+        geminiConnectionDiagnostic.begin()
+        isDeviceDiagnosticRunning = true
+        defer { isDeviceDiagnosticRunning = false }
+
+        let probe = GeminiLiveTransport()
+        do {
+            guard let key = try keyStore.read(), !key.isEmpty else {
+                geminiConnectionDiagnostic.finish(.failure)
+                return
+            }
+            let events = await probe.eventStream()
+            let configuration = GeminiLiveConfiguration(
+                instruction: "",
+                voiceName: "",
+                history: [],
+                videoEnabled: false,
+                lightControlEnabled: false,
+                screenSharingAvailable: false,
+                photoCaptureAvailable: false
+            )
+            try await probe.connect(apiKey: key, configuration: configuration)
+            let connected = await waitForGeminiSetup(events, timeout: .seconds(15))
+            await probe.close()
+            geminiConnectionDiagnostic.finish(connected ? .success : .failure)
+        } catch {
+            await probe.close()
+            geminiConnectionDiagnostic.finish(.failure)
+        }
+    }
+
+    private var microphonePermissionIsGranted: Bool {
+#if os(iOS)
+        AVAudioSession.sharedInstance().recordPermission == .granted
+#else
+        AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+#endif
+    }
+
+    private func waitForDiagnosticSample(_ samples: AsyncStream<Bool>, timeout: Duration) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await received in samples { return received }
+                return false
+            }
+            group.addTask {
+                do {
+                    try await Task.sleep(for: timeout)
+                    return false
+                } catch {
+                    return false
+                }
+            }
+            let result = await group.next() ?? false
+            group.cancelAll()
+            return result
+        }
+    }
+
+    private func waitForGeminiSetup(
+        _ events: AsyncThrowingStream<GeminiLiveTransport.Event, Error>,
+        timeout: Duration
+    ) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                do {
+                    for try await event in events {
+                        if case .connected = event { return true }
+                        if case .ended = event { return false }
+                    }
+                } catch {
+                    return false
+                }
+                return false
+            }
+            group.addTask {
+                do {
+                    try await Task.sleep(for: timeout)
+                    return false
+                } catch {
+                    return false
+                }
+            }
+            let result = await group.next() ?? false
+            group.cancelAll()
+            return result
         }
     }
 
@@ -994,6 +1172,7 @@ final class AppModel: ObservableObject {
     }
 
     var canClearDiagnosticLogs: Bool {
+        guard !isDeviceDiagnosticRunning else { return false }
         switch callState {
         case .connecting, .connected, .reconnecting:
             return false
@@ -1017,7 +1196,17 @@ final class AppModel: ObservableObject {
         let metaFrames = "; Meta DAT stage code=not_applicable"
 #endif
         let header = "Vena AI — iOS; wersja=\(version); PCM bufory=\(diagnosticPCMBufferCount), pakiety odpowiedzi audio Gemini=\(diagnosticAudioPacketCount)\(metaFrames)\n"
-        return header + entries + "\nDziennik próbki głosu:\n" + VoicePreviewDiagnostics.reportText()
+        let deviceTests = [
+            "phone_camera=\(phoneCameraDiagnostic.state.rawValue) at=\(diagnosticTimestamp(phoneCameraDiagnostic.startedAt))",
+            "microphone=\(microphoneDiagnostic.state.rawValue) at=\(diagnosticTimestamp(microphoneDiagnostic.startedAt))",
+            "gemini_setup=\(geminiConnectionDiagnostic.state.rawValue) at=\(diagnosticTimestamp(geminiConnectionDiagnostic.startedAt))"
+        ].joined(separator: "; ")
+        return header + "Testy urządzeń: " + deviceTests + "\n" + entries + "\nDziennik próbki głosu:\n" + VoicePreviewDiagnostics.reportText()
+    }
+
+    private func diagnosticTimestamp(_ date: Date?) -> String {
+        guard let date else { return "not_run" }
+        return ISO8601DateFormatter().string(from: date)
     }
 
     private func diagnostic(_ message: String) {

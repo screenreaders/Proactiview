@@ -248,6 +248,16 @@
 "diagnostics.permissions" = "অনুমতি";
 "diagnostics.phone_camera_not_run" = "ফোনের ক্যামেরা পরীক্ষা: চালানো হয়নি। কোনো ছবি তোলা হয়নি।";
 "diagnostics.microphone_not_run" = "মাইক্রোফোন পরীক্ষা: চালানো হয়নি। কোনো অডিও রেকর্ড করা হয়নি।";
+"diagnostics.device_tests" = "ডিভাইস পরীক্ষা";
+"diagnostics.test_button" = "%@ পরীক্ষা করুন";
+"diagnostics.test.not_run" = "পরীক্ষা করা হয়নি";
+"diagnostics.test.running" = "পরীক্ষা চলছে";
+"diagnostics.test.success" = "পরীক্ষা সফল";
+"diagnostics.test.failure" = "পরীক্ষা ব্যর্থ";
+"diagnostics.test.permission_required" = "অনুমতি প্রয়োজন";
+"diagnostics.test.unavailable" = "পাওয়া যায়নি";
+"diagnostics.test_safety_note" = "ক্যামেরা ও মাইক্রোফোনের নমুনা ডিভাইসেই পরীক্ষা করা হয়; কোনো মিডিয়া সংরক্ষণ বা পাঠানো হয় না এবং নতুন অনুমতিও চাওয়া হয় না।";
+"diagnostics.gemini_test_note" = "সার্ভারের সেটআপ নিশ্চিতকরণ যাচাই করে; কোনো অডিও বা ছবি পাঠায় না।";
 "diagnostics.gemini" = "Gemini";
 "diagnostics.api_key" = "Gemini API কী";
 "diagnostics.key_configured" = "কনফিগার করা আছে";
@@ -264,6 +274,7 @@
 "diagnostics.permission_granted" = "অনুমতি দেওয়া হয়েছে";
 "diagnostics.permission_denied" = "অনুমতি প্রত্যাখ্যান করা হয়েছে";
 "diagnostics.permission_not_requested" = "অনুমতি চাওয়া হয়নি";
+"diagnostics.permission_check_failed" = "অনুমতি যাচাই করা যায়নি";
 "diagnostics.meta_test_not_run" = "Meta চশমার ক্যামেরা স্ট্রিম পরীক্ষা: চালানো হয়নি।";
 "diagnostics.not_applicable" = "প্রযোজ্য নয়";
 "diagnostics.platform" = "প্ল্যাটফর্ম";
