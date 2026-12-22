@@ -986,7 +986,6 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         addUpdateButton();
         add(content, button(R.string.help, ButtonStyle.SECONDARY, this::showHelp), 10);
         if (isMetaVariant()) {
-            add(content, button(R.string.authors, ButtonStyle.SECONDARY, this::showAuthors), 10);
             add(content, button(R.string.diagnostics, ButtonStyle.SECONDARY, this::showDiagnostics), 10);
         }
         if (!pendingShortcut && releaseNotesPending) showWhatsNew(true);

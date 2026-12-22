@@ -35,6 +35,7 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("R.string.history", home)
         self.assertIn("R.string.favorites", home)
         self.assertIn("R.string.help", home)
+        self.assertNotIn("this::showAuthors", home)
         self.assertTrue("addMetaPrimaryNavigation" in source,
                         "Android Meta must render the primary two-tab navigation.")
         self.assertTrue("Screen.SETTINGS" in source.split("addMetaPrimaryNavigation", 1)[1],
