@@ -798,9 +798,9 @@ final class AppModel: ObservableObject {
                         : settings.systemInstruction)
                     : "",
                 voiceName: settings.voiceName,
+                history: conversation?.transcript ?? [],
                 greeting: settings.greeting,
                 modelName: settings.liveModelName,
-                history: conversation?.transcript ?? [],
                 videoEnabled: GeminiLiveConfiguration.interactiveCallSupportsVideo,
                 lightControlEnabled: !metaCameraAuthorized && shouldStartCameraForSession && camera.hasTorch,
                 screenSharingAvailable: Self.screenSharingIsAvailable,

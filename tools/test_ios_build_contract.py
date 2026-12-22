@@ -109,6 +109,18 @@ class DiagnosticLogClearControlContractTests(unittest.TestCase):
 
 
 class GeminiLiveVideoDeliveryContractTests(unittest.TestCase):
+    def test_live_configuration_arguments_follow_the_declared_property_order(self) -> None:
+        app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
+        start = app_model.index("let configuration = GeminiLiveConfiguration(", app_model.index("func startConversation"))
+        end = app_model.index("try await transport.connect", start)
+        configuration = app_model[start:end]
+
+        self.assertLess(
+            configuration.index("history:"),
+            configuration.index("greeting:"),
+            "Swift requires initializer arguments in the same order as the declared properties",
+        )
+
     def test_interactive_call_enables_video_independently_of_initial_camera_permission(self) -> None:
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
         start = app_model.index("let configuration = GeminiLiveConfiguration(", app_model.index("func startConversation"))
