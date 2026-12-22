@@ -34,13 +34,23 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("HistoryRecordingPolicy.showNavigation(historyRecordingEnabled())", home)
         self.assertIn("R.string.history", home)
         self.assertIn("R.string.favorites", home)
-        self.assertIn("R.string.help", home)
         self.assertNotIn("this::showAuthors", home)
         self.assertNotIn("R.string.authors", home)
         self.assertTrue("addMetaPrimaryNavigation" in source,
                         "Android Meta must render the primary two-tab navigation.")
         self.assertTrue("Screen.SETTINGS" in source.split("addMetaPrimaryNavigation", 1)[1],
                         "The Settings tab must lead to the existing settings screen.")
+
+    def test_android_settings_contains_help_diagnostics_and_release_notes(self) -> None:
+        source = (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8")
+        settings = source.split("private void showSettings(", 1)[1].split("private void showLocalTtsCatalog(", 1)[0]
+        home = source.split("private void showHome(int message)", 1)[1].split("private void addUpdateButton", 1)[0]
+
+        self.assertNotIn("this::showHelp", home)
+        self.assertNotIn("this::showDiagnostics", home)
+        self.assertIn("this::showHelp", settings)
+        self.assertIn("this::showDiagnostics", settings)
+        self.assertIn("showWhatsNew(false)", settings)
 
     def test_vena_ai_home_card_uses_requested_copy_on_both_platforms(self) -> None:
         title = "Virtual Eyes, Narration & Assistance"

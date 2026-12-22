@@ -984,10 +984,6 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             add(content, button(R.string.settings, ButtonStyle.SECONDARY, () -> showSettings(false, 0)), 10);
         }
         addUpdateButton();
-        add(content, button(R.string.help, ButtonStyle.SECONDARY, this::showHelp), 10);
-        if (isMetaVariant()) {
-            add(content, button(R.string.diagnostics, ButtonStyle.SECONDARY, this::showDiagnostics), 10);
-        }
         if (!pendingShortcut && releaseNotesPending) showWhatsNew(true);
     }
 
@@ -1519,6 +1515,12 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         add(content, includeKey, 8);
         add(content, button(R.string.backup_export, ButtonStyle.SECONDARY,
                 () -> pickBackup(includeKey.isChecked() ? EXPORT_BACKUP_WITH_KEY : EXPORT_BACKUP)), 0);
+        add(content, heading(R.string.help, 20), 20);
+        add(content, button(R.string.help, ButtonStyle.SECONDARY, this::showHelp), 4);
+        if (isMetaVariant()) {
+            add(content, button(R.string.diagnostics, ButtonStyle.SECONDARY, this::showDiagnostics), 4);
+        }
+        add(content, button(R.string.whats_new, ButtonStyle.SECONDARY, () -> showWhatsNew(false)), 4);
         add(content, heading(R.string.settings_section_about, 20), 20);
         add(content, button(R.string.open_billing, ButtonStyle.SECONDARY,
                 () -> openInBrowser("https://aistudio.google.com/billing")), 8);
