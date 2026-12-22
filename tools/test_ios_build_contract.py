@@ -1124,8 +1124,9 @@ class DiagnosticProbeContractTests(unittest.TestCase):
         phone = (ROOT / "Apple/Sources/Services/LiveCameraController.swift").read_text(encoding="utf-8")
         transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
 
-        self.assertIn("maximumFramesPerSecond = 1", policy)
+        self.assertIn("maximumFramesPerSecond = Int(vena_live_frame_rate_maximum_fps())", policy)
         self.assertIn("minimumFrameInterval", policy)
+        self.assertIn("return UINT32_C(1);", (ROOT / "core/live/vena_live_frame_rate_policy.c").read_text(encoding="utf-8"))
         self.assertIn("GeminiLiveFrameRatePolicy.canPublish", meta)
         self.assertIn("GeminiLiveFrameRatePolicy.canPublish", phone)
         self.assertIn("GeminiLiveFrameRatePolicy.canPublish", transport)

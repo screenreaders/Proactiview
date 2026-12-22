@@ -1,0 +1,14 @@
+id,last_uptime_ns,now_uptime_ns,expected
+first_frame_at_zero,no_frame,0,allow
+first_frame_at_large_time,no_frame,10000000000,allow
+same_timestamp,10000000000,10000000000,deny
+before_one_second,10000000000,10999999999,deny
+exactly_one_second,10000000000,11000000000,allow
+seven_fps,10000000000,10142857143,deny
+below_one_second,0,999999999,deny
+exact_zero_boundary,0,1000000000,allow
+backwards_clock,10000000000,9999999999,deny
+largest_valid_now,0,9223372036854775807,allow
+reserved_now_sentinel,no_frame,-9223372036854775808,deny
+near_max_clock_regression,9223372036854775806,9223372036854775805,deny
+negative_now_without_last,no_frame,-2,deny

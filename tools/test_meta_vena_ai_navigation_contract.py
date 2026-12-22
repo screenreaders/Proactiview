@@ -88,7 +88,9 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("GeminiLiveFrameRatePolicy.canPublish(", ios)
         self.assertIn("GeminiLiveFrameRatePolicy.canPublish(", phone_camera)
         self.assertIn("GeminiLiveFrameRatePolicy.canPublish(", transport)
-        self.assertIn("static let maximumFramesPerSecond = 1", policy)
+        self.assertIn("maximumFramesPerSecond = Int(vena_live_frame_rate_maximum_fps())", policy)
+        shared_policy = (ROOT / "core/live/vena_live_frame_rate_policy.c").read_text(encoding="utf-8")
+        self.assertIn("return UINT32_C(1)", shared_policy)
 
     def test_android_dat_session_and_stream_errors_are_observed_before_start(self):
         android = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")

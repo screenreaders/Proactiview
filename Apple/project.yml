@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: 5.10
-    SWIFT_INCLUDE_PATHS: "$(inherited) $(SRCROOT)/../core/archive/include"
+    SWIFT_INCLUDE_PATHS: "$(inherited) $(SRCROOT)/../core/archive/include $(SRCROOT)/../core/live/include"
     MARKETING_VERSION: 0.1.19
     CURRENT_PROJECT_VERSION: 19
     CODE_SIGN_STYLE: Automatic
@@ -27,6 +27,7 @@ targets:
     sources:
       - Sources
       - path: ../core/archive/vena_archive_policy.c
+      - path: ../core/live/vena_live_frame_rate_policy.c
       - path: Resources
     resources:
       - path: Resources/gemini_system_instruction_pl.txt
@@ -110,6 +111,7 @@ targets:
     sources:
       - Sources
       - path: ../core/archive/vena_archive_policy.c
+      - path: ../core/live/vena_live_frame_rate_policy.c
       - path: Resources
     resources:
       - path: Resources/gemini_system_instruction_pl.txt

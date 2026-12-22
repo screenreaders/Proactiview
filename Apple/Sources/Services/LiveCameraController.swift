@@ -239,7 +239,7 @@ final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBuffer
         self.position = position
         lock.withCameraLock {
             frameQuality = quality
-            lastFrameUptime = -Double.infinity
+            lastFrameUptime = nil
             currentDevice = device
         }
     }

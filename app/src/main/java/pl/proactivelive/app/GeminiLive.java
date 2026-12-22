@@ -2,6 +2,7 @@ package pl.proactivelive.app;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 
 import org.json.JSONArray;
@@ -117,6 +118,7 @@ final class GeminiLive {
     private boolean goingAway;
     private int microphoneToken;
     private int cameraToken;
+    private long lastVideoFrameUptimeNanos = Long.MIN_VALUE;
     private boolean sentAudio;
 
     GeminiLive(String instruction, String voiceName, List<HistoryStore.Entry> history, Listener listener) {
@@ -271,9 +273,15 @@ final class GeminiLive {
 
     void video(int token, byte[] jpeg) {
         synchronized (mediaLock) {
-            if (ready && jpeg.length > 0 && token == cameraToken && socket.queueSize() < 32 * 1024) {
+            long nowUptimeNanos = SystemClock.elapsedRealtimeNanos();
+            if (ready && jpeg.length > 0 && token == cameraToken
+                    && PortableLiveFrameRateNative.canPublish(lastVideoFrameUptimeNanos, nowUptimeNanos)
+                    && socket.queueSize() < 32 * 1024) {
                 boolean queued = sendMedia("video", "image/jpeg", jpeg, jpeg.length);
-                if (queued) listener.onMediaQueued("image/jpeg", jpeg.length);
+                if (queued) {
+                    lastVideoFrameUptimeNanos = nowUptimeNanos;
+                    listener.onMediaQueued("image/jpeg", jpeg.length);
+                }
             }
         }
     }

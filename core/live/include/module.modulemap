@@ -1,0 +1,4 @@
+module VenaLiveCore {
+    header "vena_live_frame_rate_policy.h"
+    export *
+}

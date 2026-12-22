@@ -70,6 +70,17 @@ class IOSDiagnosticsContractTests(unittest.TestCase):
         self.assertNotIn("lastError = nil", publish_frame)
         self.assertIn("frameHandler?(data)", publish_frame)
 
+    def test_injected_device_diagnostic_probes_have_executable_refresh_coverage(self):
+        tests = (ROOT / "Apple/Tests/DeviceDiagnosticsExecutionTests.swift").read_text(encoding="utf-8")
+        self.assertIn("diagnosticProbeOverrides", self.app_model)
+        for name in (
+            "testPhoneCameraDiagnosticRefreshesFailureToSuccess",
+            "testMicrophoneDiagnosticRefreshesFailureToSuccess",
+            "testGeminiConnectionDiagnosticRefreshesFailureToSuccess",
+            "testRunAllExecutesEachDiagnosticProbeOnceInOrder",
+        ):
+            self.assertIn(name, tests)
+
     def test_run_all_executes_three_device_diagnostics(self):
         runner = self.root_view.split("private func runAllDiagnosticTests()", 1)[1].split("private func refreshSystemPermissionStatuses", 1)[0]
         meta = runner.split("#if canImport(MWDATCore) && canImport(MWDATCamera)", 1)[1]

@@ -50,6 +50,7 @@ final class AppModel: ObservableObject {
     let keyStore: APIKeyStore
     let settingsStore: AppSettingsStore
     private let fetchLiveModels: @Sendable (String) async throws -> [GeminiLiveModel]
+    private let diagnosticProbeOverrides: DeviceDiagnosticProbeOverrides?
     private let transport = GeminiLiveTransport()
     private let audio = LiveAudioEngine()
     private let localTranscriptSpeaker = LocalTranscriptSpeaker()
@@ -93,12 +94,14 @@ final class AppModel: ObservableObject {
         settingsStore: AppSettingsStore = AppSettingsStore(),
         modelCatalogFetcher: @escaping @Sendable (String) async throws -> [GeminiLiveModel] = { apiKey in
             try await GeminiLiveModelCatalog.fetchModels(apiKey: apiKey)
-        }
+        },
+        diagnosticProbeOverrides: DeviceDiagnosticProbeOverrides? = nil
     ) {
         self.store = store
         self.keyStore = keyStore
         self.settingsStore = settingsStore
         self.fetchLiveModels = modelCatalogFetcher
+        self.diagnosticProbeOverrides = diagnosticProbeOverrides
 #if canImport(MWDATCore) && canImport(MWDATCamera)
         metaWearables.onConnectionChange = { [weak self] _ in
             Task { @MainActor in
@@ -360,6 +363,10 @@ final class AppModel: ObservableObject {
     }
 
     func runPhoneCameraDiagnostic() async {
+        if let probe = diagnosticProbeOverrides?.phoneCamera {
+            await runInjectedDiagnostic(probe, kind: .phoneCamera)
+            return
+        }
         guard canRunDeviceDiagnostics else { return }
         phoneCameraDiagnostic.begin()
         isDeviceDiagnosticRunning = true
@@ -397,6 +404,10 @@ final class AppModel: ObservableObject {
     }
 
     func runMicrophoneDiagnostic() async {
+        if let probe = diagnosticProbeOverrides?.microphone {
+            await runInjectedDiagnostic(probe, kind: .microphone)
+            return
+        }
         guard canRunDeviceDiagnostics else { return }
         microphoneDiagnostic.begin()
         isDeviceDiagnosticRunning = true
@@ -425,6 +436,10 @@ final class AppModel: ObservableObject {
     }
 
     func runGeminiConnectionDiagnostic() async {
+        if let probe = diagnosticProbeOverrides?.geminiConnection {
+            await runInjectedDiagnostic(probe, kind: .geminiConnection)
+            return
+        }
         guard canRunDeviceDiagnostics else { return }
         geminiConnectionDiagnostic.begin()
         isDeviceDiagnosticRunning = true
@@ -476,6 +491,40 @@ final class AppModel: ObservableObject {
         await runPhoneCameraDiagnostic()
         await runMicrophoneDiagnostic()
         await runGeminiConnectionDiagnostic()
+    }
+
+    private enum DeviceDiagnosticKind {
+        case phoneCamera
+        case microphone
+        case geminiConnection
+    }
+
+    private func runInjectedDiagnostic(
+        _ probe: DeviceDiagnosticProbeOverrides.Probe,
+        kind: DeviceDiagnosticKind
+    ) async {
+        guard canRunDeviceDiagnostics else { return }
+        isDeviceDiagnosticRunning = true
+        defer { isDeviceDiagnosticRunning = false }
+
+        switch kind {
+        case .phoneCamera:
+            phoneCameraDiagnostic.begin()
+        case .microphone:
+            microphoneDiagnostic.begin()
+        case .geminiConnection:
+            geminiConnectionDiagnostic.begin()
+        }
+
+        let result = await probe()
+        switch kind {
+        case .phoneCamera:
+            phoneCameraDiagnostic.finish(result)
+        case .microphone:
+            microphoneDiagnostic.finish(result)
+        case .geminiConnection:
+            geminiConnectionDiagnostic.finish(result)
+        }
     }
 
     private var microphonePermissionIsGranted: Bool {
