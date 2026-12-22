@@ -103,6 +103,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final String LOCAL_TTS_VOICE_PREFERENCE = "local_tts_voice_name";
     private static final String HISTORY_RECORDING_PREFERENCE = "history_recording_enabled";
     private static final String ECHO_PROTECTION_PREFERENCE = "echo_protection";
+    private static final String SYSTEM_PROMPT_ENABLED_PREFERENCE = "system_prompt_enabled";
     private static final String SETTINGS_MIGRATED = "app_settings_migrated";
     private static final String WELCOME_COMPLETE = "welcome_complete";
     private static final String SHAKE_HINT_SHOWN = "shake_hint_shown";
@@ -136,7 +137,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private enum Screen { HOME, WELCOME, SETTINGS, CALL, HISTORY, CONVERSATION, HELP, AUTHORS, DIAGNOSTICS, WHATS_NEW }
     private enum ButtonStyle { PRIMARY, SECONDARY, DANGER }
 
-    private record SettingsValues(String voice, String instruction, boolean echoProtection,
+    private record SettingsValues(String voice, String instruction, boolean systemPromptEnabled, boolean echoProtection,
                                   boolean shakeEnabled, int sensitivity, CameraFrameQuality phoneCameraQuality,
                                   CameraFrameQuality metaCameraQuality, boolean localTts,
                                   int localTtsSpeedPercent, int localTtsVolumePercent) {}
@@ -1280,7 +1281,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         String defaultPrompt = defaultAssistantInstruction();
         String storedPrompt = preferences.getString(promptPreference, defaultPrompt);
         SettingsValues previous = new SettingsValues(preferences.getString(VOICE_PREFERENCE, ""),
-                normalizePrompt(storedPrompt, defaultPrompt), preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false),
+                normalizePrompt(storedPrompt, defaultPrompt),
+                preferences.getBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, true),
+                preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false),
                 preferences.getBoolean(SHAKE_ENABLED, true), shakeSensitivity().ordinal(),
                 CameraQualityPreferences.phone(preferences.getString(PHONE_CAMERA_QUALITY_PREFERENCE, null),
                         preferences.getString(META_CAMERA_QUALITY_PREFERENCE, null),
@@ -1374,13 +1377,13 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         echoProtection.setChecked(previous.echoProtection());
         add(content, echoProtection, 4);
         add(content, label(R.string.echo_protection_info, 15), 0);
-        TextView promptHeading = heading(R.string.system_prompt, 20);
-        promptHeading.setLabelFor(prompt.getId());
-        add(content, promptHeading, 8);
-        add(content, prompt, 4);
-        add(content, button(R.string.reset_system_prompt, ButtonStyle.SECONDARY,
-                () -> prompt.setText(defaultPrompt)), 4);
-
+        Switch systemPromptEnabled = new Switch(this);
+        systemPromptEnabled.setText(R.string.system_prompt);
+        systemPromptEnabled.setTextSize(17);
+        systemPromptEnabled.setTextColor(INK);
+        systemPromptEnabled.setMinHeight(dp(48));
+        systemPromptEnabled.setChecked(previous.systemPromptEnabled());
+        add(content, systemPromptEnabled, 4);
         Switch recordHistory = new Switch(this);
         recordHistory.setText(R.string.history_recording_switch);
         recordHistory.setMinHeight(dp(48));
@@ -1535,8 +1538,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         add(actions, save, 0);
         pinActions(actions, false);
         Supplier<SettingsValues> edited = () -> new SettingsValues((String) voice.getTag(),
-                normalizePrompt(prompt.getText().toString(), defaultPrompt), echoProtection.isChecked(),
-                shakeEnabled.isChecked(), sensitivity.indexOfChild(sensitivity.findViewById(sensitivity.getCheckedRadioButtonId())),
+                normalizePrompt(prompt.getText().toString(), defaultPrompt), systemPromptEnabled.isChecked(),
+                echoProtection.isChecked(), shakeEnabled.isChecked(), sensitivity.indexOfChild(sensitivity.findViewById(sensitivity.getCheckedRadioButtonId())),
                 selectedCameraQuality(cameraQuality), selectedCameraQuality(metaCameraQuality), localTts.isChecked(),
                 speed.getProgress() + 50, volume.getProgress());
         settingsDirty = () -> {
@@ -1571,6 +1574,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             remove.setEnabled(false);
             load(() -> {
                 SharedPreferences.Editor editor = preferences.edit()
+                        .putBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, next.systemPromptEnabled())
                         .putString(VOICE_PREFERENCE, next.voice())
                         .putBoolean(ECHO_PROTECTION_PREFERENCE, next.echoProtection())
                         .putBoolean(SHAKE_ENABLED, next.shakeEnabled())
@@ -2288,7 +2292,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 preferences.getInt(LOCAL_TTS_SPEED_PREFERENCE, VoicePlaybackSettings.DEFAULT_SPEED_PERCENT),
                 preferences.getInt(LOCAL_TTS_VOLUME_PREFERENCE, VoicePlaybackSettings.DEFAULT_VOLUME_PERCENT));
         boolean echoProtection = preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false);
+        boolean systemPromptEnabled = preferences.getBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, true);
         String instruction = preferences.getString(systemPromptKey(), defaultAssistantInstruction());
+        if (!systemPromptEnabled) instruction = "";
         call = callService == null ? null : callService.begin(
                 key, instruction, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
                 selectedLocalTtsVoice(), playbackSettings, echoProtection, conversation, entries);

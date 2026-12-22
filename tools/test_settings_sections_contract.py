@@ -40,12 +40,12 @@ class SettingsSectionsContractTests(unittest.TestCase):
         )[0]
         conversation = screen.index("heading(R.string.settings_section_conversation,")
         echo = screen.index("CheckBox echoProtection =")
-        prompt = screen.index("TextView promptHeading =")
+        instruction = screen.index("Switch systemPromptEnabled =")
         history = screen.index("Switch recordHistory =")
         camera = screen.index("heading(R.string.settings_section_camera,")
 
         self.assertLess(conversation, echo)
-        self.assertLess(conversation, prompt)
+        self.assertLess(conversation, instruction)
         self.assertLess(conversation, history)
         self.assertLess(history, camera)
 

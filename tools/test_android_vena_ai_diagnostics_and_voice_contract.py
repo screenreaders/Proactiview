@@ -83,6 +83,16 @@ class AndroidVenaAiDiagnosticsAndVoiceContractTests(unittest.TestCase):
         self.assertIn("getVoices()", catalog)
         self.assertIn("record EngineCandidate", model)
 
+    def test_android_system_instruction_is_hidden_and_switch_controls_setup(self):
+        activity = MAIN.read_text(encoding="utf-8")
+        settings = activity.split("private void showSettings(", 1)[1].split("private void showLocalTtsCatalog(", 1)[0]
+        start_call = activity.split("private void startCall(", 1)[1].split("private boolean hasPermission", 1)[0]
+        self.assertIn("systemPromptEnabled", settings)
+        self.assertNotIn("add(content, prompt,", settings)
+        self.assertNotIn("R.string.reset_system_prompt", settings)
+        self.assertIn("SYSTEM_PROMPT_ENABLED_PREFERENCE", start_call)
+        self.assertIn('if (!systemPromptEnabled) instruction = "";', start_call)
+
     def test_polish_gemini_instruction_uses_only_the_system_prompt_section(self):
         prompt_path = ROOT / "app/src/main/res/raw/gemini_system_instruction_pl.txt"
         self.assertTrue(prompt_path.is_file(), "The requested Polish Gemini system instruction is missing.")
