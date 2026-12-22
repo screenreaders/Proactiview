@@ -1,7 +1,9 @@
 <resources>
     <string name="app_name" translatable="false">Vena AI</string>
     <string name="model_name" translatable="false">Gemini 4 Live</string>
+    <string name="model_name_meta" translatable="false">Virtual Eyes, Narration &amp; Assistance</string>
     <string name="home_description">Talk to Gemini and let it describe useful changes in the camera view.</string>
+    <string name="home_description_meta">Meet your personal vision assistant — start a conversation and discover the world with its help.</string>
     <string name="start_call">Start conversation</string>
     <string name="shortcut_short">Talk to Gemini</string>
     <string name="settings">Settings</string>

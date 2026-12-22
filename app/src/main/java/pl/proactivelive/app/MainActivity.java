@@ -3093,10 +3093,11 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private LinearLayout homeHeading() {
         LinearLayout group = column();
         TextView title = heading(R.string.app_name, 30);
-        TextView model = label(R.string.model_name, 18);
+        TextView model = label(isMetaVariant() ? R.string.model_name_meta : R.string.model_name, 18);
         model.setTextColor(PRIMARY);
         model.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        TextView description = label(R.string.home_description, 17);
+        TextView description = label(isMetaVariant()
+                ? R.string.home_description_meta : R.string.home_description, 17);
         add(group, title, 0);
         add(group, model, 12);
         add(group, description, 10);

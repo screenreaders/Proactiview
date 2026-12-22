@@ -7,6 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: 5.10
+    HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../core/archive/include $(SRCROOT)/../core/live/include"
     SWIFT_INCLUDE_PATHS: "$(inherited) $(SRCROOT)/../core/archive/include $(SRCROOT)/../core/live/include"
     MARKETING_VERSION: 0.1.19
     CURRENT_PROJECT_VERSION: 19

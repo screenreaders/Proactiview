@@ -4,6 +4,8 @@
 "home.settings" = "Ustawienia";
 "home.favorites" = "Ulubione rozmowy";
 "home.subtitle" = "Gemini 4 Live";
+"home.meta.subtitle" = "Virtual Eyes, Narration & Assistance";
+"home.meta.description" = "Poznaj swojego osobistego asystenta wzroku – rozpocznij rozmowę i odkrywaj świat z jego pomocą.";
 "home.description" = "Rozmawiaj z Gemini i słuchaj opisów istotnych zmian w obrazie z kamery.";
 "home.no_key" = "Najpierw zapisz klucz API Gemini w Ustawieniach.";
 "settings.api_key" = "Klucz API Gemini";

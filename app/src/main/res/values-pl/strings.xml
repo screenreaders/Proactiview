@@ -1,5 +1,6 @@
 <resources>
     <string name="home_description">Rozmawiaj z Gemini i słuchaj opisów istotnych zmian w obrazie z kamery.</string>
+    <string name="home_description_meta">Poznaj swojego osobistego asystenta wzroku – rozpocznij rozmowę i odkrywaj świat z jego pomocą.</string>
     <string name="start_call">Rozpocznij rozmowę</string>
     <string name="shortcut_short">Rozmowa z Gemini</string>
     <string name="settings">Ustawienia</string>

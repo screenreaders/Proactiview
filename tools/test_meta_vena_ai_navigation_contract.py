@@ -4,6 +4,7 @@
 from pathlib import Path
 import re
 import unittest
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +39,43 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
                         "Android Meta must render the primary two-tab navigation.")
         self.assertTrue("Screen.SETTINGS" in source.split("addMetaPrimaryNavigation", 1)[1],
                         "The Settings tab must lead to the existing settings screen.")
+
+    def test_vena_ai_home_card_uses_requested_copy_on_both_platforms(self) -> None:
+        title = "Virtual Eyes, Narration & Assistance"
+        polish_description = "Poznaj swojego osobistego asystenta wzroku – rozpocznij rozmowę i odkrywaj świat z jego pomocą."
+        english_description = "Meet your personal vision assistant — start a conversation and discover the world with its help."
+        android = (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8")
+        android_home = android.split("private LinearLayout homeHeading()", 1)[1].split("private void pinActions", 1)[0]
+        android_home_normalized = " ".join(android_home.split())
+        apple = (ROOT / "Apple/Sources/App/RootView.swift").read_text(encoding="utf-8")
+        self.assertIn("isMetaVariant() ? R.string.model_name_meta : R.string.model_name", android_home_normalized)
+        self.assertIn("isMetaVariant() ? R.string.home_description_meta : R.string.home_description", android_home_normalized)
+        self.assertIn('isMetaVariant ? L("home.meta.subtitle") : L("home.subtitle")', apple)
+        self.assertIn('isMetaVariant ? L("home.meta.description") : L("home.description")', apple)
+
+        def android_strings(path: str) -> dict[str, str]:
+            root = ET.parse(ROOT / path).getroot()
+            return {item.attrib["name"]: item.text or "" for item in root.findall("string")}
+
+        default_android = android_strings("app/src/main/res/values/strings.xml")
+        polish_android = android_strings("app/src/main/res/values-pl/strings.xml")
+        self.assertEqual(default_android["model_name_meta"], title)
+        self.assertEqual(default_android["home_description_meta"], english_description)
+        self.assertEqual(polish_android["home_description_meta"], polish_description)
+        self.assertEqual(default_android["model_name"], "Gemini 4 Live")
+        self.assertEqual(polish_android["home_description"], "Rozmawiaj z Gemini i słuchaj opisów istotnych zmian w obrazie z kamery.")
+
+        def apple_string(path: str, key: str) -> str:
+            source = (ROOT / path).read_text(encoding="utf-8")
+            match = re.search(r'^"' + re.escape(key) + r'"\s*=\s*"([^"]*)";\s*$', source, re.MULTILINE)
+            if match is None:
+                self.fail(f"Missing {key} in {path}")
+            return match.group(1)
+
+        self.assertEqual(apple_string("Apple/Resources/en.lproj/Localizable.strings", "home.meta.subtitle"), title)
+        self.assertEqual(apple_string("Apple/Resources/en.lproj/Localizable.strings", "home.meta.description"), english_description)
+        self.assertEqual(apple_string("Apple/Resources/pl.lproj/Localizable.strings", "home.meta.subtitle"), title)
+        self.assertEqual(apple_string("Apple/Resources/pl.lproj/Localizable.strings", "home.meta.description"), polish_description)
 
     def test_android_authors_and_diagnostics_are_independent_screens(self) -> None:
         android = (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8")

@@ -961,6 +961,16 @@ class ConversationShareParityContractTests(unittest.TestCase):
 
 
 class SharedArchiveCoreBindingTests(unittest.TestCase):
+    def test_xcodegen_exposes_shared_c_headers_to_native_compilation(self) -> None:
+        xcodegen = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
+        live_source = (ROOT / "core/live/vena_live_frame_rate_policy.c").read_text(encoding="utf-8")
+        self.assertIn(
+            'HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../core/archive/include $(SRCROOT)/../core/live/include"',
+            xcodegen,
+        )
+        self.assertIn('#include "vena_live_frame_rate_policy.h"', live_source)
+        self.assertTrue((ROOT / "core/live/include/vena_live_frame_rate_policy.h").is_file())
+
     def test_android_and_apple_archive_callers_use_one_c_policy_source(self) -> None:
         core_header = (ROOT / "core/archive/include/vena_archive_policy.h").read_text(encoding="utf-8")
         core_source = (ROOT / "core/archive/vena_archive_policy.c").read_text(encoding="utf-8")
