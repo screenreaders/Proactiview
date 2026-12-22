@@ -8,6 +8,12 @@ final class AccessibilityAuditTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    private func scrollToHittable(_ target: XCUIElement, attempts: Int = 8) {
+        for _ in 0..<attempts where !target.isHittable {
+            app.swipeUp()
+        }
+    }
+
     private func launchApp(with arguments: [String] = []) {
         app.launchArguments = [
             "-ProactiviewAppLanguage", "pl",
@@ -71,7 +77,9 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
         diagnosticsLink.tap()
         let run = element(identifier: "diagnostics.meta.connection-test")
+        scrollToHittable(run)
         XCTAssertTrue(run.waitForExistence(timeout: 5))
+        XCTAssertTrue(run.isHittable)
         run.tap()
         let status = element(identifier: "diagnostics.meta.connection-test.status")
         XCTAssertTrue(status.waitForExistence(timeout: 30))
@@ -85,14 +93,11 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(diagnosticsLink.waitForExistence(timeout: 5))
         diagnosticsLink.tap()
 
-        let metaConnectionTest = element(identifier: "diagnostics.meta.connection-test")
-        XCTAssertTrue(metaConnectionTest.waitForExistence(timeout: 5))
+        let phoneCameraTest = element(identifier: "diagnostics.phone-camera.test")
+        XCTAssertTrue(phoneCameraTest.waitForExistence(timeout: 5))
 
         let clearButton = element(identifier: "diagnostics.clear-logs")
-        for _ in 0..<8 {
-            if clearButton.exists { break }
-            app.swipeUp()
-        }
+        scrollToHittable(clearButton)
         XCTAssertTrue(clearButton.waitForExistence(timeout: 5))
         XCTAssertEqual(clearButton.label, "Wyczyść logi diagnostyczne")
         XCTAssertTrue(clearButton.isHittable)
