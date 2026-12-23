@@ -148,10 +148,12 @@ targets:
     hostApplication: Proactiview-iOS-Meta
     sources:
       - Tests
-    resources:
       - path: Resources/gemini_system_instruction_pl.txt
+        buildPhase: resources
       - path: ../core/live/tests/api_key_failover_policy_cases.csv
+        buildPhase: resources
       - path: ../core/live/tests/video_model_policy_cases.csv
+        buildPhase: resources
     dependencies:
       - target: Proactiview-iOS-Meta
       - package: MetaWearablesDAT

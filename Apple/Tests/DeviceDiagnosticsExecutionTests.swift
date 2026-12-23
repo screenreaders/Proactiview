@@ -50,6 +50,17 @@ private actor DiagnosticProbeCallRecorder {
 
 @MainActor
 final class DeviceDiagnosticsExecutionTests: XCTestCase {
+#if targetEnvironment(simulator)
+    func testPhoneCameraDiagnosticReportsUnavailableWithoutStartingHardwareCapture() async {
+        let model = AppModel()
+
+        await model.runPhoneCameraDiagnostic()
+
+        XCTAssertEqual(model.phoneCameraDiagnostic.state, .unavailable)
+        XCTAssertFalse(model.isDeviceDiagnosticRunning)
+    }
+#endif
+
     func testPhoneCameraDiagnosticRefreshesFailureToSuccess() async {
         let sequence = DiagnosticProbeSequence([.failure, .success])
         let model = AppModel(diagnosticProbeOverrides: DeviceDiagnosticProbeOverrides(

@@ -53,6 +53,22 @@ private enum APIKeyFetchTestError: Error {
     case rejected
 }
 
+private actor RefreshFailureSequence {
+    private var failNextRequest = false
+
+    func failNext() {
+        failNextRequest = true
+    }
+
+    func fetch(key: String, models: [GeminiLiveModel]) throws -> [GeminiLiveModel] {
+        if failNextRequest {
+            failNextRequest = false
+            throw APIKeyFetchTestError.rejected
+        }
+        return models
+    }
+}
+
 private actor RefreshFetchGate {
     private var startedA = false
     private var startedB = false
@@ -150,6 +166,44 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
         try store.replaceAll(["synthetic_key_b"])
         await gate.finish("synthetic_key_a")
         await task.value
+
+        XCTAssertTrue(model.liveModels.isEmpty)
+        XCTAssertFalse(model.isLoadingLiveModels)
+    }
+
+    func testFailedRefreshPreservesModelsForUnchangedKeyRing() async throws {
+        let store = APIKeyStore(service: "pl.proactivelive.app.tests.\(UUID().uuidString)")
+        defer { try? store.delete() }
+        try store.replaceAll(["synthetic_stable_key"])
+        let expected = [GeminiLiveModel(id: "gemini-4-live", displayName: "Gemini Four")]
+        let fetcher = RefreshFailureSequence()
+        let model = AppModel(keyStore: store, modelCatalogFetcher: { key in
+            try await fetcher.fetch(key: key, models: expected)
+        })
+
+        await model.refreshLiveModels()
+        XCTAssertEqual(model.liveModels, expected)
+        await fetcher.failNext()
+        await model.refreshLiveModels()
+
+        XCTAssertEqual(model.liveModels, expected)
+        XCTAssertFalse(model.isLoadingLiveModels)
+    }
+
+    func testFailedRefreshClearsModelsForChangedKeyRing() async throws {
+        let store = APIKeyStore(service: "pl.proactivelive.app.tests.\(UUID().uuidString)")
+        defer { try? store.delete() }
+        try store.replaceAll(["synthetic_old_key"])
+        let expected = [GeminiLiveModel(id: "gemini-4-live", displayName: "Gemini Four")]
+        let fetcher = RefreshFailureSequence()
+        let model = AppModel(keyStore: store, modelCatalogFetcher: { key in
+            try await fetcher.fetch(key: key, models: expected)
+        })
+
+        await model.refreshLiveModels()
+        try store.replaceAll(["synthetic_new_key"])
+        await fetcher.failNext()
+        await model.refreshLiveModels()
 
         XCTAssertTrue(model.liveModels.isEmpty)
         XCTAssertFalse(model.isLoadingLiveModels)
@@ -266,8 +320,19 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
         let recorder = APIKeyFetchCallRecorder()
         let model = AppModel(keyStore: store, modelCatalogFetcher: { key in
             await recorder.record(key, storedKeys: try store.readAll())
-            return [GeminiLiveModel(id: "gemini-live-1", displayName: "Gemini Live")]
+            if key == "synthetic_existing_key" {
+                return [
+                    GeminiLiveModel(id: "gemini-live-a", displayName: "Existing A"),
+                    GeminiLiveModel(id: "gemini-live-common", displayName: "Existing Common")
+                ]
+            }
+            return [
+                GeminiLiveModel(id: "gemini-live-common", displayName: "Imported Common"),
+                GeminiLiveModel(id: "gemini-live-new", displayName: "Imported New")
+            ]
         })
+        await model.refreshLiveModels()
+        let baselineCalls = await recorder.calls()
 
         let testedCount = try await model.testAndSaveAPIKeys(
             from: Data("synthetic_new_key".utf8),
@@ -275,10 +340,13 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
         )
 
         let calls = await recorder.calls()
-        let validationCalls = calls.filter { $0.storedKeys == ["synthetic_existing_key"] }
+        let validationCalls = Array(calls.dropFirst(baselineCalls.count))
+        XCTAssertEqual(baselineCalls.map(\.key), ["synthetic_existing_key"])
         XCTAssertEqual(testedCount, 1)
         XCTAssertEqual(validationCalls.map(\.key), ["synthetic_new_key"])
         XCTAssertEqual(try store.readAll(), ["synthetic_existing_key", "synthetic_new_key"])
+        XCTAssertEqual(model.liveModels.map(\.id), ["gemini-live-common"])
+        XCTAssertEqual(model.liveModels.first?.displayName, "Existing Common")
     }
 
     func testExternalKeyRingChangeDuringValidationDoesNotGetOverwritten() async throws {

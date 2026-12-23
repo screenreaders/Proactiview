@@ -518,9 +518,11 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("func testAndSaveAPIKeys(from data:", app_model)
         validation = app_model.split("func testAndSaveAPIKeys(from data:", 1)[1].split("\n    func hasAPIKey", 1)[0]
         self.assertIn("GeminiAPIKeyFileParser.parse", validation)
-        self.assertIn("fetchCommonModels(for: candidates)", validation)
+        self.assertIn("fetchCommonModels(for: importedKeys)", validation)
+        self.assertIn("fetchCommonModels(for: existingKeys)", validation)
+        self.assertIn("existingModels.filter { importedModelIDs.contains($0.id) }", validation)
         self.assertIn("guard !commonModels.isEmpty", validation)
-        self.assertLess(validation.index("fetchCommonModels(for: candidates)"),
+        self.assertLess(validation.index("fetchCommonModels(for: importedKeys)"),
                         validation.index("keyStore.replaceAllIfUnchanged"))
         self.assertIn("modelCatalogFetcher", app_model)
         self.assertIn("GeminiLiveModelCatalog.fetchModels(apiKey:", app_model)

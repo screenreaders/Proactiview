@@ -81,6 +81,17 @@ class IOSDiagnosticsContractTests(unittest.TestCase):
         ):
             self.assertIn(name, tests)
 
+    def test_phone_camera_diagnostic_fails_closed_on_simulator_before_avfoundation_start(self):
+        method = self.app_model.split("func runPhoneCameraDiagnostic() async {", 1)[1].split(
+            "func runMicrophoneDiagnostic() async {", 1
+        )[0]
+
+        self.assertIn("#if targetEnvironment(simulator)", method)
+        simulator_branch = method.split("#if targetEnvironment(simulator)", 1)[1].split("#else", 1)[0]
+        self.assertIn("phoneCameraDiagnostic.finish(.unavailable)", simulator_branch)
+        self.assertNotIn("camera.start(", simulator_branch)
+        self.assertLess(method.index("#if targetEnvironment(simulator)"), method.index("camera.start("))
+
     def test_device_diagnostics_are_invalidated_on_return_without_clearing_running(self):
         diagnostics_view = self.root_view.split("struct DiagnosticsView", 1)[1]
         on_appear = diagnostics_view.split(".onAppear {", 1)[1].split(

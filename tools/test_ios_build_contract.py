@@ -960,6 +960,20 @@ class ConversationShareParityContractTests(unittest.TestCase):
             self.assertIn('"history.share"', path.read_text(encoding="utf-8"), str(path))
 
 
+class XcodeGenTestFixtureResourceContractTests(unittest.TestCase):
+    def test_ios_meta_unit_fixtures_are_in_the_target_copy_resources_phase(self) -> None:
+        project = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")
+        target = project.split("  Proactiview-iOS-MetaTests:\n", 1)[1].split(
+            "\n  Proactiview-iOS-MetaUITests:", 1
+        )[0]
+
+        self.assertIn("sources:\n", target)
+        self.assertIn("path: ../core/live/tests/api_key_failover_policy_cases.csv", target)
+        self.assertIn("path: ../core/live/tests/video_model_policy_cases.csv", target)
+        self.assertEqual(target.count("buildPhase: resources"), 3)
+        self.assertNotIn("\n    resources:\n", target)
+
+
 class SharedArchiveCoreBindingTests(unittest.TestCase):
     def test_xcodegen_exposes_shared_c_headers_to_native_compilation(self) -> None:
         xcodegen = (ROOT / "Apple/project.yml").read_text(encoding="utf-8")

@@ -71,9 +71,14 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.description").exists)
 
         ustawienia.tap()
-        let apiKey = element(identifier: "settings.api-key")
-        scrollBackToHittable(apiKey)
+        let apiKey = app.secureTextFields["settings.api-key"]
+        if !apiKey.exists {
+            let geminiDisclosure = app.buttons["Gemini"]
+            XCTAssertTrue(geminiDisclosure.waitForExistence(timeout: 5))
+            geminiDisclosure.tap()
+        }
         XCTAssertTrue(apiKey.waitForExistence(timeout: 5))
+        scrollBackToHittable(apiKey)
         XCTAssertTrue(apiKey.isHittable)
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
 
@@ -238,17 +243,31 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
         settingsTab.tap()
 
-        let toggle = element(identifier: "settings.system-instruction-enabled")
+        let toggle = app.switches["settings.system-instruction-enabled"]
         scrollToHittable(toggle, attempts: 16)
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertTrue(toggle.isHittable)
+        XCTAssertTrue(toggle.isEnabled)
         XCTAssertEqual(toggle.label, "Instrukcja systemowa")
         XCTAssertFalse(app.buttons["Przywróć domyślną instrukcję"].exists)
 
-        let initialValue = toggle.value as? String
+        guard let initialValue = toggle.value as? String else {
+            XCTFail("The system-instruction switch has no accessible value.")
+            return
+        }
         toggle.tap()
-        XCTAssertNotEqual(toggle.value as? String, initialValue)
+        let changed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != %@", initialValue),
+            object: toggle
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+
         toggle.tap()
+        let restored = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", initialValue),
+            object: toggle
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 5), .completed)
     }
 
     func testGlowneEkranyPrzyNajwiekszymRozmiarzeTekstu() throws {

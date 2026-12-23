@@ -66,10 +66,43 @@ class IOSModelRefreshContract(unittest.TestCase):
         self.assertIn("fetchCommonModels(for: keys)", self.body)
         self.assertIn("currentKeys == keys", self.body)
 
-    def test_key_import_validates_the_common_model_set_for_all_candidate_keys(self):
+    def test_key_import_intersects_cached_or_refreshed_existing_models_with_new_keys(self):
         app_model = SOURCE.read_text()
-        method = app_model.split("    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1)[1].split("\n    }", 1)[0]
-        self.assertIn("fetchCommonModels(for: candidates)", method)
+        method = app_model.split(
+            "    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1
+        )[1].split("\n    }", 1)[0]
+
+        self.assertIn("fetchCommonModels(for: importedKeys)", method)
+        self.assertIn("if liveModelsAPIKeySnapshot == Set(existingKeys)", method)
+        self.assertIn("existingModels = liveModels", method)
+        self.assertIn("fetchCommonModels(for: existingKeys)", method)
+        self.assertIn("Set(importedModels.map(\\.id))", method)
+        self.assertIn("existingModels.filter { importedModelIDs.contains($0.id) }", method)
+        self.assertNotIn("fetchCommonModels(for: candidates)", method)
+
+    def test_refresh_failure_preserves_models_only_for_the_same_key_ring(self):
+        app_model = SOURCE.read_text()
+        refresh = app_model.split("func refreshLiveModels() async {", 1)[1].split(
+            "func startConversation(", 1
+        )[0]
+        fetch_error = refresh.split("models = try await fetchCommonModels(for: keys)", 1)[1].split(
+            "guard generation == liveModelsRefreshGeneration else { return }", 1
+        )[1].split("guard generation == liveModelsRefreshGeneration else { return }", 1)[0]
+        self.assertIn("liveModelsAPIKeySnapshot = nil", fetch_error)
+        self.assertNotIn("liveModelsAPIKeySnapshot = nil", refresh.split(
+            "let keys: [String]", 1
+        )[1].split("do {", 1)[0])
+
+    def test_keychain_read_failure_invalidates_the_cached_model_snapshot(self):
+        app_model = SOURCE.read_text()
+        refresh = app_model.split("func refreshLiveModels() async {", 1)[1].split(
+            "func startConversation(", 1
+        )[0]
+        keychain_error = refresh.split("keys = try keyStore.readAll()", 1)[1].split(
+            "guard !keys.isEmpty else {", 1
+        )[0]
+        self.assertIn("liveModelsAPIKeySnapshot = nil", keychain_error)
+        self.assertIn("liveModels = []", keychain_error)
 
     def test_diagnostic_promotes_only_when_key_ring_is_unchanged(self):
         app_model = SOURCE.read_text()

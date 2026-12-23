@@ -85,6 +85,7 @@ final class AppModel: ObservableObject {
     private var lightWasEnabledBeforeMessageComposition = false
     private var cameraStartInProgress = false
     private var liveModelsRefreshGeneration = UUID()
+    private var liveModelsAPIKeySnapshot: Set<String>?
     private var apiKeyValidationGeneration = UUID()
     private var activeConnectionAPIKeys: [String]?
 
@@ -321,7 +322,20 @@ final class AppModel: ObservableObject {
         let candidates = appending ? existingKeys + importedKeys : importedKeys
         _ = try GeminiAPIKeyFileParser.normalize(candidates)
 
-        let commonModels = try await fetchCommonModels(for: candidates)
+        let importedModels = try await fetchCommonModels(for: importedKeys)
+        let commonModels: [GeminiLiveModel]
+        if appending && !existingKeys.isEmpty {
+            let existingModels: [GeminiLiveModel]
+            if liveModelsAPIKeySnapshot == Set(existingKeys) {
+                existingModels = liveModels
+            } else {
+                existingModels = try await fetchCommonModels(for: existingKeys)
+            }
+            let importedModelIDs = Set(importedModels.map(\.id))
+            commonModels = existingModels.filter { importedModelIDs.contains($0.id) }.sorted { $0.id < $1.id }
+        } else {
+            commonModels = importedModels
+        }
         guard !commonModels.isEmpty else { throw GeminiAPIKeyValidationError.noCompatibleLiveModels }
 
         guard generation == apiKeyValidationGeneration else {
@@ -330,6 +344,7 @@ final class AppModel: ObservableObject {
         guard try keyStore.replaceAllIfUnchanged(expected: existingKeys, replacement: candidates) else {
             throw GeminiAPIKeyValidationError.changedDuringValidation
         }
+        liveModelsAPIKeySnapshot = Set(candidates)
         liveModelsRefreshGeneration = UUID()
         isLoadingLiveModels = false
         await applyLiveModels(commonModels)
@@ -379,6 +394,10 @@ final class AppModel: ObservableObject {
         isDeviceDiagnosticRunning = true
         defer { isDeviceDiagnosticRunning = false }
 
+#if targetEnvironment(simulator)
+        phoneCameraDiagnostic.finish(.unavailable)
+        return
+#else
         guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
             phoneCameraDiagnostic.finish(.permissionRequired)
             return
@@ -408,6 +427,7 @@ final class AppModel: ObservableObject {
             await camera.stopAndWait()
             phoneCameraDiagnostic.finish(.failure)
         }
+#endif
     }
 
     func runMicrophoneDiagnostic() async {
@@ -767,6 +787,7 @@ final class AppModel: ObservableObject {
         } catch {
             guard generation == liveModelsRefreshGeneration else { return }
             liveModels = []
+            liveModelsAPIKeySnapshot = nil
             isLoadingLiveModels = false
             presentedError = error.localizedDescription
             return
@@ -774,6 +795,7 @@ final class AppModel: ObservableObject {
         guard !keys.isEmpty else {
             guard generation == liveModelsRefreshGeneration else { return }
             liveModels = []
+            liveModelsAPIKeySnapshot = Set(keys)
             isLoadingLiveModels = false
             return
         }
@@ -783,7 +805,10 @@ final class AppModel: ObservableObject {
             models = try await fetchCommonModels(for: keys)
         } catch {
             guard generation == liveModelsRefreshGeneration else { return }
-            liveModels = []
+            if liveModelsAPIKeySnapshot != Set(keys) {
+                liveModels = []
+                liveModelsAPIKeySnapshot = nil
+            }
             isLoadingLiveModels = false
             return
         }
@@ -804,6 +829,7 @@ final class AppModel: ObservableObject {
             return
         }
 
+        liveModelsAPIKeySnapshot = Set(keys)
         await applyLiveModels(models)
         guard generation == liveModelsRefreshGeneration else { return }
         isLoadingLiveModels = false
