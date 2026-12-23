@@ -7,6 +7,7 @@ add_library(vena_archive SHARED
     ../../../../core/archive/vena_archive_policy.c
     ../../../../core/live/vena_live_frame_rate_policy.c
     ../../../../core/live/vena_live_api_key_failover_policy.c
+    ../../../../core/live/vena_live_video_model_policy.c
 )
 
 target_include_directories(vena_archive PRIVATE

@@ -321,10 +321,8 @@ final class AppModel: ObservableObject {
         let candidates = appending ? existingKeys + importedKeys : importedKeys
         _ = try GeminiAPIKeyFileParser.normalize(candidates)
 
-        for key in importedKeys {
-            let models = try await fetchLiveModels(key)
-            guard !models.isEmpty else { throw GeminiAPIKeyValidationError.noCompatibleLiveModels }
-        }
+        let commonModels = try await fetchCommonModels(for: candidates)
+        guard !commonModels.isEmpty else { throw GeminiAPIKeyValidationError.noCompatibleLiveModels }
 
         guard generation == apiKeyValidationGeneration else {
             throw GeminiAPIKeyValidationError.changedDuringValidation
@@ -332,7 +330,9 @@ final class AppModel: ObservableObject {
         guard try keyStore.replaceAllIfUnchanged(expected: existingKeys, replacement: candidates) else {
             throw GeminiAPIKeyValidationError.changedDuringValidation
         }
-        await refreshLiveModels()
+        liveModelsRefreshGeneration = UUID()
+        isLoadingLiveModels = false
+        await applyLiveModels(commonModels)
         return importedKeys.count
     }
 
@@ -720,6 +720,36 @@ final class AppModel: ObservableObject {
         catch { presentedError = error.localizedDescription }
     }
 
+    private func fetchCommonModels(for keys: [String]) async throws -> [GeminiLiveModel] {
+        guard !keys.isEmpty else { return [] }
+        var commonByID: [String: GeminiLiveModel]?
+        for key in keys {
+            let available = try await fetchLiveModels(key)
+            let availableByID = Dictionary(
+                available.map { ($0.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
+            if let current = commonByID {
+                commonByID = current.filter { availableByID[$0.key] != nil }
+            } else {
+                commonByID = availableByID
+            }
+        }
+        return (commonByID.map { Array($0.values) } ?? []).sorted { $0.id < $1.id }
+    }
+
+    private func applyLiveModels(_ models: [GeminiLiveModel]) async {
+        liveModels = models
+        guard !models.isEmpty,
+              !models.contains(where: { $0.id == settings.liveModelName }) else { return }
+        let fallback = models.first(where: { $0.id == "gemini-4-live" }) ?? models[0]
+        var updatedSettings = settings
+        updatedSettings.liveModelName = fallback.id
+        settings = updatedSettings
+        do { try await settingsStore.save(updatedSettings) }
+        catch { presentedError = error.localizedDescription }
+    }
+
     func refreshLiveModels() async {
         let generation = UUID()
         liveModelsRefreshGeneration = generation
@@ -735,7 +765,7 @@ final class AppModel: ObservableObject {
             presentedError = error.localizedDescription
             return
         }
-        guard let key = keys.first else {
+        guard !keys.isEmpty else {
             guard generation == liveModelsRefreshGeneration else { return }
             liveModels = []
             isLoadingLiveModels = false
@@ -744,7 +774,7 @@ final class AppModel: ObservableObject {
 
         let models: [GeminiLiveModel]
         do {
-            models = try await fetchLiveModels(key)
+            models = try await fetchCommonModels(for: keys)
         } catch {
             guard generation == liveModelsRefreshGeneration else { return }
             liveModels = []
@@ -755,7 +785,7 @@ final class AppModel: ObservableObject {
 
         do {
             let currentKeys = try keyStore.readAll()
-            guard currentKeys.first == key else {
+            guard currentKeys == keys else {
                 liveModels = []
                 isLoadingLiveModels = false
                 return
@@ -768,7 +798,8 @@ final class AppModel: ObservableObject {
             return
         }
 
-        liveModels = models
+        await applyLiveModels(models)
+        guard generation == liveModelsRefreshGeneration else { return }
         isLoadingLiveModels = false
     }
 

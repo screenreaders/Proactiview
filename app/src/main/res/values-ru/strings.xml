@@ -2,6 +2,12 @@
     <string name="home_description_meta">Познакомьтесь со своим личным помощником по зрению — начните разговор и исследуйте мир с его помощью.</string>
     <string name="settings_greeting">Приветствие, с которого Gemini начинает разговор</string>
     <string name="settings_greeting_default">Здравствуйте! Чем я могу помочь?</string>
+    <string name="settings_live_model">Модель Gemini Live</string>
+    <string name="settings_live_model_info">Выберите модель с поддержкой видео, доступную для всех ключей API.</string>
+    <string name="settings_live_model_selected">Выбранная модель: %1$s</string>
+    <string name="settings_live_model_loading">Загрузка моделей…</string>
+    <string name="settings_live_model_empty">Нет совместимых моделей Live, доступных для всех ключей API.</string>
+    <string name="settings_live_model_error">Не удалось загрузить совместимые модели Live.</string>
     <string name="home_description">Общайтесь с Gemini и слушайте описания заметных изменений в кадре.</string>
     <string name="start_call">Начать разговор</string>
     <string name="shortcut_short">Поговорить с Gemini</string>

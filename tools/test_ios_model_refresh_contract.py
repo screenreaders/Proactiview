@@ -14,11 +14,11 @@ class IOSModelRefreshContract(unittest.TestCase):
         self.assertIn("liveModelsRefreshGeneration", self.body)
         self.assertIn("generation == liveModelsRefreshGeneration", self.body)
         self.assertIn("keyStore.readAll()", self.body)
-        self.assertIn("currentKeys.first == key", self.body)
+        self.assertIn("currentKeys == keys", self.body)
         self.assertIn("isLoadingLiveModels = false", self.body)
 
     def test_changed_key_clears_stale_models_and_loading_state(self):
-        guard = "guard currentKeys.first == key else {"
+        guard = "guard currentKeys == keys else {"
         self.assertIn(guard, self.body)
         stale_key_branch = self.body.split(guard, 1)[1].split("\n            }", 1)[0]
         self.assertIn("liveModels = []", stale_key_branch)
@@ -30,6 +30,28 @@ class IOSModelRefreshContract(unittest.TestCase):
         settings_task = settings_view.split("        .task {", 1)[1].split("        .onChange(of: draft)", 1)[0]
         self.assertIn("await model.refreshLiveModels()", settings_task)
 
+    def test_successful_keyring_import_supersedes_old_model_refresh(self):
+        app_model = SOURCE.read_text()
+        method = app_model.split(
+            "    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1
+        )[1].split("\n    }", 1)[0]
+        write = method.split("keyStore.replaceAllIfUnchanged", 1)[1]
+        self.assertIn("liveModelsRefreshGeneration = UUID()", write)
+        self.assertIn("isLoadingLiveModels = false", write)
+        self.assertLess(
+            write.index("liveModelsRefreshGeneration = UUID()"),
+            write.index("await applyLiveModels(commonModels)"),
+        )
+        tests = (SOURCE.parents[2] / "Tests/AppModelAPIKeyValidationTests.swift").read_text()
+        self.assertIn("testKeyImportSupersedesOlderRefreshAndPreservesImportedModels", tests)
+
+    def test_video_model_filter_comes_from_shared_live_core(self):
+        catalog = (SOURCE.parent.parent / "Services/GeminiLiveModelCatalog.swift").read_text()
+        core_header = (SOURCE.parents[3] / "core/live/include/module.modulemap").read_text()
+        self.assertIn("import VenaLiveCore", catalog)
+        self.assertIn("vena_live_video_model_supports", catalog)
+        self.assertIn("vena_live_video_model_policy.h", core_header)
+
     def test_model_picker_displays_catalog_label_and_selects_catalog_id(self):
         root_view = (SOURCE.parent / "RootView.swift").read_text()
         settings_view = root_view.split("private struct SettingsView:", 1)[1]
@@ -39,6 +61,15 @@ class IOSModelRefreshContract(unittest.TestCase):
         self.assertIn("Text(item.displayName)", picker)
         self.assertIn(".tag(item.id)", picker)
         self.assertNotIn("item.name", picker)
+
+    def test_refreshes_the_intersection_for_the_complete_failover_keyring(self):
+        self.assertIn("fetchCommonModels(for: keys)", self.body)
+        self.assertIn("currentKeys == keys", self.body)
+
+    def test_key_import_validates_the_common_model_set_for_all_candidate_keys(self):
+        app_model = SOURCE.read_text()
+        method = app_model.split("    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("fetchCommonModels(for: candidates)", method)
 
     def test_diagnostic_promotes_only_when_key_ring_is_unchanged(self):
         app_model = SOURCE.read_text()
@@ -86,9 +117,9 @@ class IOSModelRefreshContract(unittest.TestCase):
             "    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1
         )[1].split("\n    }", 1)[0]
         commit = method.split("guard generation == apiKeyValidationGeneration", 1)[1].split(
-            "await refreshLiveModels()", 1
+            "keyStore.replaceAllIfUnchanged", 1
         )[0]
         self.assertNotIn("await ", commit)
-        self.assertIn("keyStore.replaceAllIfUnchanged(expected: existingKeys, replacement: candidates)", commit)
-        self.assertIn("await refreshLiveModels()", method)
+        self.assertIn("keyStore.replaceAllIfUnchanged(expected: existingKeys, replacement: candidates)", method)
+        self.assertIn("await applyLiveModels(commonModels)", method)
         self.assertIn("testExternalKeyRingChangeDuringValidationDoesNotGetOverwritten", (SOURCE.parents[2] / "Tests/AppModelAPIKeyValidationTests.swift").read_text())

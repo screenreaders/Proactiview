@@ -1,5 +1,6 @@
 module VenaLiveCore {
     header "vena_live_frame_rate_policy.h"
     header "vena_live_api_key_failover_policy.h"
+    header "vena_live_video_model_policy.h"
     export *
 }

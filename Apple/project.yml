@@ -30,6 +30,7 @@ targets:
       - path: ../core/archive/vena_archive_policy.c
       - path: ../core/live/vena_live_frame_rate_policy.c
       - path: ../core/live/vena_live_api_key_failover_policy.c
+      - path: ../core/live/vena_live_video_model_policy.c
       - path: Resources
     resources:
       - path: Resources/gemini_system_instruction_pl.txt
@@ -115,6 +116,7 @@ targets:
       - path: ../core/archive/vena_archive_policy.c
       - path: ../core/live/vena_live_frame_rate_policy.c
       - path: ../core/live/vena_live_api_key_failover_policy.c
+      - path: ../core/live/vena_live_video_model_policy.c
       - path: Resources
     resources:
       - path: Resources/gemini_system_instruction_pl.txt
@@ -149,6 +151,7 @@ targets:
     resources:
       - path: Resources/gemini_system_instruction_pl.txt
       - path: ../core/live/tests/api_key_failover_policy_cases.csv
+      - path: ../core/live/tests/video_model_policy_cases.csv
     dependencies:
       - target: Proactiview-iOS-Meta
       - package: MetaWearablesDAT

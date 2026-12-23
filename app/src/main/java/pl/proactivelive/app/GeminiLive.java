@@ -102,6 +102,7 @@ final class GeminiLive {
     private final String instruction;
     private final String greeting;
     private final String voiceName;
+    private final String modelId;
     private final JSONArray initialTurns;
     private final Listener listener;
     private final OkHttpClient client;
@@ -128,11 +129,23 @@ final class GeminiLive {
     private boolean sentAudio;
 
     GeminiLive(String instruction, String greeting, String voiceName, List<HistoryStore.Entry> history, Listener listener) {
-        this(instruction, greeting, voiceName, history, listener, HTTP, HttpUrl.get(ENDPOINT));
+        this(GeminiAPIKeyValidator.REQUIRED_MODEL_ID, instruction, greeting, voiceName, history, listener);
+    }
+
+    GeminiLive(String modelId, String instruction, String greeting, String voiceName,
+            List<HistoryStore.Entry> history, Listener listener) {
+        this(modelId, instruction, greeting, voiceName, history, listener, HTTP, HttpUrl.get(ENDPOINT));
     }
 
     GeminiLive(String instruction, String greeting, String voiceName, List<HistoryStore.Entry> history,
             Listener listener, OkHttpClient client, HttpUrl endpoint) {
+        this(GeminiAPIKeyValidator.REQUIRED_MODEL_ID, instruction, greeting, voiceName,
+                history, listener, client, endpoint);
+    }
+
+    GeminiLive(String modelId, String instruction, String greeting, String voiceName,
+            List<HistoryStore.Entry> history, Listener listener, OkHttpClient client, HttpUrl endpoint) {
+        this.modelId = modelId;
         this.instruction = instruction;
         this.greeting = greeting == null ? "" : greeting.trim();
         this.voiceName = voiceName;
@@ -148,6 +161,10 @@ final class GeminiLive {
     }
 
     void start(List<String> keys) {
+        if (!PortableArchiveNative.isSupportedLiveVideoModel(modelId)) {
+            end(R.string.call_api_error);
+            return;
+        }
         final List<String> normalized;
         try {
             normalized = GeminiAPIKeyFileParser.normalize(keys);
@@ -177,10 +194,18 @@ final class GeminiLive {
         main.postDelayed(timeout, 25_000);
     }
 
-    static JSONObject setup(String instruction, String voiceName, String handle, boolean seedHistory) {
+    static JSONObject setup(String modelId, String instruction, String voiceName, String handle, boolean seedHistory) {
+        if (!PortableArchiveNative.isSupportedLiveVideoModel(modelId)) {
+            throw new IllegalArgumentException("Unsupported Gemini Live model");
+        }
+        return setupModel(modelId, instruction, voiceName, handle, seedHistory);
+    }
+
+    private static JSONObject setupModel(String modelId, String instruction, String voiceName,
+            String handle, boolean seedHistory) {
         JSONObject resumption = new JSONObject();
         if (handle != null) put(resumption, "handle", handle);
-        JSONObject setup = json("model", "models/" + GeminiAPIKeyValidator.REQUIRED_MODEL_ID);
+        JSONObject setup = json("model", "models/" + modelId);
         JSONObject generation = json("responseModalities", new JSONArray().put("AUDIO"));
         if (!voiceName.isEmpty()) {
             JSONObject voice = json("prebuiltVoiceConfig", json("voiceName", voiceName));
@@ -210,6 +235,10 @@ final class GeminiLive {
         put(setup, "sessionResumption", resumption);
         if (seedHistory) put(setup, "historyConfig", json("initialHistoryInClientContent", true));
         return json("setup", setup);
+    }
+
+    static JSONObject setup(String instruction, String voiceName, String handle, boolean seedHistory) {
+        return setup(GeminiAPIKeyValidator.REQUIRED_MODEL_ID, instruction, voiceName, handle, seedHistory);
     }
 
     private static JSONObject captureTool(String name, String description) {
@@ -338,7 +367,7 @@ final class GeminiLive {
         public void onOpen(WebSocket webSocket, Response response) {
             main.post(() -> {
                 if (current(webSocket)) {
-                    webSocket.send(setup(instruction, voiceName, handle, seedHistory).toString());
+                    webSocket.send(setup(modelId, instruction, voiceName, handle, seedHistory).toString());
                 }
             });
         }

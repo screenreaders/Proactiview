@@ -2,6 +2,12 @@
     <string name="home_description_meta">تعرّف على مساعدك البصري الشخصي — ابدأ محادثة واكتشف العالم بمساعدته.</string>
     <string name="settings_greeting">التحية التي يستخدمها Gemini لبدء المحادثة</string>
     <string name="settings_greeting_default">مرحبًا! كيف يمكنني مساعدتك؟</string>
+    <string name="settings_live_model">نموذج Gemini Live</string>
+    <string name="settings_live_model_info">اختر نموذجًا يدعم الفيديو ومتاحًا لجميع مفاتيح API.</string>
+    <string name="settings_live_model_selected">النموذج المحدد: %1$s</string>
+    <string name="settings_live_model_loading">جارٍ تحميل النماذج…</string>
+    <string name="settings_live_model_empty">لا تتوفر نماذج Live متوافقة لجميع مفاتيح API.</string>
+    <string name="settings_live_model_error">تعذر تحميل نماذج Live المتوافقة.</string>
     <string name="home_description">تحدّث مع Gemini ودعه يصف التغييرات المهمة التي تظهر في صورة الكاميرا.</string>
     <string name="start_call">بدء محادثة</string>
     <string name="shortcut_short">التحدث مع Gemini</string>

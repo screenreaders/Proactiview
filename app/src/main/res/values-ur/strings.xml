@@ -2,6 +2,12 @@
     <string name="home_description_meta">اپنے ذاتی بصارت کے معاون سے ملیے — گفتگو شروع کریں اور اس کی مدد سے دنیا دریافت کریں۔</string>
     <string name="settings_greeting">Gemini گفتگو شروع کرنے کے لیے جو سلام استعمال کرتا ہے</string>
     <string name="settings_greeting_default">السلام علیکم! میں آپ کی کیا مدد کر سکتا ہوں؟</string>
+    <string name="settings_live_model">Gemini Live ماڈل</string>
+    <string name="settings_live_model_info">ایسا ویڈیو ماڈل منتخب کریں جو ہر API کلید کے لیے دستیاب ہو۔</string>
+    <string name="settings_live_model_selected">منتخب کردہ ماڈل: %1$s</string>
+    <string name="settings_live_model_loading">ماڈلز لوڈ ہو رہے ہیں…</string>
+    <string name="settings_live_model_empty">تمام API کلیدوں کے لیے کوئی مطابقت رکھنے والا Live ماڈل دستیاب نہیں۔</string>
+    <string name="settings_live_model_error">مطابقت رکھنے والے Live ماڈلز لوڈ نہیں ہو سکے۔</string>
     <string name="home_description">Gemini سے بات کریں اور کیمرے کی تصویر میں ہونے والی اہم تبدیلیوں کی تفصیل سنیں۔</string>
     <string name="start_call">گفتگو شروع کریں</string>
     <string name="shortcut_short">Gemini سے بات کریں</string>

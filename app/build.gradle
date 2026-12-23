@@ -105,7 +105,9 @@ tasks.register('compileHostArchiveJni', Exec) {
             rootProject.file('core/archive/vena_archive_policy.c'),
             rootProject.file('core/archive/include/vena_archive_policy.h'),
             rootProject.file('core/live/vena_live_api_key_failover_policy.c'),
-            rootProject.file('core/live/include/vena_live_api_key_failover_policy.h'))
+            rootProject.file('core/live/vena_live_video_model_policy.c'),
+            rootProject.file('core/live/include/vena_live_api_key_failover_policy.h'),
+            rootProject.file('core/live/include/vena_live_video_model_policy.h'))
     outputs.file(hostJniLibrary)
     doFirst {
         if (hostOs.contains('win')) {
@@ -122,12 +124,15 @@ tasks.register('compileHostArchiveJni', Exec) {
              file('src/main/cpp/portable_archive_jni.c').absolutePath,
              rootProject.file('core/archive/vena_archive_policy.c').absolutePath,
              rootProject.file('core/live/vena_live_api_key_failover_policy.c').absolutePath,
+             rootProject.file('core/live/vena_live_video_model_policy.c').absolutePath,
              '-o', hostJniLibrary.absolutePath])
 }
 
 tasks.withType(Test).configureEach {
     systemProperty 'vena.live.apiKeyFailoverCaseFile',
             rootProject.file('core/live/tests/api_key_failover_policy_cases.csv').absolutePath
+    systemProperty 'vena.live.videoModelCaseFile',
+            rootProject.file('core/live/tests/video_model_policy_cases.csv').absolutePath
     dependsOn tasks.named('compileHostArchiveJni')
     def existingLibraryPath = System.getProperty('java.library.path', '')
     systemProperty 'java.library.path', [hostJniDirectory.absolutePath, existingLibraryPath]

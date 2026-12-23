@@ -5,6 +5,7 @@ import XCTest
 #elseif canImport(Proactiview)
 @testable import Proactiview
 #endif
+import VenaLiveCore
 
 final class GeminiLiveModelCatalogTests: XCTestCase {
     private final class StubURLProtocol: URLProtocol {
@@ -31,6 +32,45 @@ final class GeminiLiveModelCatalogTests: XCTestCase {
 
     private func response(_ request: URLRequest, status: Int = 200, json: String) -> (HTTPURLResponse, Data) {
         (HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
+    }
+
+    func testSharedVideoModelPolicyMatchesCanonicalCorpus() throws {
+        guard let url = Bundle(for: Self.self).url(forResource: "video_model_policy_cases", withExtension: "csv") else {
+            XCTFail("Canonical shared video-model corpus is missing from the test bundle")
+            return
+        }
+        let lines = try String(contentsOf: url, encoding: .utf8).split(whereSeparator: \.isNewline)
+        XCTAssertEqual(lines.first, "case,id_hex,expected")
+        var caseIDs: [String] = []
+        for line in lines.dropFirst() {
+            let fields = line.split(separator: ",", omittingEmptySubsequences: false)
+            XCTAssertEqual(fields.count, 3)
+            guard fields.count == 3 else { continue }
+            caseIDs.append(String(fields[0]))
+            let bytes = decodeHex(String(fields[1]))
+            let actual = bytes.withUnsafeBufferPointer { buffer in
+                vena_live_video_model_supports(buffer.baseAddress, buffer.count) == 1
+            }
+            XCTAssertEqual(actual, fields[2] == "1", String(fields[0]))
+        }
+        XCTAssertEqual(caseIDs, [
+            "allows_gemini_live_1", "allows_gemini_4_live", "rejects_unknown_live",
+            "rejects_unconfirmed_flash", "rejects_model_prefix", "rejects_case_variant",
+            "rejects_embedded_nul", "rejects_empty"
+        ])
+    }
+
+    private func decodeHex(_ value: String) -> [UInt8] {
+        guard value != "-" else { return [] }
+        var bytes: [UInt8] = []
+        var index = value.startIndex
+        while index < value.endIndex {
+            let next = value.index(index, offsetBy: 2)
+            guard let byte = UInt8(value[index..<next], radix: 16) else { return [] }
+            bytes.append(byte)
+            index = next
+        }
+        return bytes
     }
 
     func testReturnsOnlyConfirmedVideoCompatibleModelsAndUsesHeader() async throws {

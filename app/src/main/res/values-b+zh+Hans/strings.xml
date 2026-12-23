@@ -2,6 +2,12 @@
     <string name="home_description_meta">认识您的个人视觉助手——开始对话，在它的帮助下探索世界。</string>
     <string name="settings_greeting">Gemini 用来开始对话的问候语</string>
     <string name="settings_greeting_default">你好！我能帮你什么？</string>
+    <string name="settings_live_model">Gemini Live 模型</string>
+    <string name="settings_live_model_info">选择所有 API 密钥均可使用的视频模型。</string>
+    <string name="settings_live_model_selected">已选模型：%1$s</string>
+    <string name="settings_live_model_loading">正在加载模型…</string>
+    <string name="settings_live_model_empty">没有可供所有 API 密钥使用的兼容 Live 模型。</string>
+    <string name="settings_live_model_error">无法加载兼容的 Live 模型。</string>
     <string name="home_description">与 Gemini 交谈，听它描述镜头中值得注意的变化。</string>
     <string name="start_call">开始对话</string>
     <string name="shortcut_short">与 Gemini 交谈</string>

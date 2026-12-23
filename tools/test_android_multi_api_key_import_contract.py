@@ -58,7 +58,7 @@ class AndroidMultiAPIKeyImportContractTests(unittest.TestCase):
     def test_all_android_keyring_writes_use_the_atomic_store_api(self):
         self.assertIn("keys.updateAndCommit(expectedKeyRing.keys(), value, mutation)", self.main)
         self.assertIn("keys.updateAndCommit(List.of(), value", self.main)
-        self.assertIn("keys.replaceAllIfUnchanged(existing, candidates)", self.main)
+        self.assertRegex(self.main, r"keys\.replaceAllIfUnchanged\(existing,\s*candidates,\s*\w+\s*->")
         self.assertIn("apiKeyStore.promoteIfUnchanged(callAPIKeys, acceptedKey)", self.active)
         self.assertNotRegex(self.main, r"\bkeys\.(?:update|promote|replaceAll)\(")
         self.assertNotRegex(self.active, r"apiKeyStore\.(?:update|promote|replaceAll)\(")
@@ -67,12 +67,12 @@ class AndroidMultiAPIKeyImportContractTests(unittest.TestCase):
         handler = method_body(self.main, "private void importApiKeyFile(")
         self.assertIn("GeminiAPIKeyImport.prepare", handler)
         self.assertIn("keys.readAll()", handler)
-        self.assertIn("keys.replaceAllIfUnchanged(existing, candidates)", handler)
+        self.assertRegex(handler, r"keys\.replaceAllIfUnchanged\(existing,\s*candidates,\s*\w+\s*->")
         self.assertNotIn("if (!keys.readAll().equals(existing))", handler)
         self.assertNotIn("editorValue.commit()", handler)
         self.assertIn("R.string.key_import_failed", handler)
         validation_index = handler.index("GeminiAPIKeyImport.prepare")
-        store_index = handler.index("keys.replaceAllIfUnchanged(existing, candidates)")
+        store_index = handler.index("keys.replaceAllIfUnchanged(existing, candidates,")
         self.assertLess(validation_index, store_index)
 
     def test_backup_key_import_validates_before_atomic_snapshot_write(self):
@@ -98,10 +98,13 @@ class AndroidMultiAPIKeyImportContractTests(unittest.TestCase):
         self.assertIn("gemini.start(apiKeys)", start)
 
     def test_android_import_requires_the_model_used_by_live_transport(self):
-        setup = method_body(self.live, "static JSONObject setup(")
+        setup = method_body(self.live, "static JSONObject setup(String modelId,")
+        default_setup = method_body(self.live, "static JSONObject setup(String instruction,")
         validator = method_body(self.validator, "private void validateOne(")
         self.assertIn('static final String REQUIRED_MODEL_ID = "gemini-4-live";', self.validator)
-        self.assertIn('models/" + GeminiAPIKeyValidator.REQUIRED_MODEL_ID', setup)
+        self.assertIn("PortableArchiveNative.isSupportedLiveVideoModel(modelId)", setup)
+        self.assertIn("models/\" + modelId", self.live)
+        self.assertIn("GeminiAPIKeyValidator.REQUIRED_MODEL_ID", default_setup)
         self.assertIn("REQUIRED_MODEL_ID.equals(modelId)", validator)
 
     def test_shared_failover_and_successful_key_promotion_are_wired(self):

@@ -3,6 +3,7 @@
 
 #include "vena_archive_policy.h"
 #include "vena_live_api_key_failover_policy.h"
+#include "vena_live_video_model_policy.h"
 
 JNIEXPORT jint JNICALL
 Java_pl_proactivelive_app_PortableArchiveNative_nativeValidateConversationBytes(
@@ -121,6 +122,15 @@ Java_pl_proactivelive_app_PortableArchiveNative_nativeIsValidVoiceIdentifier(
         jbyteArray voice_utf8) {
     (void)class_type;
     return validate_byte_string(env, voice_utf8, vena_archive_voice_identifier_valid);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_pl_proactivelive_app_PortableArchiveNative_nativeIsSupportedLiveVideoModel(
+        JNIEnv *env,
+        jclass class_type,
+        jbyteArray model_id_utf8) {
+    (void)class_type;
+    return validate_byte_string(env, model_id_utf8, vena_live_video_model_supports);
 }
 
 JNIEXPORT jint JNICALL

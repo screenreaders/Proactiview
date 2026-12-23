@@ -105,6 +105,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final String ECHO_PROTECTION_PREFERENCE = "echo_protection";
     private static final String SYSTEM_PROMPT_ENABLED_PREFERENCE = "system_prompt_enabled";
     private static final String GREETING_PREFERENCE = "gemini_greeting";
+    private static final String LIVE_MODEL_PREFERENCE = "live_model_id";
     private static final String SETTINGS_MIGRATED = "app_settings_migrated";
     private static final String WELCOME_COMPLETE = "welcome_complete";
     private static final String SHAKE_HINT_SHOWN = "shake_hint_shown";
@@ -165,6 +166,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private final Handler main = new Handler(Looper.getMainLooper());
     private ExecutorService storage;
     private final ExecutorService voiceRequests = Executors.newSingleThreadExecutor();
+    private final ExecutorService modelCatalogRequests = Executors.newSingleThreadExecutor();
     private final Runnable refreshTranscript = () -> {
         refreshScheduled = false;
         renderLiveTranscript();
@@ -261,6 +263,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private Consumer<Boolean> saveSettings;
     private AlertDialog settingsConfirmation;
     private Dialog voicePicker;
+    private AlertDialog liveModelPicker;
     private boolean visible;
     private boolean destroyed;
     private boolean pendingShortcut;
@@ -501,12 +504,14 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         if (settingsConfirmation != null) settingsConfirmation.dismiss();
         if (metaUnregistrationConfirmation != null) metaUnregistrationConfirmation.dismiss();
         if (voicePicker != null) voicePicker.dismiss();
+        if (liveModelPicker != null) liveModelPicker.dismiss();
         if (callControlsMenu != null) callControlsMenu.dismiss();
         if (messageComposer != null) messageComposer.dismiss();
         if (callService != null) callService.detach(this);
         if (boundCallService) unbindService(callServiceConnection);
         main.removeCallbacksAndMessages(null);
         voiceRequests.shutdownNow();
+        modelCatalogRequests.shutdownNow();
         super.onDestroy();
     }
 
@@ -1306,6 +1311,14 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         importKeys.setOnClickListener(view -> pickApiKeys(key, remove, importKeys, continueToCall));
         add(content, importKeys, 4);
         add(content, label(R.string.key_import_help, 14), 0);
+        String savedLiveModelId = preferences.getString(
+                LIVE_MODEL_PREFERENCE, GeminiAPIKeyValidator.REQUIRED_MODEL_ID);
+        Button liveModelButton = button(0, ButtonStyle.SECONDARY, null);
+        liveModelButton.setText(getString(R.string.settings_live_model_selected, savedLiveModelId));
+        liveModelButton.setEnabled(keys.hasKey());
+        liveModelButton.setOnClickListener(view -> chooseLiveModel(liveModelButton));
+        add(content, liveModelButton, 12);
+        add(content, label(R.string.settings_live_model_info, 15), 0);
         EditText greeting = new EditText(this);
         greeting.setId(View.generateViewId());
         greeting.setSingleLine(true);
@@ -1638,6 +1651,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                             .putString(CallPhoto.FOLDER_PREFERENCE, nextCaptureFolder)
                             .putBoolean(CallPhoto.FRIENDLY_PREFERENCE, nextFriendlyNames)
                             .putBoolean(CallPhoto.DATE_PREFERENCE, nextDateInName);
+                    if (updateKey) {
+                        editor.putString(LIVE_MODEL_PREFERENCE, GeminiAPIKeyValidator.REQUIRED_MODEL_ID);
+                    }
                     if (metaCameraSource != null) editor.putBoolean(
                             WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, nextMetaCameraSource);
                     if (!value.isEmpty() || keys.hasKey()) editor.putBoolean(WELCOME_COMPLETE, true);
@@ -1989,6 +2005,16 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 okhttp3.HttpUrl.get("https://generativelanguage.googleapis.com/v1beta/models"));
     }
 
+    private static GeminiLiveModelCatalog newGeminiLiveModelCatalog() {
+        return new GeminiLiveModelCatalog(
+                new okhttp3.OkHttpClient.Builder()
+                        .followRedirects(false)
+                        .followSslRedirects(false)
+                        .callTimeout(20, TimeUnit.SECONDS)
+                        .build(),
+                okhttp3.HttpUrl.get("https://generativelanguage.googleapis.com/v1beta/models"));
+    }
+
     private void importApiKeyFile(Uri file, EditText editor, Button removeButton, Button importButton,
             boolean continueToCall) {
         if (backupBusy || settingsSaving) return;
@@ -2004,7 +2030,8 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                     candidates = GeminiAPIKeyImport.prepare(input, existing, newGeminiAPIKeyValidator());
                 }
                 int importedCount = candidates.size() - existing.size();
-                if (!keys.replaceAllIfUnchanged(existing, candidates)) {
+                if (!keys.replaceAllIfUnchanged(existing, candidates, settingsEditor ->
+                        settingsEditor.putString(LIVE_MODEL_PREFERENCE, GeminiAPIKeyValidator.REQUIRED_MODEL_ID))) {
                     throw new IOException("Stored API keys changed during validation");
                 }
                 String primary = candidates.get(0);
@@ -2190,6 +2217,9 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                     .putBoolean(ECHO_PROTECTION_PREFERENCE, backup.echoProtection())
                     .putString(PORTABLE_LANGUAGE, backup.language())
                     .putString(WINDOWS_CAMERA, backup.windowsCameraId());
+            if (key != null) {
+                editor.putString(LIVE_MODEL_PREFERENCE, GeminiAPIKeyValidator.REQUIRED_MODEL_ID);
+            }
             if (backup.friendlyCaptureNames() != null) {
                 editor.putBoolean(CallPhoto.FRIENDLY_PREFERENCE, backup.friendlyCaptureNames());
             }
@@ -2253,6 +2283,100 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
     private String normalizeKey(CharSequence value) {
         return value == null ? "" : KEY_BOUNDARY.matcher(value).replaceAll("");
+    }
+
+    private void chooseLiveModel(Button button) {
+        if (backupBusy || settingsSaving || destroyed) return;
+        if (liveModelPicker != null && liveModelPicker.isShowing()) {
+            liveModelPicker.dismiss();
+            return;
+        }
+        button.setEnabled(false);
+        setNotice(R.string.settings_live_model_loading);
+        int uiGeneration = screenGeneration;
+        modelCatalogRequests.execute(() -> {
+            try {
+                List<String> keySnapshot = keys.readAll();
+                if (keySnapshot.isEmpty()) throw new IOException("No Gemini API key is stored");
+                List<GeminiLiveModelCatalog.Model> models = newGeminiLiveModelCatalog()
+                        .fetchCommonModels(keySnapshot);
+                boolean keyringUnchanged = keySnapshot.equals(keys.readAll());
+                main.post(() -> {
+                    button.setEnabled(true);
+                    if (destroyed || screen != Screen.SETTINGS || screenGeneration != uiGeneration) return;
+                    if (!keyringUnchanged) {
+                        setNotice(R.string.settings_live_model_error);
+                    } else if (models.isEmpty()) {
+                        setNotice(R.string.settings_live_model_empty);
+                    } else {
+                        setNotice(0);
+                        showLiveModelPicker(button, keySnapshot, models, uiGeneration);
+                    }
+                });
+            } catch (Exception error) {
+                main.post(() -> {
+                    button.setEnabled(true);
+                    if (!destroyed && screen == Screen.SETTINGS && screenGeneration == uiGeneration) {
+                        setNotice(R.string.settings_live_model_error);
+                    }
+                });
+            }
+        });
+    }
+
+    private void showLiveModelPicker(Button button, List<String> keySnapshot,
+            List<GeminiLiveModelCatalog.Model> models, int uiGeneration) {
+        String selectedId = preferences.getString(
+                LIVE_MODEL_PREFERENCE, GeminiAPIKeyValidator.REQUIRED_MODEL_ID);
+        String[] rows = models.stream()
+                .map(model -> model.displayName() + " (" + model.id() + ")")
+                .toArray(String[]::new);
+        int selectedIndex = -1;
+        for (int index = 0; index < models.size(); index++) {
+            if (models.get(index).id().equals(selectedId)) {
+                selectedIndex = index;
+                break;
+            }
+        }
+        AlertDialog picker = new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_live_model)
+                .setSingleChoiceItems(rows, selectedIndex, (dialog, which) -> {
+                    dialog.dismiss();
+                    saveLiveModelSelection(button, keySnapshot, models.get(which), uiGeneration);
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        liveModelPicker = picker;
+        picker.setOnDismissListener(dialog -> {
+            if (liveModelPicker == picker) liveModelPicker = null;
+        });
+        picker.show();
+    }
+
+    private void saveLiveModelSelection(Button button, List<String> keySnapshot,
+            GeminiLiveModelCatalog.Model model, int uiGeneration) {
+        button.setEnabled(false);
+        modelCatalogRequests.execute(() -> {
+            boolean stored;
+            try {
+                stored = keys.replaceAllIfUnchanged(keySnapshot, keySnapshot,
+                        editor -> editor.putString(LIVE_MODEL_PREFERENCE, model.id()));
+            } catch (Exception error) {
+                stored = false;
+            }
+            boolean selectionStored = stored;
+            main.post(() -> {
+                button.setEnabled(true);
+                if (destroyed || screen != Screen.SETTINGS || screenGeneration != uiGeneration) return;
+                if (!selectionStored) {
+                    setNotice(R.string.settings_live_model_error);
+                    return;
+                }
+                String display = model.displayName() + " (" + model.id() + ")";
+                button.setText(getString(R.string.settings_live_model_selected, display));
+                setNotice(0);
+            });
+        });
     }
 
     private void chooseVoice(Button button, String key) {
@@ -2464,11 +2588,13 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 preferences.getInt(LOCAL_TTS_VOLUME_PREFERENCE, VoicePlaybackSettings.DEFAULT_VOLUME_PERCENT));
         boolean echoProtection = preferences.getBoolean(ECHO_PROTECTION_PREFERENCE, false);
         boolean systemPromptEnabled = preferences.getBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, true);
+        String liveModelId = preferences.getString(
+                LIVE_MODEL_PREFERENCE, GeminiAPIKeyValidator.REQUIRED_MODEL_ID);
         String instruction = preferences.getString(systemPromptKey(), defaultAssistantInstruction());
         if (!systemPromptEnabled) instruction = "";
         String greeting = preferences.getString(GREETING_PREFERENCE, getString(R.string.settings_greeting_default));
         call = callService == null ? null : callService.begin(
-                apiKeys, instruction, greeting, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
+                apiKeys, liveModelId, instruction, greeting, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
                 selectedLocalTtsVoice(), playbackSettings, echoProtection, conversation, entries);
         if (call == null) {
             starting = false;

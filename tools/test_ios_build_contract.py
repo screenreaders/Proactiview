@@ -971,6 +971,15 @@ class SharedArchiveCoreBindingTests(unittest.TestCase):
         self.assertIn('#include "vena_live_frame_rate_policy.h"', live_source)
         self.assertTrue((ROOT / "core/live/include/vena_live_frame_rate_policy.h").is_file())
 
+    def test_swift_api_key_parser_uses_the_portable_settings_shared_validator(self) -> None:
+        parser = (ROOT / "Apple/Sources/Services/GeminiAPIKeyFileParser.swift").read_text(encoding="utf-8")
+        apple_model = (ROOT / "Apple/Sources/Core/Models.swift").read_text(encoding="utf-8")
+        self.assertNotIn("import VenaArchiveCore", parser)
+        self.assertIn("PortableSettings.isValidAPIKey(key)", parser)
+        self.assertIn("static func isValidAPIKey(_ value: String)", apple_model)
+        self.assertNotIn("private static func isValidAPIKey(_ value: String)", apple_model)
+        self.assertIn("vena_archive_api_key_valid", apple_model)
+
     def test_android_and_apple_archive_callers_use_one_c_policy_source(self) -> None:
         core_header = (ROOT / "core/archive/include/vena_archive_policy.h").read_text(encoding="utf-8")
         core_source = (ROOT / "core/archive/vena_archive_policy.c").read_text(encoding="utf-8")

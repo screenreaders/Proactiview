@@ -44,6 +44,28 @@ public final class PortableArchiveNativeTest {
     }
 
     @Test
+    public void sharedLiveVideoModelPolicyMatchesCanonicalCorpus() throws Exception {
+        Path caseFile = Path.of(System.getProperty("vena.live.videoModelCaseFile"));
+        List<String> lines = Files.readAllLines(caseFile, StandardCharsets.UTF_8);
+        assertEquals("case,id_hex,expected", lines.get(0));
+        List<String> caseIds = new ArrayList<>();
+        for (String line : lines.subList(1, lines.size())) {
+            String[] fields = line.split(",", -1);
+            assertEquals(3, fields.length);
+            caseIds.add(fields[0]);
+            byte[] bytes = fields[1].equals("-")
+                    ? new byte[0]
+                    : java.util.HexFormat.of().parseHex(fields[1]);
+            String modelId = new String(bytes, StandardCharsets.UTF_8);
+            assertEquals(fields[0], "1".equals(fields[2]),
+                    PortableArchiveNative.isSupportedLiveVideoModel(modelId));
+        }
+        assertEquals(List.of("allows_gemini_live_1", "allows_gemini_4_live", "rejects_unknown_live",
+                "rejects_unconfirmed_flash", "rejects_model_prefix", "rejects_case_variant",
+                "rejects_embedded_nul", "rejects_empty"), caseIds);
+    }
+
+    @Test
     public void sharedLiveApiKeyFailoverMatchesCanonicalCorpus() throws Exception {
         Path caseFile = Path.of(System.getProperty("vena.live.apiKeyFailoverCaseFile"));
         List<String> lines = Files.readAllLines(caseFile, StandardCharsets.UTF_8);

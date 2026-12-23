@@ -2,6 +2,12 @@
     <string name="home_description_meta">Lerne deinen persönlichen Sehassistenten kennen – starte ein Gespräch und entdecke die Welt mit seiner Hilfe.</string>
     <string name="settings_greeting">Die Begrüßung, mit der Gemini das Gespräch beginnt</string>
     <string name="settings_greeting_default">Hallo! Wie kann ich dir helfen?</string>
+    <string name="settings_live_model">Gemini-Live-Modell</string>
+    <string name="settings_live_model_info">Wähle ein videofähiges Modell, das mit jedem API-Schlüssel verfügbar ist.</string>
+    <string name="settings_live_model_selected">Ausgewähltes Modell: %1$s</string>
+    <string name="settings_live_model_loading">Modelle werden geladen…</string>
+    <string name="settings_live_model_empty">Für alle API-Schlüssel ist kein kompatibles Live-Modell verfügbar.</string>
+    <string name="settings_live_model_error">Kompatible Live-Modelle konnten nicht geladen werden.</string>
     <string name="home_description">Sprich mit Gemini und lass dir relevante Änderungen im Kamerabild beschreiben.</string>
     <string name="start_call">Gespräch starten</string>
     <string name="shortcut_short">Mit Gemini sprechen</string>

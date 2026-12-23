@@ -2,6 +2,12 @@
     <string name="home_description_meta">Kenali asisten visual pribadi Anda — mulailah percakapan dan jelajahi dunia dengan bantuannya.</string>
     <string name="settings_greeting">Sapaan yang digunakan Gemini untuk memulai percakapan</string>
     <string name="settings_greeting_default">Halo! Ada yang bisa saya bantu?</string>
+    <string name="settings_live_model">Model Gemini Live</string>
+    <string name="settings_live_model_info">Pilih model yang mendukung video dan tersedia untuk semua kunci API.</string>
+    <string name="settings_live_model_selected">Model yang dipilih: %1$s</string>
+    <string name="settings_live_model_loading">Memuat model…</string>
+    <string name="settings_live_model_empty">Tidak ada model Live kompatibel yang tersedia untuk semua kunci API.</string>
+    <string name="settings_live_model_error">Model Live yang kompatibel tidak dapat dimuat.</string>
     <string name="home_description">Bicaralah dengan Gemini dan dengarkan deskripsi perubahan penting yang terlihat melalui kamera.</string>
     <string name="start_call">Mulai percakapan</string>
     <string name="shortcut_short">Bicara dengan Gemini</string>

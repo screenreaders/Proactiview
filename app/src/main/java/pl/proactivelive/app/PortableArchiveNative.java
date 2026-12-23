@@ -64,6 +64,11 @@ final class PortableArchiveNative {
         return utf8 != null && nativeIsValidVoiceIdentifier(utf8);
     }
 
+    static boolean isSupportedLiveVideoModel(String value) {
+        byte[] utf8 = strictUtf8(value);
+        return utf8 != null && nativeIsSupportedLiveVideoModel(utf8);
+    }
+
     private static byte[] strictUtf8(String value) {
         if (value == null) return null;
         for (int index = 0; index < value.length(); index++) {
@@ -85,4 +90,5 @@ final class PortableArchiveNative {
     private static native int nativeLiveAPIKeyFailoverDecision(boolean statusPresent, int statusCode,
             boolean setupComplete, boolean isResuming, boolean hasNextKey);
     private static native boolean nativeIsValidVoiceIdentifier(byte[] voiceUtf8);
+    private static native boolean nativeIsSupportedLiveVideoModel(byte[] modelIdUtf8);
 }

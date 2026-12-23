@@ -82,11 +82,17 @@ final class ApiKeyStore {
 
     boolean replaceAllIfUnchanged(List<String> expected, List<String> replacement)
             throws GeneralSecurityException, IOException {
+        return replaceAllIfUnchanged(expected, replacement, editor -> { });
+    }
+
+    boolean replaceAllIfUnchanged(List<String> expected, List<String> replacement, PreferenceMutation mutation)
+            throws GeneralSecurityException, IOException {
         List<String> expectedKeys = normalizeOrEmpty(expected);
         List<String> replacementKeys = normalizeOrEmpty(replacement);
         synchronized (LOCK) {
             if (!readAll().equals(expectedKeys)) return false;
             SharedPreferences.Editor editor = preferences.edit();
+            mutation.apply(editor);
             writeAll(editor, replacementKeys);
             return editor.commit();
         }

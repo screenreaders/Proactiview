@@ -2,6 +2,12 @@
     <string name="home_description_meta">আপনার ব্যক্তিগত দৃষ্টি সহায়কের সঙ্গে পরিচিত হন — কথোপকথন শুরু করুন এবং তার সাহায্যে বিশ্বকে আবিষ্কার করুন।</string>
     <string name="settings_greeting">কথোপকথন শুরু করতে Gemini যে অভিবাদন ব্যবহার করে</string>
     <string name="settings_greeting_default">হ্যালো! আমি কীভাবে সাহায্য করতে পারি?</string>
+    <string name="settings_live_model">Gemini Live মডেল</string>
+    <string name="settings_live_model_info">প্রতিটি API কী-এর জন্য উপলভ্য ভিডিও-সমর্থিত মডেল বেছে নিন।</string>
+    <string name="settings_live_model_selected">নির্বাচিত মডেল: %1$s</string>
+    <string name="settings_live_model_loading">মডেল লোড হচ্ছে…</string>
+    <string name="settings_live_model_empty">সব API কী-এর জন্য কোনো সামঞ্জস্যপূর্ণ Live মডেল নেই।</string>
+    <string name="settings_live_model_error">সামঞ্জস্যপূর্ণ Live মডেল লোড করা যায়নি।</string>
     <string name="home_description">Gemini-এর সঙ্গে কথা বলুন এবং ক্যামেরার ছবিতে গুরুত্বপূর্ণ পরিবর্তনের বর্ণনা শুনুন।</string>
     <string name="start_call">কথোপকথন শুরু করুন</string>
     <string name="shortcut_short">Gemini-এর সঙ্গে কথা বলুন</string>

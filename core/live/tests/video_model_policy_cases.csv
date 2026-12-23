@@ -1,0 +1,9 @@
+case,id_hex,expected
+allows_gemini_live_1,67656d696e692d6c6976652d31,1
+allows_gemini_4_live,67656d696e692d342d6c697665,1
+rejects_unknown_live,67656d696e692d6c6976652d32,0
+rejects_unconfirmed_flash,67656d696e692d322e352d666c6173682d6c697665,0
+rejects_model_prefix,6d6f64656c732f67656d696e692d342d6c697665,0
+rejects_case_variant,47656d696e692d342d6c697665,0
+rejects_embedded_nul,67656d696e69002d342d6c697665,0
+rejects_empty,-,0

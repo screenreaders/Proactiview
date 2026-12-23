@@ -14,6 +14,12 @@
     <string name="settings_section_about">Plan i informacje</string>
     <string name="settings_greeting">Powitanie Gemini na początku rozmowy</string>
     <string name="settings_greeting_default">Cześć! W czym mogę pomóc?</string>
+    <string name="settings_live_model">Model Gemini Live</string>
+    <string name="settings_live_model_info">Wybierz model obsługujący wideo, dostępny dla każdego klucza API.</string>
+    <string name="settings_live_model_selected">Wybrany model: %1$s</string>
+    <string name="settings_live_model_loading">Wczytywanie modeli…</string>
+    <string name="settings_live_model_empty">Brak zgodnych modeli Live dostępnych dla wszystkich kluczy API.</string>
+    <string name="settings_live_model_error">Nie udało się wczytać zgodnych modeli Live.</string>
     <string name="voice_heading">Głos asystenta</string>
     <string name="meta_glasses_heading">Okulary Meta</string>
     <string name="meta_glasses_info">Najpierw zarejestruj Vena AI w Meta AI, a potem sparuj tam okulary. Przycisk rejestracji otwiera Meta AI, ale sam nie łączy okularów. Gdy są połączone, aplikacja użyje ich kamery; po rozłączeniu przełączy się na kamerę telefonu.</string>

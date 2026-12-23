@@ -140,7 +140,7 @@ struct PortableArchive: Codable, Equatable, Sendable {
         }
     }
 
-    private static func isValidAPIKey(_ value: String) -> Bool {
+    static func isValidAPIKey(_ value: String) -> Bool {
         let bytes = Array(value.utf8)
         return bytes.withUnsafeBufferPointer { buffer in
             vena_archive_api_key_valid(buffer.baseAddress, buffer.count) == 1

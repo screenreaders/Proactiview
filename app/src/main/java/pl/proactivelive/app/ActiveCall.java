@@ -123,7 +123,8 @@ final class ActiveCall implements GeminiLive.Listener {
     private boolean startupLightAllowed = true;
     private boolean savingPhoto;
 
-    ActiveCall(Context context, ExecutorService storage, String instruction, String greeting, String voiceName,
+    ActiveCall(Context context, ExecutorService storage, String liveModelId,
+               String instruction, String greeting, String voiceName,
                CameraFrameQuality phoneCameraQuality, CameraFrameQuality metaCameraQuality,
                boolean localTtsEnabled, LocalTtsVoiceSelection localTtsVoiceSelection,
                VoicePlaybackSettings localTtsPlaybackSettings, boolean echoProtection,
@@ -146,7 +147,7 @@ final class ActiveCall implements GeminiLive.Listener {
         transcript = new ArrayList<>(history);
         microphoneState = microphoneAllowed ? MediaState.STARTING : MediaState.OFF;
         cameraState = cameraAllowed ? MediaState.STARTING : MediaState.OFF;
-        gemini = new GeminiLive(instruction, greeting, voiceName, history, this);
+        gemini = new GeminiLive(liveModelId, instruction, greeting, voiceName, history, this);
         sounds = CallSounds.get(context);
         flashlight = new PhoneFlashlight(context, main, listener::onStateChanged);
     }

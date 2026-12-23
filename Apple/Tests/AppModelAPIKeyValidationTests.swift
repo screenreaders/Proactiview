@@ -105,6 +105,37 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
         XCTAssertFalse(model.isLoadingLiveModels)
     }
 
+    func testKeyImportSupersedesOlderRefreshAndPreservesImportedModels() async throws {
+        let store = APIKeyStore(service: "pl.proactivelive.app.tests.\(UUID().uuidString)")
+        defer { try? store.delete() }
+        try store.replaceAll(["synthetic_key_a"])
+        let gate = RefreshFetchGate()
+        let model = AppModel(keyStore: store, modelCatalogFetcher: { key in
+            await gate.fetch(key)
+        })
+
+        let refresh = Task { await model.refreshLiveModels() }
+        await gate.waitFor("synthetic_key_a")
+        let keyImport = Task {
+            try await model.testAndSaveAPIKeys(
+                from: Data("synthetic_key_b".utf8),
+                appending: false
+            )
+        }
+        await gate.waitFor("synthetic_key_b")
+        await gate.finish("synthetic_key_b")
+        _ = try await keyImport.value
+
+        XCTAssertEqual(try store.readAll(), ["synthetic_key_b"])
+        XCTAssertEqual(model.liveModels.map(\.id), ["model-b"])
+        XCTAssertFalse(model.isLoadingLiveModels)
+
+        await gate.finish("synthetic_key_a")
+        await refresh.value
+        XCTAssertEqual(model.liveModels.map(\.id), ["model-b"])
+        XCTAssertFalse(model.isLoadingLiveModels)
+    }
+
     func testChangingKeyWithoutStartingAnotherRefreshClearsStaleLoadingState() async throws {
         let store = APIKeyStore(service: "pl.proactivelive.app.tests.\(UUID().uuidString)")
         defer { try? store.delete() }
@@ -122,6 +153,31 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
 
         XCTAssertTrue(model.liveModels.isEmpty)
         XCTAssertFalse(model.isLoadingLiveModels)
+    }
+
+    func testRefreshPublishesOnlyModelsSharedByEveryStoredKey() async throws {
+        let store = APIKeyStore(service: "pl.proactivelive.app.tests.\(UUID().uuidString)")
+        defer { try? store.delete() }
+        try store.replaceAll(["synthetic_key_one", "synthetic_key_two"])
+        let recorder = APIKeyFetchCallRecorder()
+        let shared = GeminiLiveModel(id: "gemini-4-live", displayName: "Gemini Four")
+        let model = AppModel(keyStore: store, modelCatalogFetcher: { key in
+            await recorder.record(key, storedKeys: try store.readAll())
+            switch key {
+            case "synthetic_key_one":
+                return [shared, GeminiLiveModel(id: "only-one", displayName: "Only One")]
+            case "synthetic_key_two":
+                return [shared, GeminiLiveModel(id: "only-two", displayName: "Only Two")]
+            default:
+                return []
+            }
+        })
+
+        await model.refreshLiveModels()
+
+        let calls = await recorder.calls()
+        XCTAssertEqual(calls.map(\.key), ["synthetic_key_one", "synthetic_key_two"])
+        XCTAssertEqual(model.liveModels, [shared])
     }
 
     func testEveryImportedKeyIsValidatedBeforeTheRingIsStored() async throws {

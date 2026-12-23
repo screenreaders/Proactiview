@@ -1,4 +1,5 @@
 import Foundation
+import VenaLiveCore
 
 struct GeminiLiveModel: Identifiable, Equatable, Sendable {
     let id: String
@@ -7,8 +8,13 @@ struct GeminiLiveModel: Identifiable, Equatable, Sendable {
 
 enum GeminiLiveModelCatalog {
     private static let endpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/models")!
-    // Explicitly confirmed for BidiGenerateContent, image/video input and proactiveVideo.
-    private static let confirmedModels: Set<String> = ["gemini-live-1", "gemini-4-live"]
+
+    private static func supportsVideo(_ modelID: String) -> Bool {
+        let bytes = Array(modelID.utf8)
+        return bytes.withUnsafeBufferPointer { buffer in
+            vena_live_video_model_supports(buffer.baseAddress, buffer.count) == 1
+        }
+    }
 
     static func fetchModels(apiKey: String, session: URLSession = .shared) async throws -> [GeminiLiveModel] {
         var token: String?
@@ -33,7 +39,7 @@ enum GeminiLiveModelCatalog {
                 guard let rawName = item.name, rawName.hasPrefix("models/"),
                       let displayName = item.displayName, !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
                 let id = String(rawName.dropFirst("models/".count))
-                guard confirmedModels.contains(id) else { continue }
+                guard Self.supportsVideo(id) else { continue }
                 guard let methods = item.supportedGenerationMethods,
                       methods.contains(where: { $0.caseInsensitiveCompare("bidiGenerateContent") == .orderedSame }) else { continue }
                 results.append(GeminiLiveModel(id: id, displayName: displayName))

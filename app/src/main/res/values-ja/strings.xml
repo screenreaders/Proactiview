@@ -2,6 +2,12 @@
     <string name="home_description_meta">あなた専用の視覚アシスタントをご紹介します。会話を始めて、そのサポートで世界を探索しましょう。</string>
     <string name="settings_greeting">Gemini が会話を始めるときに使用するあいさつ</string>
     <string name="settings_greeting_default">こんにちは！どのようにお手伝いできますか？</string>
+    <string name="settings_live_model">Gemini Live モデル</string>
+    <string name="settings_live_model_info">すべての API キーで利用できる動画対応モデルを選択します。</string>
+    <string name="settings_live_model_selected">選択したモデル: %1$s</string>
+    <string name="settings_live_model_loading">モデルを読み込み中…</string>
+    <string name="settings_live_model_empty">すべての API キーで利用できる互換性のある Live モデルがありません。</string>
+    <string name="settings_live_model_error">互換性のある Live モデルを読み込めませんでした。</string>
     <string name="home_description">Gemini と話しながら、カメラに映る変化を説明してもらえます。</string>
     <string name="start_call">会話を始める</string>
     <string name="shortcut_short">Gemini と話す</string>

@@ -57,19 +57,12 @@ enum GeminiAPIKeyFileParser {
         guard normalized.allSatisfy({ key in
             !key.isEmpty
                 && key.count <= maximumKeyLength
-                && sharedAPIKeyIsValid(key)
+                && PortableSettings.isValidAPIKey(key)
         }) else {
             throw ParseError.invalidKey
         }
         guard Set(normalized).count == normalized.count else { throw ParseError.duplicateKeys }
         return normalized
-    }
-
-    private static func sharedAPIKeyIsValid(_ value: String) -> Bool {
-        let bytes = Array(value.utf8)
-        return bytes.withUnsafeBufferPointer { buffer in
-            vena_archive_api_key_valid(buffer.baseAddress, buffer.count) == 1
-        }
     }
 
     private static func parseJSON(_ value: Any) throws -> [String] {

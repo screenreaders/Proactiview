@@ -2,6 +2,12 @@
     <string name="home_description_meta">Découvrez votre assistant visuel personnel — commencez une conversation et explorez le monde avec son aide.</string>
     <string name="settings_greeting">Salutation utilisée par Gemini pour commencer la conversation</string>
     <string name="settings_greeting_default">Bonjour ! Comment puis-je vous aider ?</string>
+    <string name="settings_live_model">Modèle Gemini Live</string>
+    <string name="settings_live_model_info">Choisissez un modèle vidéo disponible pour toutes les clés API.</string>
+    <string name="settings_live_model_selected">Modèle sélectionné : %1$s</string>
+    <string name="settings_live_model_loading">Chargement des modèles…</string>
+    <string name="settings_live_model_empty">Aucun modèle Live compatible n’est disponible pour toutes les clés API.</string>
+    <string name="settings_live_model_error">Impossible de charger les modèles Live compatibles.</string>
     <string name="home_description">Parlez à Gemini et laissez-le décrire les changements utiles dans le champ de la caméra.</string>
     <string name="start_call">Démarrer une conversation</string>
     <string name="shortcut_short">Parler à Gemini</string>

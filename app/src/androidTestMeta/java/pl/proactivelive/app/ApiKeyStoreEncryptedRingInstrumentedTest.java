@@ -124,6 +124,35 @@ public final class ApiKeyStoreEncryptedRingInstrumentedTest {
     }
 
     @Test
+    public void replaceAllIfUnchangedCommitsPreferenceMutationOnlyForMatchingKeyringSnapshot() throws Exception {
+        Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String preferenceName = "api_key_model_transaction_" + UUID.randomUUID();
+        Context isolated = new ContextWrapper(target) {
+            @Override
+            public SharedPreferences getSharedPreferences(String name, int mode) {
+                return target.getSharedPreferences(preferenceName, mode);
+            }
+        };
+        ApiKeyStore store = new ApiKeyStore(isolated);
+        SharedPreferences preferences = store.preferences();
+        List<String> initial = List.of("synthetic_model_initial");
+        List<String> replacement = List.of("synthetic_model_replacement");
+        try {
+            assertTrue(store.replaceAllIfUnchanged(List.of(), initial));
+            assertTrue(preferences.edit().putString("live_model_id", "old-model").commit());
+            assertTrue(store.replaceAllIfUnchanged(initial, replacement,
+                    editor -> editor.putString("live_model_id", "gemini-4-live")));
+            assertEquals(replacement, store.readAll());
+            assertEquals("gemini-4-live", preferences.getString("live_model_id", null));
+            assertFalse(store.replaceAllIfUnchanged(initial, List.of("synthetic_model_stale"),
+                    editor -> editor.putString("live_model_id", "stale-model")));
+            assertEquals("gemini-4-live", preferences.getString("live_model_id", null));
+        } finally {
+            preferences.edit().clear().commit();
+        }
+    }
+
+    @Test
     public void updateAndCommitRejectsStaleKeyringSnapshot() throws Exception {
         Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
         String preferenceName = "api_key_update_race_test_" + UUID.randomUUID();
