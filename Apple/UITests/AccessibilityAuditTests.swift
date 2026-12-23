@@ -74,17 +74,16 @@ final class AccessibilityAuditTests: XCTestCase {
         let apiKey = element(identifier: "settings.api-key")
         let geminiDisclosure = element(identifier: "settings.gemini-section")
         XCTAssertTrue(geminiDisclosure.waitForExistence(timeout: 5))
-        let geminiExpanded = NSPredicate(format: "value == %@", "1")
-        let geminiCollapsed = NSPredicate(format: "value == %@", "0")
-        if geminiCollapsed.evaluate(with: geminiDisclosure) {
-            XCTAssertTrue(geminiDisclosure.isHittable)
-            geminiDisclosure.tap()
-            let expanded = XCTNSPredicateExpectation(predicate: geminiExpanded, object: geminiDisclosure)
-            XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 5), .completed)
-        } else {
-            XCTAssertTrue(geminiExpanded.evaluate(with: geminiDisclosure), "Gemini disclosure has unexpected accessibility state: \(geminiDisclosure.debugDescription)")
-        }
-        XCTAssertTrue(apiKey.waitForExistence(timeout: 5))
+        XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded and expose its API-key field.")
+        XCTAssertTrue(geminiDisclosure.isHittable)
+        geminiDisclosure.tap()
+        let collapsed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: apiKey
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [collapsed], timeout: 5), .completed, "Gemini section did not hide its API-key field when collapsed.")
+        geminiDisclosure.tap()
+        XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section did not restore its API-key field when expanded.")
         scrollBackToHittable(apiKey)
         XCTAssertTrue(apiKey.isHittable)
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
@@ -273,12 +272,16 @@ final class AccessibilityAuditTests: XCTestCase {
             "Switch value did not change; initial=\(initialValue), current=\(String(describing: toggle.value))."
         )
 
-        toggle.tap()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()
         let restored = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", initialValue),
             object: toggle
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 5), .completed)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [restored], timeout: 5),
+            .completed,
+            "Switch did not return to its initial value; initial=\(initialValue), current=\(String(describing: toggle.value)), isHittable=\(toggle.isHittable)."
+        )
     }
 
     func testGlowneEkranyPrzyNajwiekszymRozmiarzeTekstu() throws {

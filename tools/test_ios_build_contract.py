@@ -602,11 +602,17 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn('.accessibilityIdentifier("settings.gemini-section")', root_view)
         main_screen_test = ui_tests.split("func testGlowneEkranyMajaDostepneKontrolki()", 1)[1].split("\n    @available", 1)[0]
         self.assertIn('element(identifier: "settings.gemini-section")', main_screen_test)
-        self.assertIn('if geminiCollapsed.evaluate(with: geminiDisclosure)', main_screen_test)
-        self.assertIn('XCTNSPredicateExpectation(predicate: geminiExpanded, object: geminiDisclosure)', main_screen_test)
+        self.assertIn('XCTAssertTrue(apiKey.waitForExistence(timeout: 5)', main_screen_test)
+        self.assertIn('NSPredicate(format: "exists == false")', main_screen_test)
+        self.assertIn('geminiDisclosure.tap()', main_screen_test)
+        self.assertNotIn("geminiCollapsed", main_screen_test)
+        self.assertNotIn("geminiExpanded", main_screen_test)
         self.assertNotIn('app.buttons["Gemini"]', main_screen_test)
         toggle_test = ui_tests.split("func testSystemInstructionToggleIsAccessibleAndResetActionIsGone()", 1)[1].split("\n    func ", 1)[0]
-        self.assertIn('toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()', toggle_test)
+        toggle_tap = 'toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()'
+        self.assertEqual(toggle_test.count(toggle_tap), 2)
+        self.assertIn("current=\\(String(describing: toggle.value))", toggle_test)
+        self.assertIn("isHittable=\\(toggle.isHittable)", toggle_test)
 
         self.assertIn(
             "try app.performAccessibilityAudit { issue in",
