@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Gemini کنکشن: ٹیسٹ نہیں کیا گیا۔ اس اسکرین سے کوئی نیٹ ورک درخواست نہیں کی گئی۔</string>
     <string name="diagnostics_report_heading">تشخیصی لاگ — پڑھنے اور منتخب کرنے کے قابل</string>
     <string name="diagnostics_run_gemini_test">Gemini کنکشن ٹیسٹ کریں</string>
-    <string name="diagnostics_gemini_test_running">Gemini کنکشن چیک ہو رہا ہے اور آوازوں کی فہرست ڈاؤن لوڈ ہو رہی ہے…</string>
+    <string name="diagnostics_gemini_setup_running">Gemini Live کنکشن کی جانچ ہو رہی ہے…</string>
+    <string name="diagnostics_gemini_setup_success">Gemini Live کنکشن کامیابی سے قائم ہو گیا۔</string>
     <string name="diagnostics_gemini_test_no_key">Gemini API کی محفوظ نہیں ہے۔ ٹیسٹ نہیں بھیجا گیا۔</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="one">Gemini کنکشن کام کر رہا ہے۔ %1$d دستیاب آواز ڈاؤن لوڈ ہوئی۔</item><item quantity="other">Gemini کنکشن کام کر رہا ہے۔ %1$d دستیاب آوازیں ڈاؤن لوڈ ہوئیں۔</item></plurals>
     <string name="diagnostics_gemini_test_failed">Gemini ٹیسٹ ناکام ہوا۔ API کی اور انٹرنیٹ کنکشن چیک کریں۔</string>
     <string name="diagnostics_meta_heading">Meta چشمہ</string>
     <string name="diagnostics_meta_unavailable">اس بلڈ میں Meta DAT دستیاب نہیں ہے۔</string>

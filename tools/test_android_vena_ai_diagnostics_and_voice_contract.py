@@ -83,6 +83,9 @@ class AndroidVenaAiDiagnosticsAndVoiceContractTests(unittest.TestCase):
         self.assertNotIn("GeminiVoices.list", method)
         self.assertIn("isGeminiDiagnosticRunning", method)
         self.assertIn("invalidateCompletedGeminiDiagnostic", source)
+        self.assertIn("diagnostics_gemini_setup_running", method)
+        self.assertIn("R.string.diagnostics_gemini_setup_success", method)
+        self.assertNotIn("R.string.call_connected", method)
 
     def test_voice_picker_respects_each_users_installed_engines_and_voices(self):
         catalog = (ROOT / "app/src/main/java/pl/proactivelive/app/LocalTtsCatalog.java").read_text(encoding="utf-8")

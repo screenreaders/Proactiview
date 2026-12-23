@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Подключение к Gemini: не проверялось. С этого экрана сетевой запрос не выполнялся.</string>
     <string name="diagnostics_report_heading">Журнал диагностики — доступен для чтения и выделения</string>
     <string name="diagnostics_run_gemini_test">Проверить подключение к Gemini</string>
-    <string name="diagnostics_gemini_test_running">Проверяем подключение к Gemini и загружаем каталог голосов…</string>
+    <string name="diagnostics_gemini_setup_running">Проверяем подключение Gemini Live…</string>
+    <string name="diagnostics_gemini_setup_success">Подключение Gemini Live успешно установлено.</string>
     <string name="diagnostics_gemini_test_no_key">Ключ API Gemini не сохранён. Запрос не отправлен.</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="one">Подключение к Gemini работает. Загружен %1$d доступный голос.</item><item quantity="few">Подключение к Gemini работает. Загружено %1$d доступных голоса.</item><item quantity="many">Подключение к Gemini работает. Загружено %1$d доступных голосов.</item><item quantity="other">Подключение к Gemini работает. Загружено %1$d доступного голоса.</item></plurals>
     <string name="diagnostics_gemini_test_failed">Не удалось проверить Gemini. Проверьте ключ API и подключение к интернету.</string>
     <string name="diagnostics_meta_heading">Очки Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT недоступен в этой сборке.</string>

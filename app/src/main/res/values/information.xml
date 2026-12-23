@@ -36,12 +36,9 @@
     <string name="diagnostics_key_missing">not configured</string>
     <string name="diagnostics_connection_not_run">Gemini connection: not tested. This screen did not make a network request.</string>
     <string name="diagnostics_run_gemini_test">Test Gemini connection</string>
-    <string name="diagnostics_gemini_test_running">Checking Gemini connection and downloading the voice catalog…</string>
+    <string name="diagnostics_gemini_setup_running">Checking the Gemini Live connection…</string>
+    <string name="diagnostics_gemini_setup_success">Gemini Live connection established.</string>
     <string name="diagnostics_gemini_test_no_key">No Gemini API key is saved. The test was not sent.</string>
-    <plurals name="diagnostics_gemini_test_success">
-        <item quantity="one">Gemini connection works. Downloaded %1$d available voice.</item>
-        <item quantity="other">Gemini connection works. Downloaded %1$d available voices.</item>
-    </plurals>
     <string name="diagnostics_gemini_test_failed">Gemini test failed. Check the API key and internet connection.</string>
     <string name="diagnostics_meta_heading">Meta glasses</string>
     <string name="diagnostics_meta_unavailable">Meta DAT is unavailable in this build.</string>

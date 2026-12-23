@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Gemini 连接：未测试。此屏幕未发出任何网络请求。</string>
     <string name="diagnostics_report_heading">诊断日志 — 可阅读和选择</string>
     <string name="diagnostics_run_gemini_test">测试 Gemini 连接</string>
-    <string name="diagnostics_gemini_test_running">正在检查 Gemini 连接并下载语音目录…</string>
+    <string name="diagnostics_gemini_setup_running">正在检查 Gemini Live 连接…</string>
+    <string name="diagnostics_gemini_setup_success">Gemini Live 连接已成功建立。</string>
     <string name="diagnostics_gemini_test_no_key">未保存 Gemini API 密钥。未发送测试请求。</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="other">Gemini 连接正常。已下载 %1$d 个可用语音。</item></plurals>
     <string name="diagnostics_gemini_test_failed">Gemini 测试失败。请检查 API 密钥和网络连接。</string>
     <string name="diagnostics_meta_heading">Meta 眼镜</string>
     <string name="diagnostics_meta_unavailable">此版本中无法使用 Meta DAT。</string>

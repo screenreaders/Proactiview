@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Gemini कनेक्शन: परीक्षण नहीं किया गया। इस स्क्रीन से कोई नेटवर्क अनुरोध नहीं किया गया।</string>
     <string name="diagnostics_report_heading">निदान लॉग — पढ़ने और चुनने योग्य</string>
     <string name="diagnostics_run_gemini_test">Gemini कनेक्शन जाँचें</string>
-    <string name="diagnostics_gemini_test_running">Gemini कनेक्शन जाँचा जा रहा है और वॉइस कैटलॉग डाउनलोड हो रहा है…</string>
+    <string name="diagnostics_gemini_setup_running">Gemini Live कनेक्शन जाँचा जा रहा है…</string>
+    <string name="diagnostics_gemini_setup_success">Gemini Live कनेक्शन सफलतापूर्वक स्थापित हुआ।</string>
     <string name="diagnostics_gemini_test_no_key">Gemini API कुंजी सेव नहीं है। परीक्षण नहीं भेजा गया।</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="one">Gemini कनेक्शन काम कर रहा है। %1$d उपलब्ध आवाज़ डाउनलोड हुई।</item><item quantity="other">Gemini कनेक्शन काम कर रहा है। %1$d उपलब्ध आवाज़ें डाउनलोड हुईं।</item></plurals>
     <string name="diagnostics_gemini_test_failed">Gemini परीक्षण विफल हुआ। API कुंजी और इंटरनेट कनेक्शन जाँचें।</string>
     <string name="diagnostics_meta_heading">Meta चश्मा</string>
     <string name="diagnostics_meta_unavailable">इस बिल्ड में Meta DAT उपलब्ध नहीं है।</string>

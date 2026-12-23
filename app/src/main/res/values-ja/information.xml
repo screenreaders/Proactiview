@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Gemini 接続: 未テスト。この画面からネットワークリクエストは行われていません。</string>
     <string name="diagnostics_report_heading">診断ログ — 読み取りと選択が可能</string>
     <string name="diagnostics_run_gemini_test">Gemini 接続をテスト</string>
-    <string name="diagnostics_gemini_test_running">Gemini 接続を確認し、音声カタログをダウンロードしています…</string>
+    <string name="diagnostics_gemini_setup_running">Gemini Live 接続を確認しています…</string>
+    <string name="diagnostics_gemini_setup_success">Gemini Live に接続しました。</string>
     <string name="diagnostics_gemini_test_no_key">Gemini API キーが保存されていません。テストは送信されませんでした。</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="other">Gemini に接続できました。利用可能な音声を %1$d 個ダウンロードしました。</item></plurals>
     <string name="diagnostics_gemini_test_failed">Gemini のテストに失敗しました。API キーとインターネット接続を確認してください。</string>
     <string name="diagnostics_meta_heading">Meta グラス</string>
     <string name="diagnostics_meta_unavailable">このビルドでは Meta DAT を利用できません。</string>

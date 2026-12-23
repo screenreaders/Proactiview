@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">اتصال Gemini: لم يُختبر. لم يُجرِ هذا التطبيق طلبًا عبر الشبكة.</string>
     <string name="diagnostics_report_heading">سجل التشخيص — قابل للقراءة والتحديد</string>
     <string name="diagnostics_run_gemini_test">اختبار الاتصال بـ Gemini</string>
-    <string name="diagnostics_gemini_test_running">جارٍ التحقق من اتصال Gemini وتنزيل قائمة الأصوات…</string>
+    <string name="diagnostics_gemini_setup_running">جارٍ التحقق من اتصال Gemini Live…</string>
+    <string name="diagnostics_gemini_setup_success">تم إنشاء اتصال Gemini Live بنجاح.</string>
     <string name="diagnostics_gemini_test_no_key">لم يُحفظ مفتاح Gemini API. لم يُرسل الاختبار.</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="zero">اتصال Gemini يعمل. تم تنزيل %1$d صوت متاح.</item><item quantity="one">اتصال Gemini يعمل. تم تنزيل صوت واحد متاح.</item><item quantity="two">اتصال Gemini يعمل. تم تنزيل صوتين متاحين.</item><item quantity="few">اتصال Gemini يعمل. تم تنزيل %1$d أصوات متاحة.</item><item quantity="many">اتصال Gemini يعمل. تم تنزيل %1$d صوتًا متاحًا.</item><item quantity="other">اتصال Gemini يعمل. تم تنزيل %1$d صوت متاح.</item></plurals>
     <string name="diagnostics_gemini_test_failed">فشل اختبار Gemini. تحقّق من مفتاح API والاتصال بالإنترنت.</string>
     <string name="diagnostics_meta_heading">نظارات Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT غير متاح في هذا الإصدار.</string>

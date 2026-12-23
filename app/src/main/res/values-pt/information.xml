@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Conexão do Gemini: não testada. Nenhuma solicitação de rede foi feita nesta tela.</string>
     <string name="diagnostics_report_heading">Registo de diagnóstico — legível e selecionável</string>
     <string name="diagnostics_run_gemini_test">Testar ligação ao Gemini</string>
-    <string name="diagnostics_gemini_test_running">A verificar a ligação ao Gemini e a transferir o catálogo de vozes…</string>
+    <string name="diagnostics_gemini_setup_running">A verificar a ligação ao Gemini Live…</string>
+    <string name="diagnostics_gemini_setup_success">Ligação ao Gemini Live estabelecida com sucesso.</string>
     <string name="diagnostics_gemini_test_no_key">Não existe uma chave API do Gemini guardada. O teste não foi enviado.</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="one">A ligação ao Gemini funciona. Foi transferida %1$d voz disponível.</item><item quantity="other">A ligação ao Gemini funciona. Foram transferidas %1$d vozes disponíveis.</item><item quantity="many">A ligação ao Gemini funciona. Foram transferidas %1$d vozes disponíveis.</item></plurals>
     <string name="diagnostics_gemini_test_failed">O teste do Gemini falhou. Verifique a chave API e a ligação à Internet.</string>
     <string name="diagnostics_meta_heading">Óculos Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT não está disponível nesta versão.</string>

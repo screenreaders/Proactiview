@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Gemini-Verbindung: nicht getestet. Von diesem Bildschirm wurde keine Netzwerkanfrage gesendet.</string>
     <string name="diagnostics_report_heading">Diagnoseprotokoll — lesbar und markierbar</string>
     <string name="diagnostics_run_gemini_test">Gemini-Verbindung testen</string>
-    <string name="diagnostics_gemini_test_running">Gemini-Verbindung wird geprüft und der Sprachkatalog wird heruntergeladen…</string>
+    <string name="diagnostics_gemini_setup_running">Gemini-Live-Verbindung wird geprüft…</string>
+    <string name="diagnostics_gemini_setup_success">Gemini-Live-Verbindung erfolgreich hergestellt.</string>
     <string name="diagnostics_gemini_test_no_key">Es ist kein Gemini-API-Schlüssel gespeichert. Der Test wurde nicht gesendet.</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="one">Gemini-Verbindung funktioniert. %1$d verfügbare Stimme heruntergeladen.</item><item quantity="other">Gemini-Verbindung funktioniert. %1$d verfügbare Stimmen heruntergeladen.</item></plurals>
     <string name="diagnostics_gemini_test_failed">Gemini-Test fehlgeschlagen. Prüfe den API-Schlüssel und die Internetverbindung.</string>
     <string name="diagnostics_meta_heading">Meta-Brille</string>
     <string name="diagnostics_meta_unavailable">Meta DAT ist in diesem Build nicht verfügbar.</string>

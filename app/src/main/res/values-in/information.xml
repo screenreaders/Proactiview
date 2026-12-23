@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Koneksi Gemini: belum diuji. Tidak ada permintaan jaringan yang dibuat dari layar ini.</string>
     <string name="diagnostics_report_heading">Log diagnostik — dapat dibaca dan dipilih</string>
     <string name="diagnostics_run_gemini_test">Uji koneksi Gemini</string>
-    <string name="diagnostics_gemini_test_running">Memeriksa koneksi Gemini dan mengunduh katalog suara…</string>
+    <string name="diagnostics_gemini_setup_running">Memeriksa koneksi Gemini Live…</string>
+    <string name="diagnostics_gemini_setup_success">Koneksi Gemini Live berhasil dibuat.</string>
     <string name="diagnostics_gemini_test_no_key">Kunci API Gemini belum disimpan. Tes tidak dikirim.</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="other">Koneksi Gemini berfungsi. %1$d suara yang tersedia diunduh.</item></plurals>
     <string name="diagnostics_gemini_test_failed">Tes Gemini gagal. Periksa kunci API dan koneksi internet.</string>
     <string name="diagnostics_meta_heading">Kacamata Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT tidak tersedia dalam build ini.</string>

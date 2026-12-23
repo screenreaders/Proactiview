@@ -741,7 +741,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         if (isGeminiDiagnosticRunning) return;
         isGeminiDiagnosticRunning = true;
         diagnosticsGeminiStatus = getString(keys.hasKey()
-                ? R.string.diagnostics_gemini_test_running : R.string.diagnostics_gemini_test_no_key);
+                ? R.string.diagnostics_gemini_setup_running : R.string.diagnostics_gemini_test_no_key);
         if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
         if (!keys.hasKey()) {
             isGeminiDiagnosticRunning = false;
@@ -761,7 +761,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             main.post(() -> {
                 isGeminiDiagnosticRunning = false;
                 diagnosticsGeminiStatus = success
-                        ? getResources().getQuantityString(R.plurals.diagnostics_gemini_test_success, 1, 1)
+                        ? getString(R.string.diagnostics_gemini_setup_success)
                         : getString(R.string.diagnostics_gemini_test_failed);
                 if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
                 if (diagnosticsReportView != null) diagnosticsReportView.setText(buildDiagnosticsReport());

@@ -36,9 +36,9 @@
     <string name="diagnostics_connection_not_run">Gemini সংযোগ: পরীক্ষা করা হয়নি। এই স্ক্রিন থেকে কোনো নেটওয়ার্ক অনুরোধ করা হয়নি।</string>
     <string name="diagnostics_report_heading">ডায়াগনস্টিক লগ — পড়া ও নির্বাচন করা যায়</string>
     <string name="diagnostics_run_gemini_test">Gemini সংযোগ পরীক্ষা করুন</string>
-    <string name="diagnostics_gemini_test_running">Gemini সংযোগ পরীক্ষা করা হচ্ছে এবং ভয়েস ক্যাটালগ ডাউনলোড হচ্ছে…</string>
+    <string name="diagnostics_gemini_setup_running">Gemini Live সংযোগ পরীক্ষা করা হচ্ছে…</string>
+    <string name="diagnostics_gemini_setup_success">Gemini Live সংযোগ সফলভাবে স্থাপন হয়েছে।</string>
     <string name="diagnostics_gemini_test_no_key">Gemini API কী সংরক্ষিত নেই। পরীক্ষা পাঠানো হয়নি।</string>
-    <plurals name="diagnostics_gemini_test_success"><item quantity="one">Gemini সংযোগ কাজ করছে। %1$dটি উপলভ্য কণ্ঠ ডাউনলোড হয়েছে।</item><item quantity="other">Gemini সংযোগ কাজ করছে। %1$dটি উপলভ্য কণ্ঠ ডাউনলোড হয়েছে।</item></plurals>
     <string name="diagnostics_gemini_test_failed">Gemini পরীক্ষা ব্যর্থ হয়েছে। API কী এবং ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
     <string name="diagnostics_meta_heading">Meta চশমা</string>
     <string name="diagnostics_meta_unavailable">এই বিল্ডে Meta DAT উপলভ্য নয়।</string>

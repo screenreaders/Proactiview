@@ -36,14 +36,9 @@
     <string name="diagnostics_key_missing">nieskonfigurowany</string>
     <string name="diagnostics_connection_not_run">Połączenie z Gemini: nieprzetestowane. Ten ekran nie wysłał żądania sieciowego.</string>
     <string name="diagnostics_run_gemini_test">Przetestuj połączenie z Gemini</string>
-    <string name="diagnostics_gemini_test_running">Sprawdzam połączenie z Gemini i pobieram katalog głosów…</string>
+    <string name="diagnostics_gemini_setup_running">Sprawdzam połączenie Gemini Live…</string>
+    <string name="diagnostics_gemini_setup_success">Połączenie Gemini Live zostało nawiązane.</string>
     <string name="diagnostics_gemini_test_no_key">Brak zapisanego klucza API Gemini. Test nie został wysłany.</string>
-    <plurals name="diagnostics_gemini_test_success">
-        <item quantity="one">Połączenie z Gemini działa. Pobrano %1$d dostępny głos.</item>
-        <item quantity="few">Połączenie z Gemini działa. Pobrano %1$d dostępne głosy.</item>
-        <item quantity="many">Połączenie z Gemini działa. Pobrano %1$d dostępnych głosów.</item>
-        <item quantity="other">Połączenie z Gemini działa. Pobrano %1$d dostępnego głosu.</item>
-    </plurals>
     <string name="diagnostics_gemini_test_failed">Test Gemini nie powiódł się. Sprawdź klucz API i połączenie z internetem.</string>
     <string name="diagnostics_meta_heading">Okulary Meta</string>
     <string name="diagnostics_meta_unavailable">Meta DAT jest niedostępny w tej wersji aplikacji.</string>
