@@ -399,11 +399,12 @@ Weryfikacja inventory/contract: odczytano bieżący kod Android/iOS i powiązane
 
 ## Bieżący checkpoint — kandydat Android/iOS Meta, 23.12.2026
 
-- Źródło lokalne: gałąź `feat/meta-wearables-dat`, baza `55e2035151fbd65123126827d77b39346e1676fd`, zgodna z `origin` przed kolejnym commitem. W worktree są niezacommitowane zmiany Android/iOS i wspólnego C core; nieśledzone `.hermes/`, `app/.cxx/` i logi JVM zostają poza publikacją.
-- Hostowy Python discovery po bieżących zmianach: 181/181 PASS. Android Gradle `testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleDebugAndroidTest`, `connectedDebugAndroidTest` zakończył się `BUILD SUCCESSFUL`; poprzedni odczyt raportów wykazał unit 73/73 i instrumented 14/14. Lint ma dwa historyczne `UnusedResources` warnings. APK debug `app/build/outputs/apk/debug/app-debug.apk`: 24 279 093 B, SHA-256 `86b64e9ac980aa0885e5e49f290d2e9737706672c3d21076c296a66a969ccd63`, package `info.screenreaders.vena`, versionCode 33, versionName `0.1.19+build.19`, target SDK 35, arm64-v8a; podpis debug v2 zweryfikowany.
-- Androidowy multi-key path ma testy kontraktowe i jednostkowe, a emulatorowe testy importu, keyringu i failoveru były wcześniej zielone; bieżący pełny Gradle rerun także zakończył się sukcesem. To nie jest odbiór fizycznego urządzenia ani finalna para artefaktów.
-- Najnowszy zdalny iOS run `51182602131` przypięty do bazowego SHA `55e2035151fbd65123126827d77b39346e1676fd` zakończył się `failure`, bez końcowego IPA. Lokalne zmiany po tym SHA nie mają jeszcze Apple XCTest/build. Zgoda na publikację i Actions obejmuje tę naprawę; publiczny `screenreaders/vena-ai` oraz standardowy runner `macos-26-intel` zostały odczytowo potwierdzone.
-- Następne bramki: zakończyć przegląd i lokalne testy dokładnego manifestu, wypchnąć tylko dozwolony zestaw plików, śledzić run dla nowego SHA, pobrać i zweryfikować IPA z jego artefaktu, a następnie odświeżyć status parytetu i pozostałych nieodebranych testów. Fizyczny iPhone/okulary pozostają osobnym odbiorem.
+- Kandydata kodowego obejmują commity `1d3dfabae167e8ffa5793b48c57550a864100fcd` i `be4f929cebbc649d7e2eddcab7384b61e6b7b51e` na `feat/meta-wearables-dat`; origin potwierdza drugi SHA jako czubek. Build mobilny: `0.1.20`, build 20, Android versionCode 34.
+- Pełny hostowy Python suite: 193/193 PASS po poprawkach diagnostyki oraz ponownie 193/193 po zmianie wersji. Android `:app:testDebugUnitTest --rerun-tasks`: BUILD SUCCESSFUL, app 77/77 oraz meta-wearables 23/23, bez failures/errors/skips; nowy test lokalnego Gemini WebSocket potwierdził oczekiwanie `setupComplete` bez wysyłania mediów.
+- Android `:app:assembleDebug --rerun-tasks` dla build 20 jest w toku w tle; APK, metadane i SHA-256 nieodebrane. Nieśledzonych `.hermes/`, `app/.cxx/` i logów JVM nie publikować ani nie usuwać.
+- iOS run `51276839183` dla dokładnego SHA `be4f929cebbc649d7e2eddcab7384b61e6b7b51e` ma status `queued`; trwa watcher workflow. Poprzedni run na SHA `1d3dfaba...` otrzymał prośbę o anulowanie. Run `51266183341` wskazał błąd kompilacji `PortableSettings.isValidAPIKey` przed testami; binding został naprawiony lokalnie i hostowy kontrakt przeszedł, lecz wynik Apple CI dla build 20 nie jest jeszcze znany.
+- Brak końcowej IPA oraz APK dla tego samego SHA/kandydata. Starsze paczki nie obejmują wszystkich obecnych zmian. Fizycznego odbioru iPhone/okularów nie wykonano; `socket.send` ani lokalne liczniki nie dowodzą odbioru/percepcji klatki przez Gemini.
+- Wspólny C core, Android/iOS keyring i katalog modeli opisano we wcześniejszych commitach, ale ten checkpoint nie ogłasza odbioru wszystkich dziesięciu zmian ani parytetu fizycznego; pozostałe wymagania trzeba rozliczyć według produkcyjnych call chainów i dowodów końcowych buildów.
 
 ## Diagnostyka iOS, granica klatek i bieżąca weryfikacja — 22.12.2026
 
@@ -411,8 +412,7 @@ Weryfikacja inventory/contract: odczytano bieżący kod Android/iOS i powiązane
 - `tools.test_ios_diagnostics_contract`: 9/9 PASS. Pełny hostowy zestaw `python3 -m unittest discover -s tools -p 'test_*.py' -q`: 150/150 PASS, w tym failover Gemini 4/4; `git diff --check` PASS. To kontrakty Python/source, nie XCTest ani kompilacja Swift.
 - Niezależny, read-only przegląd przyrostowy sześciu plików diagnostyki potwierdził zgodność ich sum SHA-256 i nie znalazł błędu blokującego; recenzent nie uruchamiał testów ani kompilacji.
 - Umowa FPS sprawdza kolejność polityki limitu przed timestampem w obu źródłach kamery oraz politykę przed lokalnym `send(item.data)` i timestamp po send w Gemini transport. Nie dowodzi odbioru klatki przez serwer ani działania na urządzeniu.
-- Bieżące poprawki nie mają jeszcze odbioru Apple CI/IPA. WSL nie ma `swift`, `swiftc` ani `xcodebuild`. Ostatni dostępny run `51014121653` dotyczy SHA `23e1ae2e61172a0c0f3c9d1f2089842c1ca0c0fe`: testy, archive i package przeszły, ale upload IPA zakończył się timeoutem. Z runu pozostał artefakt logów XCTest `PROACTIVIEW-META-xctest-logs-51014121653` (4 425 060 B), bez IPA; run nie potwierdza nowych, lokalnych zmian. Po zatwierdzonym pushu sprawdzić nowy run i dokładny artefakt.
-- Nie wykonano odbioru na fizycznym iPhonie ani okularach. Lokalny send i hostowe kontrakty pozostają dowodem wyłącznie kolejności w kodzie; fizyczny tor i serwerowy ACK są niepotwierdzone.
+- WSL nie ma `swift`, `swiftc` ani `xcodebuild`; bieżący test XCTest i archive mogą zostać zweryfikowane wyłącznie w Apple CI. Fizyczny iPhone i okulary pozostają osobnym odbiorem.
 
 ## Rejestracja iOS po zgłoszeniu builda 14
 
