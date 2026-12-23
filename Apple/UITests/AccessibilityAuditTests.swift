@@ -71,7 +71,7 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.description").exists)
 
         ustawienia.tap()
-        let apiKey = app.secureTextFields["settings.api-key"]
+        let apiKey = element(identifier: "settings.api-key")
         if !apiKey.exists {
             let geminiDisclosure = app.buttons["Gemini"]
             XCTAssertTrue(geminiDisclosure.waitForExistence(timeout: 5))
@@ -260,7 +260,11 @@ final class AccessibilityAuditTests: XCTestCase {
             predicate: NSPredicate(format: "value != %@", initialValue),
             object: toggle
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [changed], timeout: 5),
+            .completed,
+            "Switch value did not change; initial=\(initialValue), current=\(String(describing: toggle.value))."
+        )
 
         toggle.tap()
         let restored = XCTNSPredicateExpectation(
