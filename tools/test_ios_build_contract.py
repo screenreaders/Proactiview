@@ -599,6 +599,14 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
 
         self.assertIn('app.tabBars.buttons["Ustawienia"]', ui_tests)
         self.assertIn("app.descendants(matching: .any)", ui_tests)
+        self.assertIn('.accessibilityIdentifier("settings.gemini-section")', root_view)
+        main_screen_test = ui_tests.split("func testGlowneEkranyMajaDostepneKontrolki()", 1)[1].split("\n    @available", 1)[0]
+        self.assertIn('element(identifier: "settings.gemini-section")', main_screen_test)
+        self.assertIn('if geminiCollapsed.evaluate(with: geminiDisclosure)', main_screen_test)
+        self.assertIn('XCTNSPredicateExpectation(predicate: geminiExpanded, object: geminiDisclosure)', main_screen_test)
+        self.assertNotIn('app.buttons["Gemini"]', main_screen_test)
+        toggle_test = ui_tests.split("func testSystemInstructionToggleIsAccessibleAndResetActionIsGone()", 1)[1].split("\n    func ", 1)[0]
+        self.assertIn('toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()', toggle_test)
 
         self.assertIn(
             "try app.performAccessibilityAudit { issue in",

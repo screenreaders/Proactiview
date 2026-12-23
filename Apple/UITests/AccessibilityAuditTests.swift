@@ -72,10 +72,17 @@ final class AccessibilityAuditTests: XCTestCase {
 
         ustawienia.tap()
         let apiKey = element(identifier: "settings.api-key")
-        if !apiKey.exists {
-            let geminiDisclosure = app.buttons["Gemini"]
-            XCTAssertTrue(geminiDisclosure.waitForExistence(timeout: 5))
+        let geminiDisclosure = element(identifier: "settings.gemini-section")
+        XCTAssertTrue(geminiDisclosure.waitForExistence(timeout: 5))
+        let geminiExpanded = NSPredicate(format: "value == %@", "1")
+        let geminiCollapsed = NSPredicate(format: "value == %@", "0")
+        if geminiCollapsed.evaluate(with: geminiDisclosure) {
+            XCTAssertTrue(geminiDisclosure.isHittable)
             geminiDisclosure.tap()
+            let expanded = XCTNSPredicateExpectation(predicate: geminiExpanded, object: geminiDisclosure)
+            XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 5), .completed)
+        } else {
+            XCTAssertTrue(geminiExpanded.evaluate(with: geminiDisclosure), "Gemini disclosure has unexpected accessibility state: \(geminiDisclosure.debugDescription)")
         }
         XCTAssertTrue(apiKey.waitForExistence(timeout: 5))
         scrollBackToHittable(apiKey)
@@ -255,7 +262,7 @@ final class AccessibilityAuditTests: XCTestCase {
             XCTFail("The system-instruction switch has no accessible value.")
             return
         }
-        toggle.tap()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()
         let changed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value != %@", initialValue),
             object: toggle
