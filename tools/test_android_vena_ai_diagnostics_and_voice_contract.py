@@ -76,6 +76,14 @@ class AndroidVenaAiDiagnosticsAndVoiceContractTests(unittest.TestCase):
         self.assertIn("diagnostics_run_gemini_test", body)
         self.assertIn("runGeminiConnectionDiagnostic", body)
 
+    def test_gemini_diagnostic_uses_live_setup_and_reentry_resets_only_finished_status(self):
+        source = MAIN.read_text(encoding="utf-8")
+        method = source.split("private void runGeminiConnectionDiagnostic()", 1)[1].split("private String diagnosticsCameraSummary", 1)[0]
+        self.assertIn("GeminiLive.setupDiagnostic", method)
+        self.assertNotIn("GeminiVoices.list", method)
+        self.assertIn("isGeminiDiagnosticRunning", method)
+        self.assertIn("invalidateCompletedGeminiDiagnostic", source)
+
     def test_voice_picker_respects_each_users_installed_engines_and_voices(self):
         catalog = (ROOT / "app/src/main/java/pl/proactivelive/app/LocalTtsCatalog.java").read_text(encoding="utf-8")
         model = (ROOT / "app/src/main/java/pl/proactivelive/app/InstalledTtsCatalog.java").read_text(encoding="utf-8")

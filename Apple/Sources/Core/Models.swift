@@ -55,6 +55,13 @@ struct PortableSettings: Codable, Equatable, Sendable {
     var friendlyCaptureNames: Bool?
     var captureNameDateTime: Bool?
 
+    static func isValidAPIKey(_ value: String) -> Bool {
+        let bytes = Array(value.utf8)
+        return bytes.withUnsafeBufferPointer { buffer in
+            vena_archive_api_key_valid(buffer.baseAddress, buffer.count) == 1
+        }
+    }
+
     init(
         apiKey: String? = nil,
         voice: String? = nil,
@@ -128,7 +135,7 @@ struct PortableArchive: Codable, Equatable, Sendable {
               prompts.keys.allSatisfy({ Self.isSupportedLanguageCode($0) }) else {
             throw ArchiveError.invalidSettings
         }
-        if let apiKey = settings.apiKey, !Self.isValidAPIKey(apiKey) {
+        if let apiKey = settings.apiKey, !PortableSettings.isValidAPIKey(apiKey) {
             throw ArchiveError.invalidSettings
         }
     }
@@ -137,13 +144,6 @@ struct PortableArchive: Codable, Equatable, Sendable {
         let bytes = Array(value.utf8)
         return bytes.withUnsafeBufferPointer { buffer in
             vena_archive_language_supported(buffer.baseAddress, buffer.count) == 1
-        }
-    }
-
-    static func isValidAPIKey(_ value: String) -> Bool {
-        let bytes = Array(value.utf8)
-        return bytes.withUnsafeBufferPointer { buffer in
-            vena_archive_api_key_valid(buffer.baseAddress, buffer.count) == 1
         }
     }
 

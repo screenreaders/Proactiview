@@ -81,6 +81,30 @@ class IOSDiagnosticsContractTests(unittest.TestCase):
         ):
             self.assertIn(name, tests)
 
+    def test_device_diagnostics_are_invalidated_on_return_without_clearing_running(self):
+        diagnostics_view = self.root_view.split("struct DiagnosticsView", 1)[1]
+        on_appear = diagnostics_view.split(".onAppear {", 1)[1].split(
+            ".onChange(of: scenePhase)", 1
+        )[0]
+        active_phase = diagnostics_view.split(".onChange(of: scenePhase)", 1)[1].split(
+            "#if canImport(MWDATCore) && canImport(MWDATCamera)", 1
+        )[0]
+        self.assertIn("model.invalidateDeviceDiagnosticResults()", on_appear)
+        self.assertIn("model.invalidateDeviceDiagnosticResults()", active_phase)
+
+        invalidation = self.app_model.split("func invalidateDeviceDiagnosticResults()", 1)[1].split(
+            "func runPhoneCameraDiagnostic()", 1
+        )[0]
+        for name in (
+            "phoneCameraDiagnostic.resetIfNotRunning()",
+            "microphoneDiagnostic.resetIfNotRunning()",
+            "geminiConnectionDiagnostic.resetIfNotRunning()",
+        ):
+            self.assertIn(name, invalidation)
+        status = (ROOT / "Apple/Sources/Core/DiagnosticTestStatus.swift").read_text(encoding="utf-8")
+        self.assertIn("mutating func resetIfNotRunning()", status)
+        self.assertIn("guard state != .running else { return }", status)
+
     def test_run_all_executes_three_device_diagnostics(self):
         runner = self.root_view.split("private func runAllDiagnosticTests()", 1)[1].split("private func refreshSystemPermissionStatuses", 1)[0]
         meta = runner.split("#if canImport(MWDATCore) && canImport(MWDATCamera)", 1)[1]

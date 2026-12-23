@@ -21,6 +21,23 @@ private final class DiagnosticProbeSequence {
     }
 }
 
+@MainActor
+private final class DiagnosticProbeGate {
+    private var continuation: CheckedContinuation<DiagnosticTestState, Never>?
+
+    func wait(started: @escaping () -> Void) async -> DiagnosticTestState {
+        await withCheckedContinuation { continuation in
+            self.continuation = continuation
+            started()
+        }
+    }
+
+    func finish(_ result: DiagnosticTestState) {
+        continuation?.resume(returning: result)
+        continuation = nil
+    }
+}
+
 private actor DiagnosticProbeCallRecorder {
     private var recorded: [String] = []
 
@@ -85,6 +102,52 @@ final class DeviceDiagnosticsExecutionTests: XCTestCase {
         XCTAssertEqual(model.geminiConnectionDiagnostic.state, .success)
         XCTAssertEqual(model.phoneCameraDiagnostic.state, .notRun)
         XCTAssertEqual(model.microphoneDiagnostic.state, .notRun)
+    }
+
+    func testReturningToDiagnosticsClearsCompletedResultsAndTimestamps() async {
+        let model = AppModel(diagnosticProbeOverrides: DeviceDiagnosticProbeOverrides(
+            phoneCamera: { .success },
+            microphone: { .permissionRequired },
+            geminiConnection: { .failure }
+        ))
+        await model.runPhoneCameraDiagnostic()
+        await model.runMicrophoneDiagnostic()
+        await model.runGeminiConnectionDiagnostic()
+        XCTAssertEqual(model.phoneCameraDiagnostic.state, .success)
+        XCTAssertNotNil(model.phoneCameraDiagnostic.startedAt)
+        XCTAssertEqual(model.microphoneDiagnostic.state, .permissionRequired)
+        XCTAssertEqual(model.geminiConnectionDiagnostic.state, .failure)
+
+        model.invalidateDeviceDiagnosticResults()
+
+        XCTAssertEqual(model.phoneCameraDiagnostic.state, .notRun)
+        XCTAssertNil(model.phoneCameraDiagnostic.startedAt)
+        XCTAssertEqual(model.microphoneDiagnostic.state, .notRun)
+        XCTAssertNil(model.microphoneDiagnostic.startedAt)
+        XCTAssertEqual(model.geminiConnectionDiagnostic.state, .notRun)
+        XCTAssertNil(model.geminiConnectionDiagnostic.startedAt)
+    }
+
+    func testReturningToDiagnosticsPreservesAnInFlightTest() async {
+        let started = expectation(description: "diagnostic probe started")
+        let gate = DiagnosticProbeGate()
+        let model = AppModel(diagnosticProbeOverrides: DeviceDiagnosticProbeOverrides(
+            phoneCamera: { await gate.wait { started.fulfill() } },
+            microphone: { .success },
+            geminiConnection: { .success }
+        ))
+        let task = Task { await model.runPhoneCameraDiagnostic() }
+        await fulfillment(of: [started], timeout: 1)
+        XCTAssertEqual(model.phoneCameraDiagnostic.state, .running)
+        let startTime = model.phoneCameraDiagnostic.startedAt
+
+        model.invalidateDeviceDiagnosticResults()
+
+        XCTAssertEqual(model.phoneCameraDiagnostic.state, .running)
+        XCTAssertEqual(model.phoneCameraDiagnostic.startedAt, startTime)
+        gate.finish(.success)
+        await task.value
+        XCTAssertEqual(model.phoneCameraDiagnostic.state, .success)
     }
 
     func testRunAllExecutesEachDiagnosticProbeOnceInOrder() async {

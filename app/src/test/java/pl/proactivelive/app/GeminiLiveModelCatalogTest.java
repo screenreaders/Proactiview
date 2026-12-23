@@ -66,6 +66,32 @@ public final class GeminiLiveModelCatalogTest {
         }
     }
 
+    @Test
+    public void liveSetupDiagnosticWaitsForSetupCompleteWithoutSendingMedia() throws Exception {
+        MockWebServer server = new MockWebServer();
+        java.util.concurrent.atomic.AtomicInteger setupMessages = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger mediaMessages = new java.util.concurrent.atomic.AtomicInteger();
+        server.enqueue(new MockResponse().withWebSocketUpgrade(new okhttp3.WebSocketListener() {
+            @Override public void onMessage(okhttp3.WebSocket socket, String text) {
+                try {
+                    org.json.JSONObject message = new org.json.JSONObject(text);
+                    if (message.has("setup")) {
+                        setupMessages.incrementAndGet();
+                        socket.send("{\"setupComplete\":{}}");
+                    }
+                    else mediaMessages.incrementAndGet();
+                } catch (org.json.JSONException malformed) { socket.close(1003, "invalid test message"); }
+            }
+        }));
+        server.start();
+        try {
+            assertEquals(GeminiLive.DiagnosticResult.SETUP_COMPLETE, GeminiLive.setupDiagnostic(
+                    new OkHttpClient(), server.url("/ws"), List.of("synthetic_key"), 2, TimeUnit.SECONDS));
+            assertEquals(1, setupMessages.get());
+            assertEquals(0, mediaMessages.get());
+        } finally { server.shutdown(); }
+    }
+
     private static MockResponse json(String body) {
         return new MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body);
     }

@@ -298,7 +298,12 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         controller = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")
         self.assertIn("checkCameraPermissionStatus", integration)
         self.assertIn("Wearables.checkPermissionStatus(Permission.CAMERA)", controller)
-        self.assertIn("if (screen == Screen.DIAGNOSTICS) refreshMetaCameraPermissionStatus()", android)
+        self.assertIn("if (screen == Screen.DIAGNOSTICS) {", android)
+        self.assertIn("invalidateCompletedGeminiDiagnostic();", android)
+        self.assertIn("refreshMetaCameraPermissionStatus();", android)
+        resume = android.split("protected void onPostResume()", 1)[1].split("private void checkForUpdate()", 1)[0]
+        self.assertIn("if (screen == Screen.DIAGNOSTICS)", resume)
+        self.assertIn("refreshMetaCameraPermissionStatus()", resume)
         copy = android.split("private void copyDiagnosticsReport()", 1)[1].split("private void copyDiagnosticsReportToClipboard", 1)[0]
         self.assertIn("integration.checkCameraPermissionStatus", copy)
         self.assertIn("metaCameraPermissionStatus == null", android)

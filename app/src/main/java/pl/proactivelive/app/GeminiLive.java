@@ -26,6 +26,82 @@ import okio.ByteString;
 final class GeminiLive {
     private static final String ENDPOINT = "https://generativelanguage.googleapis.com/ws/"
             + "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+
+    enum DiagnosticResult { SETUP_COMPLETE, BILLING_REJECTED, FAILED, TIMEOUT }
+
+    static HttpUrl diagnosticEndpoint() { return HttpUrl.get(ENDPOINT); }
+
+    static DiagnosticResult setupDiagnostic(OkHttpClient client, HttpUrl endpoint, List<String> keys,
+            long timeout, TimeUnit unit) {
+        if (keys == null || keys.isEmpty() || timeout <= 0) return DiagnosticResult.FAILED;
+        long deadline = System.nanoTime() + unit.toNanos(timeout);
+        for (String key : keys) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) return DiagnosticResult.TIMEOUT;
+            DiagnosticAttempt attempt = runDiagnosticAttempt(client, endpoint, key, remaining, TimeUnit.NANOSECONDS);
+            if (attempt.result == DiagnosticResult.SETUP_COMPLETE
+                    || attempt.result == DiagnosticResult.BILLING_REJECTED
+                    || attempt.result == DiagnosticResult.TIMEOUT) return attempt.result;
+            if (attempt.httpCode != 401 && attempt.httpCode != 403) return DiagnosticResult.FAILED;
+        }
+        return DiagnosticResult.FAILED;
+    }
+
+    private record DiagnosticAttempt(DiagnosticResult result, int httpCode) { }
+
+    private static DiagnosticAttempt runDiagnosticAttempt(OkHttpClient client, HttpUrl endpoint, String key,
+            long timeout, TimeUnit unit) {
+        java.util.concurrent.CountDownLatch completed = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicReference<DiagnosticResult> result =
+                new java.util.concurrent.atomic.AtomicReference<>(DiagnosticResult.FAILED);
+        java.util.concurrent.atomic.AtomicInteger attemptHttpCode = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<WebSocket> socketRef = new java.util.concurrent.atomic.AtomicReference<>();
+        Request request = new Request.Builder().url(endpoint.newBuilder().setQueryParameter("key", key).build()).build();
+        WebSocket socket = client.newWebSocket(request, new WebSocketListener() {
+            @Override public void onOpen(WebSocket webSocket, Response response) {
+                try {
+                    webSocket.send(setup(GeminiAPIKeyValidator.REQUIRED_MODEL_ID, "", "", null, false).toString());
+                } catch (RuntimeException error) {
+                    completed.countDown();
+                }
+            }
+            @Override public void onMessage(WebSocket webSocket, String text) {
+                try {
+                    JSONObject message = new JSONObject(text);
+                    if (message.has("setupComplete")) {
+                        result.set(DiagnosticResult.SETUP_COMPLETE);
+                        completed.countDown();
+                    } else if (message.has("error")) {
+                        JSONObject error = message.optJSONObject("error");
+                        int code = error == null ? 0 : error.optInt("code");
+                        result.set(code == 402 ? DiagnosticResult.BILLING_REJECTED : DiagnosticResult.FAILED);
+                        completed.countDown();
+                    }
+                } catch (JSONException | RuntimeException ignored) {
+                    completed.countDown();
+                }
+            }
+            @Override public void onFailure(WebSocket webSocket, Throwable error, Response response) {
+                if (response != null) {
+                    int code = response.code();
+                    if (code == 402) result.set(DiagnosticResult.BILLING_REJECTED);
+                    attemptHttpCode.set(code);
+                }
+                completed.countDown();
+            }
+        });
+        socketRef.set(socket);
+        try {
+            if (!completed.await(timeout, unit)) return new DiagnosticAttempt(DiagnosticResult.TIMEOUT, 0);
+            return new DiagnosticAttempt(result.get(), attemptHttpCode.get());
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return new DiagnosticAttempt(DiagnosticResult.FAILED, 0);
+        } finally {
+            WebSocket opened = socketRef.get();
+            if (opened != null) opened.cancel();
+        }
+    }
     private static final int HISTORY_CHAR_LIMIT = 48_000;
     private static final String SET_DEVICE_LIGHT = "set_device_light";
     private static final String END_CALL = "end_call";

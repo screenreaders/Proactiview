@@ -33,4 +33,10 @@ struct DiagnosticTestStatus: Equatable, Sendable {
         guard finalState != .notRun, finalState != .running else { return }
         state = finalState
     }
+
+    mutating func resetIfNotRunning() {
+        guard state != .running else { return }
+        state = .notRun
+        startedAt = nil
+    }
 }

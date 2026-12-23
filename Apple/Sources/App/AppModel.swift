@@ -363,6 +363,12 @@ final class AppModel: ObservableObject {
 #endif
     }
 
+    func invalidateDeviceDiagnosticResults() {
+        phoneCameraDiagnostic.resetIfNotRunning()
+        microphoneDiagnostic.resetIfNotRunning()
+        geminiConnectionDiagnostic.resetIfNotRunning()
+    }
+
     func runPhoneCameraDiagnostic() async {
         if let probe = diagnosticProbeOverrides?.phoneCamera {
             await runInjectedDiagnostic(probe, kind: .phoneCamera)

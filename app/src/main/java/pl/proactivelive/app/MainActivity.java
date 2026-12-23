@@ -200,6 +200,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private TextView diagnosticsReportView;
     private Button diagnosticsGeminiTest;
     private String diagnosticsGeminiStatus = "";
+    private boolean isGeminiDiagnosticRunning;
     private Boolean metaCameraPermissionStatus;
     private long metaCameraPermissionCheckGeneration;
     private CameraFeed diagnosticCameraFeed;
@@ -416,7 +417,10 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         applyScreenConsent();
         if (callPermissionsReady) connect();
         processShortcut();
-        if (screen == Screen.DIAGNOSTICS) refreshMetaCameraPermissionStatus();
+        if (screen == Screen.DIAGNOSTICS) {
+            invalidateCompletedGeminiDiagnostic();
+            refreshMetaCameraPermissionStatus();
+        }
     }
 
     private void checkForUpdate() {
@@ -666,6 +670,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     }
 
     private void showDiagnostics() {
+        invalidateCompletedGeminiDiagnostic();
         screen(Screen.DIAGNOSTICS, R.string.diagnostics, true);
         add(content, heading(R.string.diagnostics_permissions_heading, 20), 8);
         String permissionGranted = getString(R.string.diagnostics_permission_granted);
@@ -733,27 +738,54 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     }
 
     private void runGeminiConnectionDiagnostic() {
+        if (isGeminiDiagnosticRunning) return;
+        isGeminiDiagnosticRunning = true;
         diagnosticsGeminiStatus = getString(keys.hasKey()
                 ? R.string.diagnostics_gemini_test_running : R.string.diagnostics_gemini_test_no_key);
         if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
         if (!keys.hasKey()) {
+            isGeminiDiagnosticRunning = false;
             if (diagnosticsGeminiTest != null) diagnosticsGeminiTest.setEnabled(true);
             return;
         }
-        load(voiceRequests, () -> GeminiVoices.list(keys.read(), voiceCache), voices -> {
-            diagnosticsGeminiStatus = voices.isEmpty()
-                    ? getString(R.string.diagnostics_gemini_test_failed)
-                    : getResources().getQuantityString(R.plurals.diagnostics_gemini_test_success,
-                            voices.size(), voices.size());
-            if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
-            if (diagnosticsReportView != null) diagnosticsReportView.setText(buildDiagnosticsReport());
-            if (diagnosticsGeminiTest != null) diagnosticsGeminiTest.setEnabled(true);
-        }, () -> {
-            diagnosticsGeminiStatus = getString(R.string.diagnostics_gemini_test_failed);
-            if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
-            if (diagnosticsReportView != null) diagnosticsReportView.setText(buildDiagnosticsReport());
-            if (diagnosticsGeminiTest != null) diagnosticsGeminiTest.setEnabled(true);
+        voiceRequests.execute(() -> {
+            boolean connected = false;
+            try {
+                connected = GeminiLive.setupDiagnostic(newGeminiAPIKeyValidatorClient(),
+                        GeminiLive.diagnosticEndpoint(), keys.readAll(), 15, TimeUnit.SECONDS)
+                        == GeminiLive.DiagnosticResult.SETUP_COMPLETE;
+            } catch (Exception ignored) {
+                // Diagnostics deliberately expose only a closed, non-sensitive result.
+            }
+            boolean success = connected;
+            main.post(() -> {
+                isGeminiDiagnosticRunning = false;
+                diagnosticsGeminiStatus = success
+                        ? getResources().getQuantityString(R.plurals.diagnostics_gemini_test_success, 1, 1)
+                        : getString(R.string.diagnostics_gemini_test_failed);
+                if (diagnosticsGeminiResult != null) diagnosticsGeminiResult.setText(diagnosticsGeminiStatus);
+                if (diagnosticsReportView != null) diagnosticsReportView.setText(buildDiagnosticsReport());
+                if (diagnosticsGeminiTest != null) diagnosticsGeminiTest.setEnabled(true);
+            });
         });
+    }
+
+    private static okhttp3.OkHttpClient newGeminiAPIKeyValidatorClient() {
+        return new okhttp3.OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(20, TimeUnit.SECONDS)
+                .pingInterval(20, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build();
+    }
+
+    private void invalidateCompletedGeminiDiagnostic() {
+        if (isGeminiDiagnosticRunning) return;
+        diagnosticsGeminiStatus = "";
+        if (diagnosticsGeminiResult != null) {
+            diagnosticsGeminiResult.setText(getString(R.string.diagnostics_connection_not_run));
+        }
     }
 
     private String diagnosticsCameraSummary(MediaDiagnostics.Snapshot media, boolean liveCallSeen) {

@@ -386,13 +386,23 @@ private struct DiagnosticsView: View {
         }
         .navigationTitle(L("diagnostics.title"))
         .onAppear {
+            model.invalidateDeviceDiagnosticResults()
+            if !isAllDiagnosticTestsRunning {
+                allDiagnosticTestsStatusKey = "diagnostics.test.not_run"
+            }
             refreshSystemPermissionStatuses()
 #if canImport(MWDATCore) && canImport(MWDATCamera)
             refreshMetaCameraPermissionStatus()
 #endif
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { refreshSystemPermissionStatuses() }
+            if phase == .active {
+                model.invalidateDeviceDiagnosticResults()
+                if !isAllDiagnosticTestsRunning {
+                    allDiagnosticTestsStatusKey = "diagnostics.test.not_run"
+                }
+                refreshSystemPermissionStatuses()
+            }
 #if canImport(MWDATCore) && canImport(MWDATCamera)
             if phase == .active { refreshMetaCameraPermissionStatus() }
 #endif

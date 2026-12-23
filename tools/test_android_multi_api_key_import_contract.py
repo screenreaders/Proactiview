@@ -108,7 +108,9 @@ class AndroidMultiAPIKeyImportContractTests(unittest.TestCase):
         self.assertIn("REQUIRED_MODEL_ID.equals(modelId)", validator)
 
     def test_shared_failover_and_successful_key_promotion_are_wired(self):
-        failure = method_body(self.live, "public void onFailure(WebSocket webSocket")
+        failure_marker = "public void onFailure(WebSocket webSocket"
+        failure_start = self.live.rindex(failure_marker)
+        failure = method_body(self.live[failure_start:], failure_marker)
         accepted = method_body(self.active, "public void onApiKeyAccepted(int index)")
         self.assertIn("PortableArchiveNative.liveAPIKeyFailoverDecision", failure)
         self.assertIn("activeAPIKeyIndex++", failure)
