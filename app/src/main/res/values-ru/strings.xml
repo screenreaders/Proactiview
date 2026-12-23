@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">Познакомьтесь со своим личным помощником по зрению — начните разговор и исследуйте мир с его помощью.</string>
+    <string name="settings_greeting">Приветствие, с которого Gemini начинает разговор</string>
+    <string name="settings_greeting_default">Здравствуйте! Чем я могу помочь?</string>
     <string name="home_description">Общайтесь с Gemini и слушайте описания заметных изменений в кадре.</string>
     <string name="start_call">Начать разговор</string>
     <string name="shortcut_short">Поговорить с Gemini</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">Чтобы начать разговор, введите ключ API Gemini.</string>
     <string name="key_field">Ключ API Gemini</string>
     <string name="key_paste">Вставить ключ из буфера обмена</string>
+    <string name="key_import_file">Импортировать файл с ключами API</string>
+    <string name="key_importing">Импорт и проверка ключей API…</string>
+    <string name="key_import_help">Текст UTF-8: один ключ в строке или поддерживаемый список JSON (до 10 ключей).</string>
+    <string name="key_imported">Импортировано и проверено ключей API: %1$d.</string>
+    <string name="key_import_failed">Не удалось импортировать ключи API. Проверьте формат файла и доступ к API.</string>
     <string name="key_pasted">Ключ вставлен. Нажмите «Сохранить ключ», чтобы сохранить его.</string>
     <string name="key_clipboard_error">В буфере обмена нет ключа API. Скопируйте ключ из Google AI Studio и попробуйте снова.</string>
     <string name="key_remove">Удалить сохранённый ключ</string>

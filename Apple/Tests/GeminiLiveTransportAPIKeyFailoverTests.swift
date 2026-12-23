@@ -70,4 +70,28 @@ final class GeminiLiveTransportAPIKeyFailoverTests: XCTestCase {
         XCTAssertEqual(error, "Gemini Live: wszystkie klucze API zostały odrzucone (HTTP 402).")
         XCTAssertFalse(error.contains("synthetic"))
     }
+
+    func testServerApplication402AfterHTTP101DoesNotTriggerRotation() throws {
+        let serverMessage = try GeminiServerMessage.parse(Data(
+            #"{"error":{"code":402,"status":"PAYMENT_REQUIRED","message":"synthetic"}}"#.utf8
+        ))
+        XCTAssertEqual(
+            serverMessage.serviceError,
+            .service(code: 402, status: "PAYMENT_REQUIRED", message: "synthetic")
+        )
+        let response = HTTPURLResponse(
+            url: URL(string: "https://example.invalid/live")!,
+            statusCode: 101,
+            httpVersion: nil,
+            headerFields: nil
+        )
+        let statusCode = GeminiLiveTransport.httpStatusCode(response: response)
+        XCTAssertEqual(statusCode, 101)
+        XCTAssertFalse(GeminiLiveAPIKeyAttemptChain.shouldTryNextKey(
+            statusCode: statusCode,
+            setupComplete: false,
+            isResuming: false,
+            hasNextKey: true
+        ))
+    }
 }

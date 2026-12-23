@@ -2,9 +2,20 @@ import Foundation
 import Security
 
 struct APIKeyStore: Sendable {
+    private final class KeychainLock: @unchecked Sendable {
+        let lock = NSRecursiveLock()
+    }
+
+    private static let keychainLock = KeychainLock()
     private let service: String
     private let legacyAccount = "gemini-api-key"
     private let ringAccount = "gemini-api-keys"
+
+    private static func withKeychainLock<T>(_ operation: () throws -> T) rethrows -> T {
+        keychainLock.lock.lock()
+        defer { keychainLock.lock.unlock() }
+        return try operation()
+    }
 
     init(service: String = "pl.proactivelive.app") {
         self.service = service
@@ -15,6 +26,86 @@ struct APIKeyStore: Sendable {
     }
 
     func readAll() throws -> [String] {
+        try Self.withKeychainLock { try readAllUnlocked() }
+    }
+
+    func replaceAll(_ keys: [String]) throws {
+        let normalized = try GeminiAPIKeyFileParser.normalize(keys)
+        try Self.withKeychainLock { try replaceAllUnlocked(normalized) }
+    }
+
+    func replaceAllIfUnchanged(expected: [String], replacement: [String]) throws -> Bool {
+        let expectedKeys = try Self.normalizeExpected(expected)
+        let replacementKeys = try GeminiAPIKeyFileParser.normalize(replacement)
+        return try Self.withKeychainLock {
+            guard try readAllUnlocked() == expectedKeys else { return false }
+            try replaceAllUnlocked(replacementKeys)
+            return true
+        }
+    }
+
+    func promoteIfUnchanged(expected: [String], acceptedKey: String) throws -> Bool {
+        let expectedKeys = try Self.normalizeExpected(expected)
+        let normalizedKey = try GeminiAPIKeyFileParser.normalize([acceptedKey])[0]
+        return try Self.withKeychainLock {
+            let current = try readAllUnlocked()
+            guard current == expectedKeys, let index = current.firstIndex(of: normalizedKey) else {
+                return false
+            }
+            guard index != 0 else { return true }
+            var promoted = current
+            promoted.remove(at: index)
+            promoted.insert(normalizedKey, at: 0)
+            try replaceAllUnlocked(promoted)
+            return true
+        }
+    }
+
+    private static func normalizeExpected(_ keys: [String]) throws -> [String] {
+        guard !keys.isEmpty else { return [] }
+        return try GeminiAPIKeyFileParser.normalize(keys)
+    }
+
+    func add(_ key: String) throws {
+        let normalized = try GeminiAPIKeyFileParser.normalize([key])[0]
+        try Self.withKeychainLock {
+            var keys = try readAllUnlocked()
+            guard !keys.contains(normalized) else { return }
+            keys.append(normalized)
+            try replaceAllUnlocked(keys)
+        }
+    }
+
+    func promote(index: Int) throws {
+        try Self.withKeychainLock {
+            var keys = try readAllUnlocked()
+            guard keys.indices.contains(index) else { throw KeyStoreError.indexOutOfRange }
+            guard index != 0 else { return }
+            let promoted = keys.remove(at: index)
+            keys.insert(promoted, at: 0)
+            try replaceAllUnlocked(keys)
+        }
+    }
+
+    func save(_ key: String) throws {
+        try replaceAll([key])
+    }
+
+    func delete() throws {
+        try Self.withKeychainLock {
+            var firstFailure: Error?
+            for account in [ringAccount, legacyAccount] {
+                do {
+                    try deleteAccount(account)
+                } catch {
+                    if firstFailure == nil { firstFailure = error }
+                }
+            }
+            if let firstFailure { throw firstFailure }
+        }
+    }
+
+    private func readAllUnlocked() throws -> [String] {
         if let ringData = try readData(account: ringAccount) {
             guard let keys = try? JSONDecoder().decode([String].self, from: ringData) else {
                 throw KeyStoreError.invalidStoredKeys
@@ -39,44 +130,11 @@ struct APIKeyStore: Sendable {
         }
     }
 
-    func replaceAll(_ keys: [String]) throws {
+    private func replaceAllUnlocked(_ keys: [String]) throws {
         let normalized = try GeminiAPIKeyFileParser.normalize(keys)
         let data = try JSONEncoder().encode(normalized)
         try writeData(data, account: ringAccount)
         try? deleteAccount(legacyAccount)
-    }
-
-    func add(_ key: String) throws {
-        let normalized = try GeminiAPIKeyFileParser.normalize([key])[0]
-        var keys = try readAll()
-        guard !keys.contains(normalized) else { return }
-        keys.append(normalized)
-        try replaceAll(keys)
-    }
-
-    func promote(index: Int) throws {
-        var keys = try readAll()
-        guard keys.indices.contains(index) else { throw KeyStoreError.indexOutOfRange }
-        guard index != 0 else { return }
-        let promoted = keys.remove(at: index)
-        keys.insert(promoted, at: 0)
-        try replaceAll(keys)
-    }
-
-    func save(_ key: String) throws {
-        try replaceAll([key])
-    }
-
-    func delete() throws {
-        var firstFailure: Error?
-        for account in [ringAccount, legacyAccount] {
-            do {
-                try deleteAccount(account)
-            } catch {
-                if firstFailure == nil { firstFailure = error }
-            }
-        }
-        if let firstFailure { throw firstFailure }
     }
 
     private func readData(account: String) throws -> Data? {

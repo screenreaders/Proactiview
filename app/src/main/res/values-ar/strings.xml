@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">تعرّف على مساعدك البصري الشخصي — ابدأ محادثة واكتشف العالم بمساعدته.</string>
+    <string name="settings_greeting">التحية التي يستخدمها Gemini لبدء المحادثة</string>
+    <string name="settings_greeting_default">مرحبًا! كيف يمكنني مساعدتك؟</string>
     <string name="home_description">تحدّث مع Gemini ودعه يصف التغييرات المهمة التي تظهر في صورة الكاميرا.</string>
     <string name="start_call">بدء محادثة</string>
     <string name="shortcut_short">التحدث مع Gemini</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">أدخل مفتاح Gemini API لبدء محادثة.</string>
     <string name="key_field">مفتاح Gemini API</string>
     <string name="key_paste">لصق المفتاح من الحافظة</string>
+    <string name="key_import_file">استيراد ملف مفاتيح API</string>
+    <string name="key_importing">جارٍ استيراد مفاتيح API والتحقق منها…</string>
+    <string name="key_import_help">نص UTF-8: مفتاح واحد في كل سطر أو قائمة JSON مدعومة (حتى 10 مفاتيح).</string>
+    <string name="key_imported">تم استيراد %1$d من مفاتيح API والتحقق منها.</string>
+    <string name="key_import_failed">تعذّر استيراد مفاتيح API. تحقّق من تنسيق الملف وإمكانية الوصول إلى API.</string>
     <string name="key_pasted">تم لصق المفتاح. اختر حفظ المفتاح للاحتفاظ به.</string>
     <string name="key_clipboard_error">لا يوجد مفتاح API في الحافظة. انسخ المفتاح من Google AI Studio وحاول مرة أخرى.</string>
     <string name="key_remove">إزالة المفتاح المحفوظ</string>

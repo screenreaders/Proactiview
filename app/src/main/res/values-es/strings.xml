@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">Conoce a tu asistente visual personal — inicia una conversación y descubre el mundo con su ayuda.</string>
+    <string name="settings_greeting">Saludo que Gemini usa para iniciar la conversación</string>
+    <string name="settings_greeting_default">¡Hola! ¿Cómo puedo ayudarte?</string>
     <string name="home_description">Habla con Gemini y deja que te describa los cambios relevantes en la imagen de la cámara.</string>
     <string name="start_call">Iniciar conversación</string>
     <string name="shortcut_short">Hablar con Gemini</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">Introduce una clave de API de Gemini para iniciar una conversación.</string>
     <string name="key_field">Clave de API de Gemini</string>
     <string name="key_paste">Pegar clave del portapapeles</string>
+    <string name="key_import_file">Importar archivo de claves API</string>
+    <string name="key_importing">Importando y verificando las claves API…</string>
+    <string name="key_import_help">Texto UTF-8: una clave por línea o una lista JSON compatible (hasta 10 claves).</string>
+    <string name="key_imported">Se importaron y verificaron %1$d claves API.</string>
+    <string name="key_import_failed">No se pudieron importar las claves API. Comprueba el formato del archivo y el acceso a la API.</string>
     <string name="key_pasted">Clave pegada. Selecciona Guardar clave para conservarla.</string>
     <string name="key_clipboard_error">No hay una clave de API en el portapapeles. Copia la clave desde Google AI Studio y vuelve a intentarlo.</string>
     <string name="key_remove">Eliminar clave guardada</string>

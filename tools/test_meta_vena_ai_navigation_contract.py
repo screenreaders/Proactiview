@@ -89,6 +89,21 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertEqual(apple_string("Apple/Resources/pl.lproj/Localizable.strings", "home.meta.subtitle"), title)
         self.assertEqual(apple_string("Apple/Resources/pl.lproj/Localizable.strings", "home.meta.description"), polish_description)
 
+    def test_android_new_vena_ai_strings_exist_in_every_packaged_locale(self) -> None:
+        locale_dirs = (
+            "values", "values-ar", "values-b+zh+Hans", "values-bn", "values-de",
+            "values-es", "values-fr", "values-hi", "values-in", "values-ja",
+            "values-pl", "values-pt", "values-ru", "values-ur",
+        )
+        required = ("home_description_meta", "settings_greeting", "settings_greeting_default")
+        for locale_dir in locale_dirs:
+            path = ROOT / "app/src/main/res" / locale_dir / "strings.xml"
+            entries = ET.parse(path).getroot().findall("string")
+            translations = {entry.attrib["name"]: (entry.text or "").strip() for entry in entries}
+            with self.subTest(locale=locale_dir):
+                self.assertTrue(all(translations.get(key) for key in required),
+                                f"Missing or empty Vena AI strings in {locale_dir}")
+
     def test_android_authors_and_diagnostics_are_independent_screens(self) -> None:
         android = (ROOT / "app/src/main/java/pl/proactivelive/app/MainActivity.java").read_text(encoding="utf-8")
 
@@ -476,6 +491,7 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         key_store = (ROOT / "Apple/Sources/Services/APIKeyStore.swift").read_text(encoding="utf-8")
         parser = (ROOT / "Apple/Sources/Services/GeminiAPIKeyFileParser.swift").read_text(encoding="utf-8")
         failover = (ROOT / "Apple/Sources/Services/GeminiAPIKeyFailoverPolicy.swift").read_text(encoding="utf-8")
+        shared_failover = (ROOT / "core/live/vena_live_api_key_failover_policy.c").read_text(encoding="utf-8")
         transport = (ROOT / "Apple/Sources/Services/GeminiLiveTransport.swift").read_text(encoding="utf-8")
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
         settings = (ROOT / "Apple/Sources/Core/AppSettings.swift").read_text(encoding="utf-8")
@@ -486,7 +502,10 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("func promote(", key_store)
         self.assertIn("enum GeminiAPIKeyFileParser", parser)
         self.assertIn("enum GeminiAPIKeyFailoverPolicy", failover)
-        self.assertIn("statusCode == 402", failover)
+        self.assertIn("vena_live_api_key_failover_decision", failover)
+        self.assertIn("status_code != 402", shared_failover)
+        self.assertIn("setup_complete != 0", shared_failover)
+        self.assertIn("is_resuming != 0", shared_failover)
         self.assertIn("setupComplete", failover)
         self.assertIn("isResuming", failover)
         self.assertIn("func connect(apiKeys:", transport)

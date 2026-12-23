@@ -36,7 +36,12 @@ enum GeminiLiveAPIKeyAttemptChain {
         isResuming: Bool,
         hasNextKey: Bool
     ) -> Bool {
-        statusCode == 402 && !setupComplete && !isResuming && !hasNextKey
+        GeminiAPIKeyFailoverPolicy.allKeysRejected(
+            statusCode: statusCode,
+            setupComplete: setupComplete,
+            isResuming: isResuming,
+            hasNextKey: hasNextKey
+        )
     }
 }
 
@@ -168,6 +173,11 @@ actor GeminiLiveTransport {
         resumptionHandle = nil
     }
 
+    // A server error payload's `code` is not the HTTP WebSocket handshake status.
+    static func httpStatusCode(response: URLResponse?) -> Int? {
+        (response as? HTTPURLResponse)?.statusCode
+    }
+
     private func openSocket() async throws {
         guard !apiKeys.isEmpty, let configuration else { throw GeminiLiveError.missingAPIKey }
         while activeAPIKeyIndex < apiKeys.count {
@@ -187,7 +197,7 @@ actor GeminiLiveTransport {
                 return
             } catch {
                 let wsHandshakeResponse = task.response
-                let code = statusCode(for: error, response: wsHandshakeResponse)
+                let code = Self.httpStatusCode(response: wsHandshakeResponse)
                 let setupComplete = ready
                 let isResuming = resumptionHandle != nil
                 let hasNextKey = activeAPIKeyIndex + 1 < apiKeys.count
@@ -286,7 +296,7 @@ actor GeminiLiveTransport {
     private func recoverOrFinish(_ error: Error, response: URLResponse? = nil) async {
         guard !closed else { return }
         let shouldTryNextKey = GeminiAPIKeyFailoverPolicy.shouldTryNextKey(
-            statusCode: statusCode(for: error, response: response),
+            statusCode: Self.httpStatusCode(response: response),
             setupComplete: ready,
             isResuming: resumptionHandle != nil,
             hasNextKey: activeAPIKeyIndex + 1 < apiKeys.count
@@ -319,14 +329,6 @@ actor GeminiLiveTransport {
         continuation?.finish(throwing: error)
         continuation = nil
         await closeSocketOnly()
-    }
-
-    private func statusCode(for error: Error, response: URLResponse?) -> Int? {
-        if let liveError = error as? GeminiLiveError {
-            if case let .service(code, _, _) = liveError { return code }
-            if liveError == .allAPIKeysRejected { return 402 }
-        }
-        return (response as? HTTPURLResponse)?.statusCode
     }
 
     private func send(_ data: Data) async throws {

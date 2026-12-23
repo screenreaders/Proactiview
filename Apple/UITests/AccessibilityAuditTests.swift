@@ -14,6 +14,12 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    private func scrollBackToHittable(_ target: XCUIElement, attempts: Int = 16) {
+        for _ in 0..<attempts where !target.isHittable {
+            app.swipeDown()
+        }
+    }
+
     private func openSettingsDiagnostics() {
         let settingsTab = app.tabBars.buttons["Ustawienia"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
@@ -66,7 +72,9 @@ final class AccessibilityAuditTests: XCTestCase {
 
         ustawienia.tap()
         let apiKey = element(identifier: "settings.api-key")
-        XCTAssertTrue(apiKey.waitForExistence(timeout: 3))
+        scrollBackToHittable(apiKey)
+        XCTAssertTrue(apiKey.waitForExistence(timeout: 5))
+        XCTAssertTrue(apiKey.isHittable)
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
 
         app.terminate()
@@ -173,7 +181,9 @@ final class AccessibilityAuditTests: XCTestCase {
             "diagnostics.meta.connection-test.status"
         ] {
             let status = element(identifier: identifier)
+            scrollToHittable(status, attempts: 16)
             XCTAssertTrue(status.waitForExistence(timeout: 5), identifier)
+            XCTAssertTrue(status.isHittable, identifier)
             let expectation = XCTNSPredicateExpectation(predicate: finished, object: status)
             XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, identifier)
             print("DIAGNOSTICS_PROBE_RESULT \(identifier)=\(status.label)")
@@ -229,7 +239,9 @@ final class AccessibilityAuditTests: XCTestCase {
         settingsTab.tap()
 
         let toggle = element(identifier: "settings.system-instruction-enabled")
+        scrollToHittable(toggle, attempts: 16)
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle.isHittable)
         XCTAssertEqual(toggle.label, "Instrukcja systemowa")
         XCTAssertFalse(app.buttons["Przywróć domyślną instrukcję"].exists)
 

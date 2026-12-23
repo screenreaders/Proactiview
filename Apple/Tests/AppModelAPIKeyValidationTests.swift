@@ -5,14 +5,19 @@ import XCTest
 @testable import Proactiview
 #endif
 
-private actor APIKeyFetchCallRecorder {
-    private var recorded: [String] = []
+private struct APIKeyFetchCall: Equatable, Sendable {
+    let key: String
+    let storedKeys: [String]
+}
 
-    func record(_ key: String) {
-        recorded.append(key)
+private actor APIKeyFetchCallRecorder {
+    private var recorded: [APIKeyFetchCall] = []
+
+    func record(_ key: String, storedKeys: [String]) {
+        recorded.append(APIKeyFetchCall(key: key, storedKeys: storedKeys))
     }
 
-    func keys() -> [String] { recorded }
+    func calls() -> [APIKeyFetchCall] { recorded }
 }
 
 private actor APIKeyValidationGate {
@@ -124,7 +129,7 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
         defer { try? store.delete() }
         let recorder = APIKeyFetchCallRecorder()
         let model = AppModel(keyStore: store, modelCatalogFetcher: { key in
-            await recorder.record(key)
+            await recorder.record(key, storedKeys: try store.readAll())
             return [GeminiLiveModel(id: "gemini-4-live", displayName: "Gemini 4 Live")]
         })
 
@@ -133,10 +138,12 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
             appending: false
         )
 
-        let testedKeys = await recorder.keys()
+        let calls = await recorder.calls()
+        let validationCalls = calls.filter { $0.storedKeys.isEmpty }
         XCTAssertEqual(testedCount, 2)
-        XCTAssertEqual(testedKeys, ["synthetic_key_one", "synthetic_key_two"])
-        XCTAssertEqual(try store.readAll(), testedKeys)
+        XCTAssertEqual(validationCalls.map(\.key), ["synthetic_key_one", "synthetic_key_two"])
+        XCTAssertEqual(validationCalls.map(\.storedKeys), [[], []])
+        XCTAssertEqual(try store.readAll(), ["synthetic_key_one", "synthetic_key_two"])
     }
 
     func testFailureOnAnyImportedKeyLeavesPreviousRingUntouched() async throws {
@@ -202,7 +209,7 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
         try store.replaceAll(["synthetic_existing_key"])
         let recorder = APIKeyFetchCallRecorder()
         let model = AppModel(keyStore: store, modelCatalogFetcher: { key in
-            await recorder.record(key)
+            await recorder.record(key, storedKeys: try store.readAll())
             return [GeminiLiveModel(id: "gemini-live-1", displayName: "Gemini Live")]
         })
 
@@ -211,9 +218,10 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
             appending: true
         )
 
-        let testedKeys = await recorder.keys()
+        let calls = await recorder.calls()
+        let validationCalls = calls.filter { $0.storedKeys == ["synthetic_existing_key"] }
         XCTAssertEqual(testedCount, 1)
-        XCTAssertEqual(testedKeys, ["synthetic_new_key"])
+        XCTAssertEqual(validationCalls.map(\.key), ["synthetic_new_key"])
         XCTAssertEqual(try store.readAll(), ["synthetic_existing_key", "synthetic_new_key"])
     }
 
@@ -242,5 +250,20 @@ final class AppModelAPIKeyValidationTests: XCTestCase {
         } catch GeminiAPIKeyValidationError.changedDuringValidation {
             XCTAssertEqual(try store.readAll(), ["synthetic_replacement_key"])
         }
+    }
+
+    func testConditionalKeyringWritesRejectStaleSnapshotsAndPromoteOnlyCurrentKey() throws {
+        let store = APIKeyStore(service: "pl.proactivelive.app.tests.\(UUID().uuidString)")
+        defer { try? store.delete() }
+        let initial = ["synthetic_store_alpha", "synthetic_store_beta"]
+        let replacement = ["synthetic_store_new", "synthetic_store_beta"]
+
+        XCTAssertTrue(try store.replaceAllIfUnchanged(expected: [], replacement: initial))
+        XCTAssertTrue(try store.replaceAllIfUnchanged(expected: initial, replacement: replacement))
+        XCTAssertFalse(try store.promoteIfUnchanged(expected: initial, acceptedKey: initial[1]))
+        XCTAssertEqual(try store.readAll(), replacement)
+
+        XCTAssertTrue(try store.promoteIfUnchanged(expected: replacement, acceptedKey: replacement[1]))
+        XCTAssertEqual(try store.readAll(), ["synthetic_store_beta", "synthetic_store_new"])
     }
 }

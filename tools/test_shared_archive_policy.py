@@ -12,6 +12,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 CORE_HEADER = ROOT / "core/archive/include"
 CORE_SOURCE = ROOT / "core/archive/vena_archive_policy.c"
+LIVE_CORE_HEADER = ROOT / "core/live/include"
+LIVE_CORE_SOURCE = ROOT / "core/live/vena_live_api_key_failover_policy.c"
 CORE_TEST = ROOT / "core/archive/tests/test_archive_policy.c"
 JNI_SOURCE = ROOT / "app/src/main/cpp/portable_archive_jni.c"
 JAVA_BINDING = ROOT / "app/src/main/java/pl/proactivelive/app/PortableArchiveNative.java"
@@ -149,11 +151,14 @@ public final class PortableArchiveNativeHostTest {
                     "-I",
                     str(CORE_HEADER),
                     "-I",
+                    str(LIVE_CORE_HEADER),
+                    "-I",
                     str(java_home / "include"),
                     "-I",
                     str(java_home / "include" / platform_include),
                     str(JNI_SOURCE),
                     str(CORE_SOURCE),
+                    str(LIVE_CORE_SOURCE),
                     "-o",
                     str(shared_library),
                 ],

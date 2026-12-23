@@ -117,6 +117,22 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final Pattern KEY_FORMAT = Pattern.compile("[A-Za-z0-9._~-]+");
     private static final List<String> VOICE_DEMOS = List.of("", "Aoede", "Charon", "Fenrir", "Kore", "Leda",
             "Orus", "Puck", "Zephyr");
+
+    private static final class ApiKeyEditorSnapshot {
+        private final List<String> keys;
+        private final String primary;
+
+        private ApiKeyEditorSnapshot(List<String> keys, String primary) {
+            this.keys = List.copyOf(keys);
+            this.primary = primary;
+        }
+
+        private List<String> keys() { return keys; }
+        private String primary() { return primary; }
+
+        @Override public String toString() { return "ApiKeyEditorSnapshot[redacted]"; }
+    }
+
     private static final int CALL_PERMISSIONS = 1;
     private static final int MICROPHONE_PERMISSION = 2;
     private static final int CAMERA_PERMISSION = 3;
@@ -125,6 +141,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private static final int EXPORT_BACKUP_WITH_KEY = 6;
     private static final int CHOOSE_CAPTURE_FOLDER = 7;
     private static final int SCREEN_SHARE_PERMISSION = 8;
+    private static final int IMPORT_API_KEYS = 13;
     private static final int DIAGNOSTIC_CAMERA_PERMISSION = 11;
     private static final int DIAGNOSTIC_MICROPHONE_PERMISSION = 12;
     public static final int META_CAMERA_PERMISSION = 9;
@@ -234,6 +251,10 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
     private boolean historyBusy;
     private boolean backupBusy;
     private boolean settingsSaving;
+    private EditText pendingApiKeyEditor;
+    private Button pendingApiKeyRemoveButton;
+    private Button pendingApiKeyImportButton;
+    private boolean pendingApiKeyContinueToCall;
     private BooleanSupplier settingsDirty;
     private final Map<String, String> promptDrafts = new LinkedHashMap<>();
     private Runnable capturePromptDraft;
@@ -554,6 +575,10 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         add(content, key, 18);
         addKeyVisibilityControl(content, key);
         addKeyActions(button(R.string.key_paste, ButtonStyle.SECONDARY, () -> pasteKey(key)));
+        Button importKeys = button(R.string.key_import_file, ButtonStyle.SECONDARY, null);
+        importKeys.setOnClickListener(view -> pickApiKeys(key, null, importKeys, continueToCall));
+        add(content, importKeys, 4);
+        add(content, label(R.string.key_import_help, 14), 0);
         Button save = button(R.string.save, ButtonStyle.PRIMARY, null);
         save.setOnClickListener(view -> {
             if (backupBusy) return;
@@ -565,9 +590,10 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             }
             save.setEnabled(false);
             load(() -> {
-                SharedPreferences.Editor editor = preferences.edit().putBoolean(WELCOME_COMPLETE, true);
-                keys.update(editor, value);
-                if (!editor.commit()) throw new IOException("Could not save credentials");
+                if (!keys.updateAndCommit(List.of(), value,
+                        editor -> editor.putBoolean(WELCOME_COMPLETE, true))) {
+                    throw new IOException("Could not save credentials");
+                }
                 return null;
             }, ignored -> {
                 getSystemService(InputMethodManager.class).hideSoftInputFromWindow(key.getWindowToken(), 0);
@@ -1276,6 +1302,10 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         });
         add(content, remove, 4);
         remove.setVisibility(keys.hasKey() ? View.VISIBLE : View.GONE);
+        Button importKeys = button(R.string.key_import_file, ButtonStyle.SECONDARY, null);
+        importKeys.setOnClickListener(view -> pickApiKeys(key, remove, importKeys, continueToCall));
+        add(content, importKeys, 4);
+        add(content, label(R.string.key_import_help, 14), 0);
         EditText greeting = new EditText(this);
         greeting.setId(View.generateViewId());
         greeting.setSingleLine(true);
@@ -1556,7 +1586,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 speed.getProgress() + 50, volume.getProgress());
         settingsDirty = () -> {
             capturePromptDraft.run();
-            return keyChanged(normalizeKey(key.getText()), (String) key.getTag(), Boolean.TRUE.equals(remove.getTag()))
+            return keyChanged(normalizeKey(key.getText()), storedApiKey(key), Boolean.TRUE.equals(remove.getTag()))
                     || !previous.equals(edited.get()) || recordHistory.isChecked() != historyRecordingEnabled()
                     || !promptDrafts.isEmpty() || !savedCaptureFolder.equals(captureFolderDraft)
                     || (metaCameraSource != null && metaCameraSource.isChecked() != savedMetaCameraSource)
@@ -1570,7 +1600,13 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 key.requestFocus();
                 return;
             }
-            boolean updateKey = keyChanged(value, (String) key.getTag(), Boolean.TRUE.equals(remove.getTag()));
+            ApiKeyEditorSnapshot expectedKeyRing = keySnapshot(key);
+            boolean updateKey = keyChanged(value,
+                    expectedKeyRing == null ? null : expectedKeyRing.primary(), Boolean.TRUE.equals(remove.getTag()));
+            if (updateKey && expectedKeyRing == null) {
+                setNotice(R.string.key_error);
+                return;
+            }
             SettingsValues next = edited.get();
             String nextCaptureFolder = captureFolderDraft;
             boolean nextFriendlyNames = friendlyNames.isChecked();
@@ -1585,33 +1621,41 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             save.setEnabled(false);
             remove.setEnabled(false);
             load(() -> {
-                SharedPreferences.Editor editor = preferences.edit()
-                        .putBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, next.systemPromptEnabled())
-                        .putString(GREETING_PREFERENCE, next.greeting())
-                        .putString(VOICE_PREFERENCE, next.voice())
-                        .putBoolean(ECHO_PROTECTION_PREFERENCE, next.echoProtection())
-                        .putBoolean(SHAKE_ENABLED, next.shakeEnabled())
-                        .putInt(SHAKE_SENSITIVITY, next.sensitivity())
-                        .putString(PHONE_CAMERA_QUALITY_PREFERENCE, next.phoneCameraQuality().preferenceValue())
-                        .putString(META_CAMERA_QUALITY_PREFERENCE, next.metaCameraQuality().preferenceValue())
-                        .putString(CAMERA_QUALITY_PREFERENCE, next.phoneCameraQuality().preferenceValue())
-                        .putBoolean(LOCAL_TTS_PREFERENCE, next.localTts())
-                        .putInt(LOCAL_TTS_SPEED_PREFERENCE, next.localTtsSpeedPercent())
-                        .putInt(LOCAL_TTS_VOLUME_PREFERENCE, next.localTtsVolumePercent())
-                        .putBoolean(HISTORY_RECORDING_PREFERENCE, nextHistoryRecording)
-                        .putString(CallPhoto.FOLDER_PREFERENCE, nextCaptureFolder)
-                        .putBoolean(CallPhoto.FRIENDLY_PREFERENCE, nextFriendlyNames)
-                        .putBoolean(CallPhoto.DATE_PREFERENCE, nextDateInName);
-                if (metaCameraSource != null) editor.putBoolean(
-                        WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, nextMetaCameraSource);
-                if (!value.isEmpty() || keys.hasKey()) editor.putBoolean(WELCOME_COMPLETE, true);
-                prompts.forEach((language, instruction) -> {
-                    String preference = PROMPT_PREFERENCE_PREFIX + language;
-                    if (instruction.isEmpty()) editor.remove(preference);
-                    else editor.putString(preference, instruction);
-                });
-                if (updateKey) keys.update(editor, value);
-                if (!editor.commit()) throw new IOException("Could not save settings");
+                ApiKeyStore.PreferenceMutation mutation = editor -> {
+                    editor.putBoolean(SYSTEM_PROMPT_ENABLED_PREFERENCE, next.systemPromptEnabled())
+                            .putString(GREETING_PREFERENCE, next.greeting())
+                            .putString(VOICE_PREFERENCE, next.voice())
+                            .putBoolean(ECHO_PROTECTION_PREFERENCE, next.echoProtection())
+                            .putBoolean(SHAKE_ENABLED, next.shakeEnabled())
+                            .putInt(SHAKE_SENSITIVITY, next.sensitivity())
+                            .putString(PHONE_CAMERA_QUALITY_PREFERENCE, next.phoneCameraQuality().preferenceValue())
+                            .putString(META_CAMERA_QUALITY_PREFERENCE, next.metaCameraQuality().preferenceValue())
+                            .putString(CAMERA_QUALITY_PREFERENCE, next.phoneCameraQuality().preferenceValue())
+                            .putBoolean(LOCAL_TTS_PREFERENCE, next.localTts())
+                            .putInt(LOCAL_TTS_SPEED_PREFERENCE, next.localTtsSpeedPercent())
+                            .putInt(LOCAL_TTS_VOLUME_PREFERENCE, next.localTtsVolumePercent())
+                            .putBoolean(HISTORY_RECORDING_PREFERENCE, nextHistoryRecording)
+                            .putString(CallPhoto.FOLDER_PREFERENCE, nextCaptureFolder)
+                            .putBoolean(CallPhoto.FRIENDLY_PREFERENCE, nextFriendlyNames)
+                            .putBoolean(CallPhoto.DATE_PREFERENCE, nextDateInName);
+                    if (metaCameraSource != null) editor.putBoolean(
+                            WearablesIntegration.AUTO_CAMERA_SOURCE_PREFERENCE, nextMetaCameraSource);
+                    if (!value.isEmpty() || keys.hasKey()) editor.putBoolean(WELCOME_COMPLETE, true);
+                    prompts.forEach((language, instruction) -> {
+                        String preference = PROMPT_PREFERENCE_PREFIX + language;
+                        if (instruction.isEmpty()) editor.remove(preference);
+                        else editor.putString(preference, instruction);
+                    });
+                };
+                boolean stored;
+                if (updateKey) {
+                    stored = keys.updateAndCommit(expectedKeyRing.keys(), value, mutation);
+                } else {
+                    SharedPreferences.Editor editor = preferences.edit();
+                    mutation.apply(editor);
+                    stored = editor.commit();
+                }
+                if (!stored) throw new IOException("Could not save settings");
                 return null;
             }, ignored -> {
                 if (!savedCaptureFolder.equals(nextCaptureFolder)) releaseCaptureFolder(savedCaptureFolder);
@@ -1643,8 +1687,10 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 voice.setEnabled(true);
                 remove.setEnabled(!settingsSaving);
             };
-            load(keys::read, value -> {
-                key.setTag(value);
+            load(keys::readAll, storedKeys -> {
+                String value = storedKeys.isEmpty() ? "" : storedKeys.get(0);
+                key.setTag(new ApiKeyEditorSnapshot(storedKeys,
+                        storedKeys.isEmpty() ? null : storedKeys.get(0)));
                 key.setText(value);
                 key.setSelection(key.length());
                 enableKeyControls.run();
@@ -1746,6 +1792,16 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         return new LocalTtsVoiceSelection(engine, language, voice);
     }
 
+    private static ApiKeyEditorSnapshot keySnapshot(EditText key) {
+        Object tag = key.getTag();
+        return tag instanceof ApiKeyEditorSnapshot snapshot ? snapshot : null;
+    }
+
+    private static String storedApiKey(EditText key) {
+        ApiKeyEditorSnapshot snapshot = keySnapshot(key);
+        return snapshot == null ? null : snapshot.primary();
+    }
+
     private static boolean keyChanged(String entered, String stored, boolean removed) {
         return stored == null ? !entered.isEmpty() || removed : !entered.equals(stored);
     }
@@ -1788,6 +1844,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
 
     private EditText keyEditor() {
         EditText key = new EditText(this);
+        key.setTag(new ApiKeyEditorSnapshot(List.of(), null));
         key.setId(View.generateViewId());
         key.setSingleLine(true);
         int inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
@@ -1903,6 +1960,80 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         catch (ActivityNotFoundException | SecurityException error) { setNotice(R.string.capture_folder_error); }
     }
 
+    private void pickApiKeys(EditText editor, Button removeButton, Button importButton, boolean continueToCall) {
+        if (backupBusy || settingsSaving) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        pendingApiKeyEditor = editor;
+        pendingApiKeyRemoveButton = removeButton;
+        pendingApiKeyImportButton = importButton;
+        pendingApiKeyContinueToCall = continueToCall;
+        try {
+            startActivityForResult(intent, IMPORT_API_KEYS);
+        } catch (ActivityNotFoundException error) {
+            pendingApiKeyEditor = null;
+            pendingApiKeyRemoveButton = null;
+            pendingApiKeyImportButton = null;
+            setNotice(R.string.key_import_failed);
+        }
+    }
+
+    private static GeminiAPIKeyValidator newGeminiAPIKeyValidator() {
+        return new GeminiAPIKeyValidator(
+                new okhttp3.OkHttpClient.Builder()
+                        .followRedirects(false)
+                        .followSslRedirects(false)
+                        .callTimeout(20, TimeUnit.SECONDS)
+                        .build(),
+                okhttp3.HttpUrl.get("https://generativelanguage.googleapis.com/v1beta/models"));
+    }
+
+    private void importApiKeyFile(Uri file, EditText editor, Button removeButton, Button importButton,
+            boolean continueToCall) {
+        if (backupBusy || settingsSaving) return;
+        backupBusy = true;
+        int uiGeneration = screenGeneration;
+        if (importButton != null) importButton.setEnabled(false);
+        setNotice(R.string.key_importing);
+        storage.execute(() -> {
+            try {
+                List<String> existing = keys.readAll();
+                List<String> candidates;
+                try (InputStream input = getContentResolver().openInputStream(file)) {
+                    candidates = GeminiAPIKeyImport.prepare(input, existing, newGeminiAPIKeyValidator());
+                }
+                int importedCount = candidates.size() - existing.size();
+                if (!keys.replaceAllIfUnchanged(existing, candidates)) {
+                    throw new IOException("Stored API keys changed during validation");
+                }
+                String primary = candidates.get(0);
+                main.post(() -> {
+                    backupBusy = false;
+                    if (importButton != null) importButton.setEnabled(true);
+                    if (destroyed || uiGeneration != screenGeneration) return;
+                    if (editor != null) {
+                        editor.setTag(new ApiKeyEditorSnapshot(candidates, primary));
+                        editor.setText(primary);
+                        editor.setSelection(editor.length());
+                    }
+                    if (removeButton != null) removeButton.setTag(false);
+                    notice.setVisibility(View.VISIBLE);
+                    notice.setText(getString(R.string.key_imported, importedCount));
+                    if (continueToCall) requestCall();
+                });
+            } catch (Exception error) {
+                main.post(() -> {
+                    backupBusy = false;
+                    if (importButton != null) importButton.setEnabled(true);
+                    if (!destroyed && uiGeneration == screenGeneration) {
+                        setNotice(R.string.key_import_failed);
+                    }
+                });
+            }
+        });
+    }
+
     @SuppressWarnings("deprecation")
     private void pickBackup(int request) {
         if (backupBusy || settingsSaving) return;
@@ -1950,6 +2081,20 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                 }
                 screenShareRequest = null;
                 screenshotRequest = false;
+            }
+            return;
+        }
+        if (requestCode == IMPORT_API_KEYS) {
+            EditText editor = pendingApiKeyEditor;
+            Button removeButton = pendingApiKeyRemoveButton;
+            Button importButton = pendingApiKeyImportButton;
+            boolean continueToCall = pendingApiKeyContinueToCall;
+            pendingApiKeyEditor = null;
+            pendingApiKeyRemoveButton = null;
+            pendingApiKeyImportButton = null;
+            pendingApiKeyContinueToCall = false;
+            if (resultCode == RESULT_OK && result != null && result.getData() != null) {
+                importApiKeyFile(result.getData(), editor, removeButton, importButton, continueToCall);
             }
             return;
         }
@@ -2038,23 +2183,36 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         String key = backup.apiKey();
         if ((key != null && !key.isEmpty() && !KEY_FORMAT.matcher(key).matches())
                 || !GeminiVoices.validVoiceId(backup.voice())) throw new IOException("Invalid settings");
-        SharedPreferences.Editor editor = preferences.edit()
-                .putString(VOICE_PREFERENCE, backup.voice())
-                .putBoolean(ECHO_PROTECTION_PREFERENCE, backup.echoProtection())
-                .putString(PORTABLE_LANGUAGE, backup.language())
-                .putString(WINDOWS_CAMERA, backup.windowsCameraId());
-        if (backup.friendlyCaptureNames() != null) {
-            editor.putBoolean(CallPhoto.FRIENDLY_PREFERENCE, backup.friendlyCaptureNames());
+        List<String> expectedKeys = key == null ? List.of() : keys.readAll();
+        if (key != null && !key.isEmpty()) newGeminiAPIKeyValidator().validateAll(List.of(key));
+        ApiKeyStore.PreferenceMutation mutation = editor -> {
+            editor.putString(VOICE_PREFERENCE, backup.voice())
+                    .putBoolean(ECHO_PROTECTION_PREFERENCE, backup.echoProtection())
+                    .putString(PORTABLE_LANGUAGE, backup.language())
+                    .putString(WINDOWS_CAMERA, backup.windowsCameraId());
+            if (backup.friendlyCaptureNames() != null) {
+                editor.putBoolean(CallPhoto.FRIENDLY_PREFERENCE, backup.friendlyCaptureNames());
+            }
+            if (backup.captureNameDateTime() != null) {
+                editor.putBoolean(CallPhoto.DATE_PREFERENCE, backup.captureNameDateTime());
+            }
+            if (keys.hasKey() || (key != null && !key.isEmpty())) editor.putBoolean(WELCOME_COMPLETE, true);
+            for (String name : preferences.getAll().keySet()) {
+                if (name.startsWith(PROMPT_PREFERENCE_PREFIX)) editor.remove(name);
+            }
+            backup.prompts().forEach((language, value) ->
+                    editor.putString(PROMPT_PREFERENCE_PREFIX + language, value));
+        };
+        boolean stored;
+        if (key == null) {
+            SharedPreferences.Editor editor = preferences.edit();
+            mutation.apply(editor);
+            stored = editor.commit();
+        } else {
+            stored = keys.updateAndCommit(expectedKeys, key, mutation);
         }
-        if (backup.captureNameDateTime() != null) editor.putBoolean(CallPhoto.DATE_PREFERENCE, backup.captureNameDateTime());
-        if (keys.hasKey() || (key != null && !key.isEmpty())) editor.putBoolean(WELCOME_COMPLETE, true);
-        for (String name : preferences.getAll().keySet()) {
-            if (name.startsWith(PROMPT_PREFERENCE_PREFIX)) editor.remove(name);
-        }
-        backup.prompts().forEach((language, value) -> editor.putString(PROMPT_PREFERENCE_PREFIX + language, value));
-        if (key != null) keys.update(editor, key);
+        if (!stored) throw new IOException("Could not import settings");
         history.importConversations(backup.conversations());
-        if (!editor.commit()) throw new IOException("Could not import settings");
     }
 
     private String defaultAssistantInstruction() {
@@ -2263,12 +2421,12 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             return;
         }
         HistoryStore.Conversation conversation = pendingConversation;
-        load(keys::read, key -> {
+        load(keys::readAll, apiKeys -> {
             if (!visible || !starting) return;
-            if (key == null) {
+            if (apiKeys.isEmpty()) {
                 showSettings(true, R.string.key_missing);
             } else if (conversation == null) {
-                startCall(key, null, Collections.emptyList());
+                startCall(apiKeys, null, Collections.emptyList());
             } else {
                 load(() -> history.entries(conversation.id()), entries -> {
                     if (!visible || !starting) return;
@@ -2276,7 +2434,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
                         starting = false;
                         setNotice(R.string.history_error);
                     } else {
-                        startCall(key, conversation, entries);
+                        startCall(apiKeys, conversation, entries);
                     }
                 }, () -> {
                     starting = false;
@@ -2289,7 +2447,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         });
     }
 
-    private void startCall(String key, HistoryStore.Conversation conversation, List<HistoryStore.Entry> entries) {
+    private void startCall(List<String> apiKeys, HistoryStore.Conversation conversation, List<HistoryStore.Entry> entries) {
         pendingConversation = null;
         String voiceName = preferences.getString(VOICE_PREFERENCE, "");
         CameraFrameQuality phoneCameraQuality = CameraQualityPreferences.phone(
@@ -2310,7 +2468,7 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
         if (!systemPromptEnabled) instruction = "";
         String greeting = preferences.getString(GREETING_PREFERENCE, getString(R.string.settings_greeting_default));
         call = callService == null ? null : callService.begin(
-                key, instruction, greeting, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
+                apiKeys, instruction, greeting, voiceName, phoneCameraQuality, metaCameraQuality, localTts,
                 selectedLocalTtsVoice(), playbackSettings, echoProtection, conversation, entries);
         if (call == null) {
             starting = false;

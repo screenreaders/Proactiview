@@ -78,7 +78,7 @@ public final class CallService extends Service implements ActiveCall.Listener {
         if (observer == listener) observer = null;
     }
 
-    ActiveCall begin(String key, String instruction, String greeting, String voice, CameraFrameQuality phoneCameraQuality,
+    ActiveCall begin(List<String> keys, String instruction, String greeting, String voice, CameraFrameQuality phoneCameraQuality,
                      CameraFrameQuality metaCameraQuality, boolean localTts,
                      LocalTtsVoiceSelection localTtsVoiceSelection, VoicePlaybackSettings playbackSettings,
                      boolean echoProtection,
@@ -97,7 +97,7 @@ public final class CallService extends Service implements ActiveCall.Listener {
         call = new ActiveCall(this, ((ProactiviewApp) getApplication()).captures, instruction, greeting, voice,
                 phoneCameraQuality, metaCameraQuality, localTts, localTtsVoiceSelection, playbackSettings,
                 echoProtection, microphone, camera, conversation, entries, this);
-        call.start(key);
+        call.start(keys);
         return call;
     }
 

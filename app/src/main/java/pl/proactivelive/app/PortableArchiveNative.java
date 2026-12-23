@@ -10,6 +10,9 @@ final class PortableArchiveNative {
     static final int INVALID_CONVERSATION_ID = 2;
     static final int INVALID_CONVERSATION_DATE = 3;
     static final int DUPLICATE_CONVERSATION_ID = 4;
+    static final int API_KEY_FAILOVER_NONE = 0;
+    static final int API_KEY_FAILOVER_TRY_NEXT = 1;
+    static final int API_KEY_FAILOVER_EXHAUSTED = 2;
 
     static {
         System.loadLibrary("vena_archive");
@@ -50,6 +53,12 @@ final class PortableArchiveNative {
         return value == null || nativeIsValidApiKey(value.getBytes(StandardCharsets.UTF_8));
     }
 
+    static int liveAPIKeyFailoverDecision(Integer statusCode, boolean setupComplete,
+            boolean isResuming, boolean hasNextKey) {
+        return nativeLiveAPIKeyFailoverDecision(statusCode != null, statusCode == null ? 0 : statusCode,
+                setupComplete, isResuming, hasNextKey);
+    }
+
     static boolean isValidVoiceIdentifier(String value) {
         byte[] utf8 = strictUtf8(value);
         return utf8 != null && nativeIsValidVoiceIdentifier(utf8);
@@ -73,5 +82,7 @@ final class PortableArchiveNative {
     private static native int nativeValidateConversations(byte[] packedUUIDs, long[] updatedAtMs);
     private static native boolean nativeIsSupportedLanguage(byte[] languageUtf8);
     private static native boolean nativeIsValidApiKey(byte[] apiKeyUtf8);
+    private static native int nativeLiveAPIKeyFailoverDecision(boolean statusPresent, int statusCode,
+            boolean setupComplete, boolean isResuming, boolean hasNextKey);
     private static native boolean nativeIsValidVoiceIdentifier(byte[] voiceUtf8);
 }

@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">あなた専用の視覚アシスタントをご紹介します。会話を始めて、そのサポートで世界を探索しましょう。</string>
+    <string name="settings_greeting">Gemini が会話を始めるときに使用するあいさつ</string>
+    <string name="settings_greeting_default">こんにちは！どのようにお手伝いできますか？</string>
     <string name="home_description">Gemini と話しながら、カメラに映る変化を説明してもらえます。</string>
     <string name="start_call">会話を始める</string>
     <string name="shortcut_short">Gemini と話す</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">会話を始めるには Gemini API キーを入力してください。</string>
     <string name="key_field">Gemini API キー</string>
     <string name="key_paste">クリップボードからキーを貼り付け</string>
+    <string name="key_import_file">API キーファイルをインポート</string>
+    <string name="key_importing">API キーをインポートして確認しています…</string>
+    <string name="key_import_help">UTF-8 テキスト（1 行に 1 キー）または対応する JSON リスト（最大 10 キー）。</string>
+    <string name="key_imported">%1$d 個の API キーをインポートして確認しました。</string>
+    <string name="key_import_failed">API キーをインポートできません。ファイル形式と API アクセスを確認してください。</string>
     <string name="key_pasted">キーを貼り付けました。「キーを保存」を選択すると保存できます。</string>
     <string name="key_clipboard_error">クリップボードに API キーがありません。Google AI Studio からキーをコピーして、もう一度お試しください。</string>
     <string name="key_remove">保存済みのキーを削除</string>

@@ -326,11 +326,12 @@ final class AppModel: ObservableObject {
             guard !models.isEmpty else { throw GeminiAPIKeyValidationError.noCompatibleLiveModels }
         }
 
-        guard generation == apiKeyValidationGeneration,
-              try keyStore.readAll() == existingKeys else {
+        guard generation == apiKeyValidationGeneration else {
             throw GeminiAPIKeyValidationError.changedDuringValidation
         }
-        try keyStore.replaceAll(candidates)
+        guard try keyStore.replaceAllIfUnchanged(expected: existingKeys, replacement: candidates) else {
+            throw GeminiAPIKeyValidationError.changedDuringValidation
+        }
         await refreshLiveModels()
         return importedKeys.count
     }
@@ -467,14 +468,20 @@ final class AppModel: ObservableObject {
             if connected {
                 let activeKeyIndex = await probe.currentAPIKeyIndex()
                 if activeKeyIndex > 0 {
-                    do {
-                        if try keyStore.readAll() == keys {
-                            try keyStore.promote(index: activeKeyIndex)
-                        } else {
-                            diagnostic("klucz diagnostyczny: pominięto promocję po zmianie pierścienia")
-                        }
-                    } catch {
+                    if !keys.indices.contains(activeKeyIndex) {
                         diagnostic("promowanie klucza API Gemini nie powiodło się")
+                    } else {
+                        do {
+                            let promoted = try keyStore.promoteIfUnchanged(
+                                expected: keys,
+                                acceptedKey: keys[activeKeyIndex]
+                            )
+                            if !promoted {
+                                diagnostic("klucz diagnostyczny: pominięto promocję po zmianie pierścienia")
+                            }
+                        } catch {
+                            diagnostic("promowanie klucza API Gemini nie powiodło się")
+                        }
                     }
                 }
             }
@@ -1176,12 +1183,18 @@ final class AppModel: ObservableObject {
     private func handle(_ event: GeminiLiveTransport.Event) async {
         switch event {
         case let .apiKeyActivated(index):
-            guard activeConnectionAPIKeys == (try? keyStore.readAll()) else {
+            guard let activeKeys = activeConnectionAPIKeys, activeKeys.indices.contains(index) else {
                 diagnostic("klucz aktywny: pominięto promocję po zmianie pierścienia")
                 break
             }
             do {
-                try keyStore.promote(index: index)
+                let promoted = try keyStore.promoteIfUnchanged(
+                    expected: activeKeys,
+                    acceptedKey: activeKeys[index]
+                )
+                if !promoted {
+                    diagnostic("klucz aktywny: pominięto promocję po zmianie pierścienia")
+                }
             } catch {
                 diagnostic("klucz aktywny: nie udało się zapamiętać kolejności")
             }

@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">Conheça seu assistente visual pessoal — comece uma conversa e descubra o mundo com a ajuda dele.</string>
+    <string name="settings_greeting">Saudação usada pelo Gemini para iniciar a conversa</string>
+    <string name="settings_greeting_default">Olá! Como posso ajudar?</string>
     <string name="home_description">Converse com o Gemini e deixe que ele descreva mudanças relevantes na imagem da câmera.</string>
     <string name="start_call">Iniciar conversa</string>
     <string name="shortcut_short">Conversar com o Gemini</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">Insira uma chave de API do Gemini para iniciar uma conversa.</string>
     <string name="key_field">Chave de API do Gemini</string>
     <string name="key_paste">Colar chave da área de transferência</string>
+    <string name="key_import_file">Importar ficheiro de chaves API</string>
+    <string name="key_importing">A importar e verificar as chaves API…</string>
+    <string name="key_import_help">Texto UTF-8: uma chave por linha ou uma lista JSON suportada (até 10 chaves).</string>
+    <string name="key_imported">%1$d chaves API importadas e verificadas.</string>
+    <string name="key_import_failed">Não foi possível importar as chaves API. Verifique o formato do ficheiro e o acesso à API.</string>
     <string name="key_pasted">Chave colada. Selecione Salvar chave para mantê-la.</string>
     <string name="key_clipboard_error">Não há uma chave de API na área de transferência. Copie a chave do Google AI Studio e tente novamente.</string>
     <string name="key_remove">Remover chave salva</string>

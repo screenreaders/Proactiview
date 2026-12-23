@@ -65,6 +65,11 @@
     <string name="key_missing">Enter a Gemini API key to start a conversation.</string>
     <string name="key_field">Gemini API key</string>
     <string name="key_paste">Paste key from clipboard</string>
+    <string name="key_import_file">Import API key file</string>
+    <string name="key_importing">Importing and checking API keys…</string>
+    <string name="key_import_help">UTF-8 text: one key per line, or a supported JSON key list (up to 10 keys).</string>
+    <string name="key_imported">%1$d API keys imported and checked.</string>
+    <string name="key_import_failed">Could not import API keys. Check the file format and API access.</string>
     <string name="key_pasted">Key pasted. Select Save key to keep it.</string>
     <string name="key_clipboard_error">There is no API key in the clipboard. Copy the key from Google AI Studio and try again.</string>
     <string name="key_remove">Remove saved key</string>

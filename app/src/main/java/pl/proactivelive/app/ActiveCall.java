@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.time.Instant;
@@ -59,6 +60,7 @@ final class ActiveCall implements GeminiLive.Listener {
     private final Context context;
     private final ExecutorService storage;
     private final Listener listener;
+    private final ApiKeyStore apiKeyStore;
     private final android.content.SharedPreferences preferences;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final GeminiLive gemini;
@@ -113,6 +115,7 @@ final class ActiveCall implements GeminiLive.Listener {
     private PendingScreenshot pendingScreenshot;
     private volatile int screenGeneration;
     private volatile int screenToken;
+    private List<String> apiKeys = List.of();
     private String apiKey;
     private MediaBeforePause paused;
     private boolean composingMessage;
@@ -129,7 +132,8 @@ final class ActiveCall implements GeminiLive.Listener {
         this.context = context;
         this.storage = storage;
         this.listener = listener;
-        this.preferences = new ApiKeyStore(context).preferences();
+        this.apiKeyStore = new ApiKeyStore(context);
+        this.preferences = apiKeyStore.preferences();
         this.echoProtection = echoProtection;
         this.phoneCameraQuality = phoneCameraQuality == null ? CameraFrameQuality.DEFAULT : phoneCameraQuality;
         this.metaCameraQuality = metaCameraQuality == null ? CameraFrameQuality.DEFAULT : metaCameraQuality;
@@ -147,8 +151,9 @@ final class ActiveCall implements GeminiLive.Listener {
         flashlight = new PhoneFlashlight(context, main, listener::onStateChanged);
     }
 
-    void start(String key) {
-        apiKey = key;
+    void start(List<String> keys) {
+        apiKeys = GeminiAPIKeyFileParser.normalize(keys);
+        apiKey = apiKeys.get(0);
         MediaDiagnostics.beginLiveCall(preferences);
         if (localTtsEnabled && localSpeaker == null) {
             Locale language = Locale.forLanguageTag(context.getString(R.string.prompt_language));
@@ -158,7 +163,11 @@ final class ActiveCall implements GeminiLive.Listener {
                 @Override public void onUnavailable() { main.post(ActiveCall.this::localTtsUnavailable); }
             });
         }
-        gemini.start(key);
+        gemini.start(apiKeys);
+    }
+
+    void start(String key) {
+        start(List.of(key));
     }
 
     boolean wantsMicrophone() {
@@ -772,6 +781,24 @@ final class ActiveCall implements GeminiLive.Listener {
     }
 
     @Override
+    public void onApiKeyAccepted(int index) {
+        if (closed || index < 0 || index >= apiKeys.size()) return;
+        String acceptedKey = apiKeys.get(index);
+        List<String> callAPIKeys = apiKeys;
+        apiKey = acceptedKey;
+        if (index == 0) return;
+        storage.execute(() -> {
+            try {
+                apiKeyStore.promoteIfUnchanged(callAPIKeys, acceptedKey);
+            } catch (java.security.GeneralSecurityException | IOException | RuntimeException error) {
+                main.post(() -> {
+                    if (!closed) listener.onMediaNotice(R.string.settings_save_error);
+                });
+            }
+        });
+    }
+
+    @Override
     public void onConnected() {
         connected = true;
         localTtsSuppressUntilUserTurn = false;
@@ -937,6 +964,8 @@ final class ActiveCall implements GeminiLive.Listener {
     void close() {
         if (closed) return;
         closed = true;
+        apiKey = null;
+        apiKeys = List.of();
         MediaDiagnostics.flush(preferences);
         discardPendingLocalTtsAudio();
         main.removeCallbacksAndMessages(null);

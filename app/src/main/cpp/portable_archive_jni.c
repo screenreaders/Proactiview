@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "vena_archive_policy.h"
+#include "vena_live_api_key_failover_policy.h"
 
 JNIEXPORT jint JNICALL
 Java_pl_proactivelive_app_PortableArchiveNative_nativeValidateConversationBytes(
@@ -120,4 +121,23 @@ Java_pl_proactivelive_app_PortableArchiveNative_nativeIsValidVoiceIdentifier(
         jbyteArray voice_utf8) {
     (void)class_type;
     return validate_byte_string(env, voice_utf8, vena_archive_voice_identifier_valid);
+}
+
+JNIEXPORT jint JNICALL
+Java_pl_proactivelive_app_PortableArchiveNative_nativeLiveAPIKeyFailoverDecision(
+        JNIEnv *env,
+        jclass class_type,
+        jboolean status_present,
+        jint status_code,
+        jboolean setup_complete,
+        jboolean is_resuming,
+        jboolean has_next_key) {
+    (void)env;
+    (void)class_type;
+    return (jint)vena_live_api_key_failover_decision(
+            status_present == JNI_TRUE ? 1 : 0,
+            (int32_t)status_code,
+            setup_complete == JNI_TRUE ? 1 : 0,
+            is_resuming == JNI_TRUE ? 1 : 0,
+            has_next_key == JNI_TRUE ? 1 : 0);
 }

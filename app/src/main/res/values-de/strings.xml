@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">Lerne deinen persönlichen Sehassistenten kennen – starte ein Gespräch und entdecke die Welt mit seiner Hilfe.</string>
+    <string name="settings_greeting">Die Begrüßung, mit der Gemini das Gespräch beginnt</string>
+    <string name="settings_greeting_default">Hallo! Wie kann ich dir helfen?</string>
     <string name="home_description">Sprich mit Gemini und lass dir relevante Änderungen im Kamerabild beschreiben.</string>
     <string name="start_call">Gespräch starten</string>
     <string name="shortcut_short">Mit Gemini sprechen</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">Gib einen Gemini-API-Schlüssel ein, um ein Gespräch zu starten.</string>
     <string name="key_field">Gemini-API-Schlüssel</string>
     <string name="key_paste">Schlüssel aus der Zwischenablage einfügen</string>
+    <string name="key_import_file">API-Schlüsseldatei importieren</string>
+    <string name="key_importing">API-Schlüssel werden importiert und geprüft…</string>
+    <string name="key_import_help">UTF-8-Text: ein Schlüssel pro Zeile oder eine unterstützte JSON-Liste (bis zu 10 Schlüssel).</string>
+    <string name="key_imported">%1$d API-Schlüssel wurden importiert und geprüft.</string>
+    <string name="key_import_failed">API-Schlüssel konnten nicht importiert werden. Prüfe Dateiformat und API-Zugriff.</string>
     <string name="key_pasted">Schlüssel eingefügt. Wähle Schlüssel speichern, um ihn zu behalten.</string>
     <string name="key_clipboard_error">Die Zwischenablage enthält keinen API-Schlüssel. Kopiere den Schlüssel aus Google AI Studio und versuche es erneut.</string>
     <string name="key_remove">Gespeicherten Schlüssel entfernen</string>

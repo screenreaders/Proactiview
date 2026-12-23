@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">अपने व्यक्तिगत दृष्टि सहायक से मिलें — बातचीत शुरू करें और उसकी मदद से दुनिया को जानें।</string>
+    <string name="settings_greeting">बातचीत शुरू करने के लिए Gemini द्वारा इस्तेमाल किया जाने वाला अभिवादन</string>
+    <string name="settings_greeting_default">नमस्ते! मैं आपकी किस तरह मदद करूँ?</string>
     <string name="home_description">Gemini से बात करें और कैमरे के दृश्य में होने वाले ज़रूरी बदलावों का वर्णन सुनें।</string>
     <string name="start_call">बातचीत शुरू करें</string>
     <string name="shortcut_short">Gemini से बात करें</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">बातचीत शुरू करने के लिए Gemini API कुंजी डालें।</string>
     <string name="key_field">Gemini API कुंजी</string>
     <string name="key_paste">क्लिपबोर्ड से कुंजी चिपकाएँ</string>
+    <string name="key_import_file">API कुंजियों की फ़ाइल इंपोर्ट करें</string>
+    <string name="key_importing">API कुंजियाँ इंपोर्ट और सत्यापित की जा रही हैं…</string>
+    <string name="key_import_help">UTF-8 टेक्स्ट: हर पंक्ति में एक कुंजी या समर्थित JSON सूची (अधिकतम 10 कुंजियाँ)।</string>
+    <string name="key_imported">%1$d API कुंजियाँ इंपोर्ट और सत्यापित की गईं।</string>
+    <string name="key_import_failed">API कुंजियाँ इंपोर्ट नहीं हो सकीं। फ़ाइल का प्रारूप और API पहुँच जाँचें।</string>
     <string name="key_pasted">कुंजी चिपका दी गई है। इसे रखने के लिए कुंजी सहेजें चुनें।</string>
     <string name="key_clipboard_error">क्लिपबोर्ड में कोई API कुंजी नहीं है। Google AI Studio से कुंजी कॉपी करें और फिर कोशिश करें।</string>
     <string name="key_remove">सहेजी गई कुंजी हटाएँ</string>

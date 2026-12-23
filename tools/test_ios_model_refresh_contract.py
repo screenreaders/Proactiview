@@ -43,7 +43,11 @@ class IOSModelRefreshContract(unittest.TestCase):
     def test_diagnostic_promotes_only_when_key_ring_is_unchanged(self):
         app_model = SOURCE.read_text()
         diagnostic = app_model.split("    func runGeminiConnectionDiagnostic() async {", 1)[1].split("\n    }", 1)[0]
-        self.assertIn("try keyStore.readAll() == keys", diagnostic)
+        self.assertIn("if !keys.indices.contains(activeKeyIndex)", diagnostic)
+        self.assertIn("keyStore.promoteIfUnchanged(", diagnostic)
+        self.assertIn("expected: keys", diagnostic)
+        self.assertIn("acceptedKey: keys[activeKeyIndex]", diagnostic)
+        self.assertNotIn("keyStore.promote(index:", diagnostic)
 
     def test_keychain_read_failure_is_not_reported_as_empty_catalog(self):
         app_model = SOURCE.read_text()
@@ -61,7 +65,19 @@ class IOSModelRefreshContract(unittest.TestCase):
         app_model = SOURCE.read_text()
         handler = app_model.split("    private func handle(_ event: GeminiLiveTransport.Event) async {", 1)[1].split("\n    }", 1)[0]
         self.assertIn("case let .apiKeyActivated(index):", handler)
-        self.assertIn("keyStore.promote(index: index)", handler)
+        self.assertIn("guard let activeKeys = activeConnectionAPIKeys, activeKeys.indices.contains(index)", handler)
+        self.assertIn("keyStore.promoteIfUnchanged(", handler)
+        self.assertIn("expected: activeKeys", handler)
+        self.assertIn("acceptedKey: activeKeys[index]", handler)
+        self.assertNotIn("keyStore.promote(index:", handler)
+
+    def test_empty_keyring_is_a_valid_expected_snapshot_for_first_import(self):
+        store = (SOURCE.parents[1] / "Services/APIKeyStore.swift").read_text()
+        tests = (SOURCE.parents[2] / "Tests/AppModelAPIKeyValidationTests.swift").read_text()
+        self.assertIn("Self.normalizeExpected(expected)", store)
+        normalizer = store.split("private static func normalizeExpected", 1)[1].split("func add(", 1)[0]
+        self.assertIn("guard !keys.isEmpty else { return [] }", normalizer)
+        self.assertIn("XCTAssertTrue(try store.replaceAllIfUnchanged(expected: [], replacement: initial))", tests)
 
     def test_key_ring_compare_and_write_have_no_main_actor_suspension(self):
         app_model = SOURCE.read_text()
@@ -70,7 +86,9 @@ class IOSModelRefreshContract(unittest.TestCase):
             "    func testAndSaveAPIKeys(from data: Data, appending: Bool) async throws -> Int {", 1
         )[1].split("\n    }", 1)[0]
         commit = method.split("guard generation == apiKeyValidationGeneration", 1)[1].split(
-            "try keyStore.replaceAll(candidates)", 1
+            "await refreshLiveModels()", 1
         )[0]
         self.assertNotIn("await ", commit)
+        self.assertIn("keyStore.replaceAllIfUnchanged(expected: existingKeys, replacement: candidates)", commit)
+        self.assertIn("await refreshLiveModels()", method)
         self.assertIn("testExternalKeyRingChangeDuringValidationDoesNotGetOverwritten", (SOURCE.parents[2] / "Tests/AppModelAPIKeyValidationTests.swift").read_text())

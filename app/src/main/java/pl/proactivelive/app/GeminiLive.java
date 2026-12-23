@@ -80,6 +80,7 @@ final class GeminiLive {
 
     interface Listener {
         void onConnected();
+        default void onApiKeyAccepted(int index) { }
         void onReconnecting();
         void onAudio(byte[] pcm);
         boolean canEndByVoice();
@@ -103,11 +104,15 @@ final class GeminiLive {
     private final String voiceName;
     private final JSONArray initialTurns;
     private final Listener listener;
+    private final OkHttpClient client;
+    private final HttpUrl endpoint;
     private final WebSearch webSearch = new WebSearch();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable timeout = () -> end(R.string.call_timeout);
     private final Runnable rollover = this::resumeOrEnd;
     private final Object mediaLock = new Object();
+    private List<String> apiKeys = List.of();
+    private int activeAPIKeyIndex;
     private String apiKey;
     private String pendingCaptureId;
     private String pendingSearchId;
@@ -123,9 +128,16 @@ final class GeminiLive {
     private boolean sentAudio;
 
     GeminiLive(String instruction, String greeting, String voiceName, List<HistoryStore.Entry> history, Listener listener) {
+        this(instruction, greeting, voiceName, history, listener, HTTP, HttpUrl.get(ENDPOINT));
+    }
+
+    GeminiLive(String instruction, String greeting, String voiceName, List<HistoryStore.Entry> history,
+            Listener listener, OkHttpClient client, HttpUrl endpoint) {
         this.instruction = instruction;
         this.greeting = greeting == null ? "" : greeting.trim();
         this.voiceName = voiceName;
+        this.client = client;
+        this.endpoint = endpoint;
         JSONArray turns = recentTurns(history);
         if (!this.greeting.isEmpty()) {
             turns.put(put(json("role", "user"), "parts",
@@ -135,17 +147,31 @@ final class GeminiLive {
         this.listener = listener;
     }
 
-    void start(String key) {
-        apiKey = key;
+    void start(List<String> keys) {
+        final List<String> normalized;
+        try {
+            normalized = GeminiAPIKeyFileParser.normalize(keys);
+        } catch (IllegalArgumentException error) {
+            end(R.string.call_api_error);
+            return;
+        }
+        apiKeys = normalized;
+        activeAPIKeyIndex = 0;
+        apiKey = apiKeys.get(activeAPIKeyIndex);
         open(null);
     }
 
+    void start(String key) {
+        start(List.of(key));
+    }
+
     private void open(String handle) {
+        apiKey = apiKeys.get(activeAPIKeyIndex);
         Request request = new Request.Builder()
-                .url(HttpUrl.get(ENDPOINT).newBuilder().addQueryParameter("key", apiKey).build())
+                .url(endpoint.newBuilder().setQueryParameter("key", apiKey).build())
                 .build();
         synchronized (mediaLock) {
-            socket = HTTP.newWebSocket(request, new Connection(handle));
+            socket = client.newWebSocket(request, new Connection(handle));
         }
         main.removeCallbacks(timeout);
         main.postDelayed(timeout, 25_000);
@@ -154,7 +180,7 @@ final class GeminiLive {
     static JSONObject setup(String instruction, String voiceName, String handle, boolean seedHistory) {
         JSONObject resumption = new JSONObject();
         if (handle != null) put(resumption, "handle", handle);
-        JSONObject setup = json("model", "models/gemini-4-live");
+        JSONObject setup = json("model", "models/" + GeminiAPIKeyValidator.REQUIRED_MODEL_ID);
         JSONObject generation = json("responseModalities", new JSONArray().put("AUDIO"));
         if (!voiceName.isEmpty()) {
             JSONObject voice = json("prebuiltVoiceConfig", json("voiceName", voiceName));
@@ -350,6 +376,20 @@ final class GeminiLive {
             int code = response == null ? 0 : response.code();
             main.post(() -> {
                 if (!current(webSocket)) return;
+                int failover = PortableArchiveNative.liveAPIKeyFailoverDecision(
+                        response == null ? null : code,
+                        ready,
+                        handle != null,
+                        activeAPIKeyIndex + 1 < apiKeys.size());
+                if (failover == PortableArchiveNative.API_KEY_FAILOVER_TRY_NEXT) {
+                    activeAPIKeyIndex++;
+                    open(null);
+                    return;
+                }
+                if (failover == PortableArchiveNative.API_KEY_FAILOVER_EXHAUSTED) {
+                    end(R.string.call_api_error);
+                    return;
+                }
                 if (response == null && ready && resumptionHandle != null) {
                     resumeOrEnd();
                 } else {
@@ -387,6 +427,7 @@ final class GeminiLive {
                 synchronized (mediaLock) {
                     ready = true;
                 }
+                listener.onApiKeyAccepted(activeAPIKeyIndex);
                 listener.onConnected();
             }
             JSONObject update = data.optJSONObject("sessionResumptionUpdate");
@@ -673,6 +714,8 @@ final class GeminiLive {
     void close() {
         closed = true;
         apiKey = null;
+        apiKeys = List.of();
+        activeAPIKeyIndex = 0;
         resumptionHandle = null;
         main.removeCallbacksAndMessages(null);
         disconnect();

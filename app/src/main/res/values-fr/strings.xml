@@ -1,4 +1,7 @@
 <resources>
+    <string name="home_description_meta">Découvrez votre assistant visuel personnel — commencez une conversation et explorez le monde avec son aide.</string>
+    <string name="settings_greeting">Salutation utilisée par Gemini pour commencer la conversation</string>
+    <string name="settings_greeting_default">Bonjour ! Comment puis-je vous aider ?</string>
     <string name="home_description">Parlez à Gemini et laissez-le décrire les changements utiles dans le champ de la caméra.</string>
     <string name="start_call">Démarrer une conversation</string>
     <string name="shortcut_short">Parler à Gemini</string>
@@ -31,6 +34,11 @@
     <string name="key_missing">Saisissez une clé API Gemini pour démarrer une conversation.</string>
     <string name="key_field">Clé API Gemini</string>
     <string name="key_paste">Coller la clé depuis le presse-papiers</string>
+    <string name="key_import_file">Importer un fichier de clés API</string>
+    <string name="key_importing">Importation et vérification des clés API…</string>
+    <string name="key_import_help">Texte UTF-8 : une clé par ligne ou une liste JSON prise en charge (10 clés maximum).</string>
+    <string name="key_imported">%1$d clés API importées et vérifiées.</string>
+    <string name="key_import_failed">Impossible d’importer les clés API. Vérifiez le format du fichier et l’accès à l’API.</string>
     <string name="key_pasted">Clé collée. Sélectionnez Enregistrer la clé pour la conserver.</string>
     <string name="key_clipboard_error">Le presse-papiers ne contient pas de clé API. Copiez la clé depuis Google AI Studio et réessayez.</string>
     <string name="key_remove">Supprimer la clé enregistrée</string>

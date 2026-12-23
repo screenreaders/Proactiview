@@ -4,6 +4,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.Test;
 
@@ -36,5 +41,31 @@ public final class PortableArchiveNativeTest {
         assertTrue(PortableArchiveNative.isValidVoiceIdentifier(""));
         assertTrue(PortableArchiveNative.isValidVoiceIdentifier("Kore"));
         assertFalse(PortableArchiveNative.isValidVoiceIdentifier(" Kore"));
+    }
+
+    @Test
+    public void sharedLiveApiKeyFailoverMatchesCanonicalCorpus() throws Exception {
+        Path caseFile = Path.of(System.getProperty("vena.live.apiKeyFailoverCaseFile"));
+        List<String> lines = Files.readAllLines(caseFile, StandardCharsets.UTF_8);
+        assertEquals("id,status_present,status_code,setup_complete,is_resuming,has_next_key,expected", lines.get(0));
+        List<String> caseIds = new ArrayList<>();
+        for (String line : lines.subList(1, lines.size())) {
+            String[] fields = line.split(",", -1);
+            assertEquals(7, fields.length);
+            caseIds.add(fields[0]);
+            Integer statusCode = "1".equals(fields[1]) ? Integer.valueOf(fields[2]) : null;
+            int expected = switch (fields[6]) {
+                case "try_next" -> PortableArchiveNative.API_KEY_FAILOVER_TRY_NEXT;
+                case "exhausted" -> PortableArchiveNative.API_KEY_FAILOVER_EXHAUSTED;
+                case "none" -> PortableArchiveNative.API_KEY_FAILOVER_NONE;
+                default -> throw new AssertionError("Unknown expected failover result");
+            };
+            int actual = PortableArchiveNative.liveAPIKeyFailoverDecision(statusCode,
+                    "1".equals(fields[3]), "1".equals(fields[4]), "1".equals(fields[5]));
+            assertEquals(fields[0], expected, actual);
+        }
+        assertEquals(List.of("pre_setup_402_with_next", "pre_setup_402_exhausted", "post_setup_402",
+                "resumption_402", "unauthorized_401", "forbidden_403", "quota_429", "server_500",
+                "missing_status", "setup_and_resume_402"), caseIds);
     }
 }

@@ -62,6 +62,11 @@
     <string name="key_missing">Wprowadź klucz API Gemini, aby rozpocząć rozmowę.</string>
     <string name="key_field">Klucz API Gemini</string>
     <string name="key_paste">Wklej klucz ze schowka</string>
+    <string name="key_import_file">Importuj plik z kluczami API</string>
+    <string name="key_importing">Importowanie i sprawdzanie kluczy API…</string>
+    <string name="key_import_help">Plik tekstowy UTF-8: jeden klucz w wierszu albo obsługiwana lista JSON (maksymalnie 10 kluczy).</string>
+    <string name="key_imported">Zaimportowano i sprawdzono %1$d kluczy API.</string>
+    <string name="key_import_failed">Nie udało się zaimportować kluczy API. Sprawdź format pliku i dostęp do API.</string>
     <string name="key_pasted">Klucz został wklejony. Wybierz Zapisz klucz, aby go zachować.</string>
     <string name="key_clipboard_error">W schowku nie ma klucza API. Skopiuj klucz z Google AI Studio i spróbuj ponownie.</string>
     <string name="key_remove">Usuń zapisany klucz</string>
