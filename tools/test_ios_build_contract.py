@@ -630,12 +630,16 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         )
         self.assertLess(
             run_all_test.index("run.tap()"),
-            run_all_test.rindex("scrollToHittable(microphoneStatus, attempts: 16)"),
+            run_all_test.index("scrollToHittable(microphoneStatusAfterRun, attempts: 16)"),
         )
         self.assertLess(
-            run_all_test.rindex("scrollToHittable(microphoneStatus, attempts: 16)"),
+            run_all_test.index("scrollToHittable(microphoneStatusAfterRun, attempts: 16)"),
             run_all_test.index("let microphoneExpectation"),
         )
+        self.assertIn("XCTAssertTrue(run.isEnabled", run_all_test)
+        self.assertIn("UI_TEST_DIAGNOSTIC_ACCESSIBILITY", run_all_test)
+        self.assertIn('if identifier == "diagnostics.phone-camera.test.status" {', run_all_test)
+        self.assertIn("scrollBackToHittable(status, attempts: 16)", run_all_test)
         toggle_test = ui_tests.split("func testSystemInstructionToggleIsAccessibleAndResetActionIsGone()", 1)[1].split("\n    func ", 1)[0]
         toggle_tap = 'toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()'
         self.assertEqual(toggle_test.count(toggle_tap), 2)

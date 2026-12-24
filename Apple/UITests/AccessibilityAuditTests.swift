@@ -178,6 +178,7 @@ final class AccessibilityAuditTests: XCTestCase {
         scrollToHittable(run)
         XCTAssertTrue(run.waitForExistence(timeout: 5))
         XCTAssertTrue(run.isHittable)
+        XCTAssertTrue(run.isEnabled, "Run all diagnostics button must be enabled before the test starts.")
         XCTAssertEqual(run.label, "Uruchom wszystkie testy diagnostyczne")
 
         let aggregateStatus = element(identifier: "diagnostics.run-all-tests.status")
@@ -200,10 +201,17 @@ final class AccessibilityAuditTests: XCTestCase {
         let finished = NSPredicate(format: "label != %@ AND label != %@", "Nie testowano", "Test trwa")
         let aggregateExpectation = XCTNSPredicateExpectation(predicate: finished, object: aggregateStatus)
         XCTAssertEqual(XCTWaiter.wait(for: [aggregateExpectation], timeout: 60), .completed)
-        scrollToHittable(microphoneStatus, attempts: 16)
-        XCTAssertTrue(microphoneStatus.isHittable, "Microphone status is not visible after the run-all operation.")
-        let microphoneExpectation = XCTNSPredicateExpectation(predicate: finished, object: microphoneStatus)
-        XCTAssertEqual(XCTWaiter.wait(for: [microphoneExpectation], timeout: 5), .completed, "Microphone diagnostic did not finish through the run-all button.")
+        let microphoneStatusAfterRun = element(identifier: "diagnostics.microphone.test.status")
+        scrollToHittable(microphoneStatusAfterRun, attempts: 16)
+        XCTAssertTrue(microphoneStatusAfterRun.isHittable, "Microphone status is not visible after the run-all operation.")
+        print("UI_TEST_DIAGNOSTIC_ACCESSIBILITY aggregate=\(aggregateStatus.label) microphone=\(microphoneStatusAfterRun.label) runEnabled=\(run.isEnabled)")
+        let microphoneExpectation = XCTNSPredicateExpectation(predicate: finished, object: microphoneStatusAfterRun)
+        let microphoneWaitResult = XCTWaiter.wait(for: [microphoneExpectation], timeout: 5)
+        XCTAssertEqual(
+            microphoneWaitResult,
+            .completed,
+            "Microphone diagnostic did not finish through the run-all button; aggregate=\(aggregateStatus.label), microphone=\(microphoneStatusAfterRun.label)."
+        )
 
         for identifier in [
             "diagnostics.phone-camera.test.status",

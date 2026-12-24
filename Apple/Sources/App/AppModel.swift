@@ -432,10 +432,14 @@ final class AppModel: ObservableObject {
 
     func runMicrophoneDiagnostic() async {
         if let probe = diagnosticProbeOverrides?.microphone {
+            uiTestDiagnosticTrace("microphone.override.enter")
             await runInjectedDiagnostic(probe, kind: .microphone)
+            uiTestDiagnosticTrace("microphone.override.return state=\(microphoneDiagnostic.state.rawValue) deviceRunning=\(isDeviceDiagnosticRunning)")
             return
         }
-        guard canRunDeviceDiagnostics else { return }
+        let canStart = canRunDeviceDiagnostics
+        uiTestDiagnosticTrace("microphone.hardware.canRun=\(canStart)")
+        guard canStart else { return }
         microphoneDiagnostic.begin()
         isDeviceDiagnosticRunning = true
         defer { isDeviceDiagnosticRunning = false }
@@ -519,11 +523,23 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func uiTestDiagnosticTrace(_ message: String) {
+#if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("-ui-test-deterministic-diagnostics") else { return }
+        print("UI_TEST_DIAGNOSTIC_TRACE \(message)")
+#endif
+    }
+
     func runAllDeviceDiagnostics() async {
-        guard canRunDeviceDiagnostics else { return }
+        let canStart = canRunDeviceDiagnostics
+        uiTestDiagnosticTrace("run-all.begin canRun=\(canStart) deviceRunning=\(isDeviceDiagnosticRunning)")
+        guard canStart else { return }
         await runPhoneCameraDiagnostic()
+        uiTestDiagnosticTrace("run-all.after-phone-camera state=\(phoneCameraDiagnostic.state.rawValue) deviceRunning=\(isDeviceDiagnosticRunning)")
         await runMicrophoneDiagnostic()
+        uiTestDiagnosticTrace("run-all.after-microphone state=\(microphoneDiagnostic.state.rawValue) deviceRunning=\(isDeviceDiagnosticRunning)")
         await runGeminiConnectionDiagnostic()
+        uiTestDiagnosticTrace("run-all.after-gemini state=\(geminiConnectionDiagnostic.state.rawValue) deviceRunning=\(isDeviceDiagnosticRunning)")
     }
 
     private enum DeviceDiagnosticKind {
@@ -536,7 +552,9 @@ final class AppModel: ObservableObject {
         _ probe: DeviceDiagnosticProbeOverrides.Probe,
         kind: DeviceDiagnosticKind
     ) async {
-        guard canRunDeviceDiagnostics else { return }
+        let canStart = canRunDeviceDiagnostics
+        uiTestDiagnosticTrace("injected.\(String(describing: kind)) canRun=\(canStart) deviceRunning=\(isDeviceDiagnosticRunning)")
+        guard canStart else { return }
         isDeviceDiagnosticRunning = true
         defer { isDeviceDiagnosticRunning = false }
 
