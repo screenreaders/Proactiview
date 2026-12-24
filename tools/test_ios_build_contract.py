@@ -612,9 +612,12 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn('element(identifier: "settings.gemini-section")', main_screen_test)
         self.assertEqual(main_screen_test.count("scrollToHittable(apiKey, attempts: 16)"), 2)
         self.assertIn("XCTAssertEqual(apiKey.elementType, .secureTextField,", main_screen_test)
+        self.assertIn("apiKey.waitForExistence(timeout: 5)", main_screen_test)
+        self.assertIn("AX controls (type/id only):", main_screen_test)
+        self.assertIn("$0.elementType.rawValue)/\\($0.identifier)", main_screen_test)
         self.assertLess(
+            main_screen_test.index("apiKey.waitForExistence(timeout: 5)"),
             main_screen_test.index("scrollToHittable(apiKey, attempts: 16)"),
-            main_screen_test.index('XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded'),
         )
         self.assertLess(
             main_screen_test.rindex("scrollToHittable(apiKey, attempts: 16)"),
@@ -632,10 +635,11 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
             run_all_test.index("run.tap()"),
             run_all_test.index("scrollToHittable(microphoneStatusAfterRun, attempts: 16)"),
         )
-        self.assertLess(
-            run_all_test.index("scrollToHittable(microphoneStatusAfterRun, attempts: 16)"),
-            run_all_test.index("let microphoneExpectation"),
-        )
+        self.assertIn('XCTAssertNotEqual(\n            microphoneStatusAfterRun.label,\n            "Nie testowano"', run_all_test)
+        self.assertIn('XCTAssertNotEqual(\n            microphoneStatusAfterRun.label,\n            "Test trwa"', run_all_test)
+        self.assertIn("AX controls (type/id only):", main_screen_test)
+        self.assertIn("$0.elementType.rawValue)/\\($0.identifier)", main_screen_test)
+        self.assertNotIn("let microphoneExpectation", run_all_test)
         self.assertIn("XCTAssertTrue(run.isEnabled", run_all_test)
         self.assertIn("UI_TEST_DIAGNOSTIC_ACCESSIBILITY", run_all_test)
         self.assertIn('if identifier == "diagnostics.phone-camera.test.status" {', run_all_test)

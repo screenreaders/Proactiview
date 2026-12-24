@@ -76,8 +76,14 @@ final class AccessibilityAuditTests: XCTestCase {
         scrollToHittable(geminiDisclosure)
         XCTAssertTrue(geminiDisclosure.isHittable)
         let apiKey = element(identifier: "settings.api-key")
+        XCTAssertTrue(
+            apiKey.waitForExistence(timeout: 5),
+            "Gemini section should start expanded and expose its API-key field. AX controls (type/id only): " +
+                app.descendants(matching: .any).allElementsBoundByIndex.map {
+                    "\($0.elementType.rawValue)/\($0.identifier)"
+                }.joined(separator: ", ")
+        )
         scrollToHittable(apiKey, attempts: 16)
-        XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded and expose its API-key field.")
         XCTAssertEqual(apiKey.elementType, .secureTextField, "Gemini API-key field should remain masked.")
         XCTAssertTrue(apiKey.isHittable, "Gemini API-key field is not hittable after scrolling to it.")
         geminiDisclosure.tap()
@@ -186,8 +192,8 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertEqual(aggregateStatus.label, "Nie testowano")
 
         let microphoneStatus = element(identifier: "diagnostics.microphone.test.status")
-        scrollToHittable(microphoneStatus, attempts: 16)
         XCTAssertTrue(microphoneStatus.waitForExistence(timeout: 5))
+        scrollToHittable(microphoneStatus, attempts: 16)
         XCTAssertTrue(microphoneStatus.isHittable, "Microphone status is unavailable before the run-all operation.")
         XCTAssertEqual(
             microphoneStatus.label,
@@ -202,15 +208,22 @@ final class AccessibilityAuditTests: XCTestCase {
         let aggregateExpectation = XCTNSPredicateExpectation(predicate: finished, object: aggregateStatus)
         XCTAssertEqual(XCTWaiter.wait(for: [aggregateExpectation], timeout: 60), .completed)
         let microphoneStatusAfterRun = element(identifier: "diagnostics.microphone.test.status")
+        XCTAssertTrue(
+            microphoneStatusAfterRun.waitForExistence(timeout: 5),
+            "Microphone status disappeared after run-all completed."
+        )
         scrollToHittable(microphoneStatusAfterRun, attempts: 16)
         XCTAssertTrue(microphoneStatusAfterRun.isHittable, "Microphone status is not visible after the run-all operation.")
         print("UI_TEST_DIAGNOSTIC_ACCESSIBILITY aggregate=\(aggregateStatus.label) microphone=\(microphoneStatusAfterRun.label) runEnabled=\(run.isEnabled)")
-        let microphoneExpectation = XCTNSPredicateExpectation(predicate: finished, object: microphoneStatusAfterRun)
-        let microphoneWaitResult = XCTWaiter.wait(for: [microphoneExpectation], timeout: 5)
-        XCTAssertEqual(
-            microphoneWaitResult,
-            .completed,
-            "Microphone diagnostic did not finish through the run-all button; aggregate=\(aggregateStatus.label), microphone=\(microphoneStatusAfterRun.label)."
+        XCTAssertNotEqual(
+            microphoneStatusAfterRun.label,
+            "Nie testowano",
+            "Microphone diagnostic remained untested after run-all completed."
+        )
+        XCTAssertNotEqual(
+            microphoneStatusAfterRun.label,
+            "Test trwa",
+            "Microphone diagnostic remained in progress after run-all completed."
         )
 
         for identifier in [

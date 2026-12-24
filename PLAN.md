@@ -419,6 +419,14 @@ Weryfikacja inventory/contract: odczytano bieżący kod Android/iOS i powiązane
 - Brak iOS XCTest/build/IPA (WSL nie ma `xcodebuild`), brak testu fizycznych okularów; emulator/MockDeviceKit nie dowodzi działania sprzętowego. Nie wykonywano wyrejestrowania/resetu.
 - Nieśledzone `.hermes/`, `app/.cxx/` i logi JVM pozostają poza zakresem; nie dołączać ich do publikacji.
 
+## Bieżąca kontynuacja testów Android/iOS — 24.12.2026
+
+- Kandydat lokalny naprawia kolejność zapytań XCUI: API key oraz status mikrofonu są sprawdzane przez `waitForExistence` przed przewijaniem/odczytem hittability. Błąd API key przy niepowodzeniu wypisze wyłącznie role i identyfikatory kontrolek AX, bez wartości, etykiet ani treści pól. Run-all zachowuje terminalne asercje stanu mikrofonu; usuwa jedynie redundantny waiter, który w poprzednim CI timeoutował mimo odświeżonej etykiety sukcesu.
+- Hostowe testy źródłowe `tools.test_ios_build_contract`, `tools.test_ios_diagnostics_contract`, `tools.test_meta_vena_ai_navigation_contract`: 110/110 PASS po tej zmianie; `git diff --check` czysty.
+- Świeży pełny Android przebieg: app unit 77/77, Meta unit 41/41, instrumentacja 23/23 na `Vena_API35(AVD) - 15`, debug i release assembly; `BUILD SUCCESSFUL in 2m 48s`, zero test failures/errors/skips. Test `rejectedBusyCameraStartDoesNotReplaceTheActiveListener` przeszedł w pełnym zestawie 23/23 oraz wcześniej 1/1 osobno; wcześniejszy timeout 5 s nie został odtworzony.
+- Zweryfikowany debug APK: 24 382 189 B, SHA-256 `e3c1f49298c69170ee286c0807b94094dd00f5d989ab32fa5136435e294a1074`, package `info.screenreaders.vena`, versionCode 34, versionName `0.1.20+build.20`, arm64-v8a, podpis v2 zweryfikowany. Release APK: 21 653 661 B, SHA-256 `e344157834ec2fa8ed3e349571860dc60c6b56c90b0fb00975bfc4565e8e7b9c`, ten sam package/version/ABI, unsigned. Oba znajdują się w bieżącym katalogu wyjściowym Gradle; jeszcze nie kopiowano ich do osobnego katalogu dostawy.
+- Niezależny, read-only review bieżącego diffu iOS jest zakończony lub oczekuje na dostarczenie wyniku przez delegację `deleg_225df677`. Nie dokonano jeszcze commita ani pushu. Apple XCTest/build/IPA nie są jeszcze zweryfikowane dla tej poprawki.
+
 ## Bieżący checkpoint — Android/iOS Meta, 23.12.2026
 
 - Baza zdalna przed bieżącą poprawką: `51ef5e1ad24721d970a52425c5b862fd3f414b1d` na `feat/meta-wearables-dat`; lokalny worktree zawiera jeszcze niezacommitowane poprawki diagnostyki Gemini Live i tekstów wszystkich 14 lokalizacji. Wersja mobilna: `0.1.20`, build 20, Android versionCode 34.
