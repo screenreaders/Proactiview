@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
 import AVFoundation
@@ -434,15 +435,26 @@ private struct DiagnosticsView: View {
                 && model.microphoneDiagnostic.state == .success
                 && model.geminiConnectionDiagnostic.state == .success
 #if canImport(MWDATCore) && canImport(MWDATCamera)
-            metaDiagnosticResult = await model.metaWearables.runConnectionDiagnostic(
-                quality: model.settings.metaCameraFrameQuality
-            )
+            metaDiagnosticResult = await runMetaDiagnosticForRunAll()
             allSucceeded = allSucceeded && metaDiagnosticResult == .cameraStreamOK
 #endif
             allDiagnosticTestsStatusKey = allSucceeded ? "diagnostics.test.success" : "diagnostics.test.failure"
             isAllDiagnosticTestsRunning = false
         }
     }
+
+#if canImport(MWDATCore) && canImport(MWDATCamera)
+    private func runMetaDiagnosticForRunAll() async -> MetaConnectionDiagnosticPolicy.Result {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ui-test-deterministic-diagnostics") {
+            return .unavailable
+        }
+#endif
+        return await model.metaWearables.runConnectionDiagnostic(
+            quality: model.settings.metaCameraFrameQuality
+        )
+    }
+#endif
 
     private func refreshSystemPermissionStatuses() {
         apiKeyConfigured = model.hasAPIKey()
@@ -1236,6 +1248,7 @@ private struct SettingsView: View {
                     Link(L("settings.billing"), destination: URL(string: "https://aistudio.google.com/billing")!)
                         .accessibilityIdentifier("settings.billing")
                 }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("settings.gemini-section")
             }
 

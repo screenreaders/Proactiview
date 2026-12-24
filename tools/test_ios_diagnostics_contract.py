@@ -128,6 +128,14 @@ class IOSDiagnosticsContractTests(unittest.TestCase):
         self.assertLess(runner.index("await model.runAllDeviceDiagnostics()"), runner.index("runConnectionDiagnostic("))
         self.assertIn("diagnostics.run-all-tests.status", self.root_view)
         self.assertIn("isAllDiagnosticTestsRunning", runner)
+        self.assertIn("runMetaDiagnosticForRunAll()", meta)
+        meta_probe = self.root_view.split("private func runMetaDiagnosticForRunAll()", 1)[1].split("private func refreshSystemPermissionStatuses", 1)[0]
+        self.assertIn('if ProcessInfo.processInfo.arguments.contains("-ui-test-deterministic-diagnostics")', meta_probe)
+        debug_seam = meta_probe.split("#if DEBUG", 1)[1].split("#endif", 1)[0]
+        self.assertIn("return .unavailable", debug_seam)
+        self.assertIn('ProcessInfo.processInfo.arguments.contains("-ui-test-deterministic-diagnostics")', debug_seam)
+        self.assertIn("return await model.metaWearables.runConnectionDiagnostic(", meta_probe)
+        self.assertEqual(runner.count("metaDiagnosticResult = await runMetaDiagnosticForRunAll()"), 1)
 
     def test_all_diagnostics_runs_camera_microphone_and_gemini_once(self):
         suite = self.app_model.split("func runAllDeviceDiagnostics() async {", 1)[1].split(

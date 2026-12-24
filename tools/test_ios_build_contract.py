@@ -603,6 +603,7 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn("@State private var isGeminiSettingsExpanded = true", root_view)
         gemini_section = root_view.split('Section(L("settings.api_section")) {', 1)[1].split('Section(L("settings.speech_section")) {', 1)[0]
         self.assertIn('DisclosureGroup("Gemini", isExpanded: $isGeminiSettingsExpanded)', gemini_section)
+        self.assertIn(".accessibilityElement(children: .contain)", gemini_section)
         self.assertIn('apiKeyField', gemini_section)
         self.assertIn('configuredAPIKeyField(', root_view)
         self.assertIn('let apiKey = element(identifier: "settings.api-key")', ui_tests)
@@ -614,6 +615,12 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn("XCTAssertEqual(apiKey.elementType, .secureTextField,", main_screen_test)
         self.assertIn("apiKey.waitForExistence(timeout: 5)", main_screen_test)
         self.assertIn("AX controls (type/id only):", main_screen_test)
+        self.assertIn("SecureField metadata (type/id only):", main_screen_test)
+        self.assertIn("geminiDisclosure.value", main_screen_test)
+        self.assertIn("disclosureValue as? NSNumber", main_screen_test)
+        self.assertIn('contains((disclosureValue as? String)?.lowercased() ?? "")', main_screen_test)
+        self.assertNotIn("geminiDisclosure.label", main_screen_test)
+        self.assertIn("Disclosure(type/id/reports-expanded):", main_screen_test)
         self.assertIn("$0.elementType.rawValue)/\\($0.identifier)", main_screen_test)
         self.assertLess(
             main_screen_test.index("apiKey.waitForExistence(timeout: 5)"),
@@ -637,6 +644,8 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         )
         self.assertIn('XCTAssertNotEqual(\n            microphoneStatusAfterRun.label,\n            "Nie testowano"', run_all_test)
         self.assertIn('XCTAssertNotEqual(\n            microphoneStatusAfterRun.label,\n            "Test trwa"', run_all_test)
+        self.assertIn("let microphoneFinished = XCTNSPredicateExpectation(predicate: finished, object: microphoneStatusAfterRun)", run_all_test)
+        self.assertIn("XCTWaiter.wait(for: [microphoneFinished], timeout: 5)", run_all_test)
         self.assertIn("AX controls (type/id only):", main_screen_test)
         self.assertIn("$0.elementType.rawValue)/\\($0.identifier)", main_screen_test)
         self.assertNotIn("let microphoneExpectation", run_all_test)

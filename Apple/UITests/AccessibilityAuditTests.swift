@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 import UIKit
 
@@ -76,9 +77,18 @@ final class AccessibilityAuditTests: XCTestCase {
         scrollToHittable(geminiDisclosure)
         XCTAssertTrue(geminiDisclosure.isHittable)
         let apiKey = element(identifier: "settings.api-key")
+        let disclosureValue = geminiDisclosure.value
+        let disclosureReportsExpanded = (disclosureValue as? Bool) == true
+            || (disclosureValue as? NSNumber)?.boolValue == true
+            || ["expanded", "true", "1"].contains((disclosureValue as? String)?.lowercased() ?? "")
+        let secureFieldMetadata = app.secureTextFields.allElementsBoundByIndex.map {
+            "\($0.elementType.rawValue)/\($0.identifier)"
+        }.joined(separator: ", ")
         XCTAssertTrue(
             apiKey.waitForExistence(timeout: 5),
-            "Gemini section should start expanded and expose its API-key field. AX controls (type/id only): " +
+            "Gemini section should start expanded and expose its API-key field. " +
+                "Disclosure(type/id/reports-expanded): \(geminiDisclosure.elementType.rawValue)/\(geminiDisclosure.identifier)/\(disclosureReportsExpanded); " +
+                "SecureField metadata (type/id only): \(secureFieldMetadata). AX controls (type/id only): " +
                 app.descendants(matching: .any).allElementsBoundByIndex.map {
                     "\($0.elementType.rawValue)/\($0.identifier)"
                 }.joined(separator: ", ")
@@ -214,6 +224,12 @@ final class AccessibilityAuditTests: XCTestCase {
         )
         scrollToHittable(microphoneStatusAfterRun, attempts: 16)
         XCTAssertTrue(microphoneStatusAfterRun.isHittable, "Microphone status is not visible after the run-all operation.")
+        let microphoneFinished = XCTNSPredicateExpectation(predicate: finished, object: microphoneStatusAfterRun)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [microphoneFinished], timeout: 5),
+            .completed,
+            "Microphone status did not become terminal after run-all."
+        )
         print("UI_TEST_DIAGNOSTIC_ACCESSIBILITY aggregate=\(aggregateStatus.label) microphone=\(microphoneStatusAfterRun.label) runEnabled=\(run.isEnabled)")
         XCTAssertNotEqual(
             microphoneStatusAfterRun.label,
@@ -241,7 +257,11 @@ final class AccessibilityAuditTests: XCTestCase {
             XCTAssertTrue(status.waitForExistence(timeout: 5), identifier)
             XCTAssertTrue(status.isHittable, identifier)
             let expectation = XCTNSPredicateExpectation(predicate: finished, object: status)
-            XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, identifier)
+            XCTAssertEqual(
+                XCTWaiter.wait(for: [expectation], timeout: 5),
+                .completed,
+                "\(identifier); current label=\(status.label); aggregate=\(aggregateStatus.label)"
+            )
             print("DIAGNOSTICS_PROBE_RESULT \(identifier)=\(status.label)")
         }
         XCTAssertEqual(app.alerts.count, 0, "The full diagnostic run must not show an in-app alert.")
