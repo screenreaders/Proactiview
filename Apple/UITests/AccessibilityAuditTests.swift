@@ -75,9 +75,10 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(geminiDisclosure.waitForExistence(timeout: 5))
         scrollToHittable(geminiDisclosure)
         XCTAssertTrue(geminiDisclosure.isHittable)
-        let apiKey = app.secureTextFields["settings.api-key"]
+        let apiKey = element(identifier: "settings.api-key")
         scrollToHittable(apiKey, attempts: 16)
         XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded and expose its API-key field.")
+        XCTAssertEqual(apiKey.elementType, .secureTextField, "Gemini API-key field should remain masked.")
         XCTAssertTrue(apiKey.isHittable, "Gemini API-key field is not hittable after scrolling to it.")
         geminiDisclosure.tap()
         let collapsed = XCTNSPredicateExpectation(

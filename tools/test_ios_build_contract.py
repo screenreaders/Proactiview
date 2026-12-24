@@ -605,12 +605,13 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn('DisclosureGroup("Gemini", isExpanded: $isGeminiSettingsExpanded)', gemini_section)
         self.assertIn('apiKeyField', gemini_section)
         self.assertIn('configuredAPIKeyField(', root_view)
-        self.assertIn('let apiKey = app.secureTextFields["settings.api-key"]', ui_tests)
+        self.assertIn('let apiKey = element(identifier: "settings.api-key")', ui_tests)
         main_screen_test = ui_tests.split("func testGlowneEkranyMajaDostepneKontrolki()", 1)[1].split("\n    @available", 1)[0]
         self.assertIn("scrollToHittable(geminiDisclosure)", main_screen_test)
         self.assertIn("geminiDisclosure.tap()", main_screen_test)
         self.assertIn('element(identifier: "settings.gemini-section")', main_screen_test)
         self.assertEqual(main_screen_test.count("scrollToHittable(apiKey, attempts: 16)"), 2)
+        self.assertIn("XCTAssertEqual(apiKey.elementType, .secureTextField,", main_screen_test)
         self.assertLess(
             main_screen_test.index("scrollToHittable(apiKey, attempts: 16)"),
             main_screen_test.index('XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded'),
