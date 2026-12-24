@@ -25,6 +25,17 @@ class MetaConnectionDiagnosticPolicyTest {
     }
 
     @Test
+    fun unstartedStreamCanCompleteOnlyAfterExplicitCameraStopRequest() {
+        val currentOwner = kotlinx.coroutines.Job()
+        val staleOwner = kotlinx.coroutines.Job()
+
+        assertFalse(CameraStreamLifecyclePolicy.canCompleteUnstartedStream(false, false, currentOwner, currentOwner))
+        assertTrue(CameraStreamLifecyclePolicy.canCompleteUnstartedStream(false, true, currentOwner, currentOwner))
+        assertFalse(CameraStreamLifecyclePolicy.canCompleteUnstartedStream(true, true, currentOwner, currentOwner))
+        assertFalse(CameraStreamLifecyclePolicy.canCompleteUnstartedStream(false, true, staleOwner, currentOwner))
+    }
+
+    @Test
     fun mapsTypedUpdateRequiredErrorToStableDiagnosticCode() {
         assertEquals(
             "session_glasses_app_update_required",

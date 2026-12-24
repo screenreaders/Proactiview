@@ -126,6 +126,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
     @Volatile private var listener: Listener? = null
     @Volatile private var state = State.IDLE
     private var streamJob: Job? = null
+    private var streamStopRequestForCurrentJob: AtomicBoolean? = null
     private var deviceMonitorJob: Job? = null
     private var registrationJob: Job? = null
     private var registrationMonitorGeneration = 0L
@@ -616,7 +617,10 @@ class MetaWearablesController(context: Context) : AutoCloseable {
         }
         this.listener = listener
         val callbackEpoch = cameraCallbackEpoch.begin()
+        val streamBodyEntered = AtomicBoolean(false)
+        val stopRequestedBeforeStart = AtomicBoolean(false)
         val newStreamJob = scope.launch(start = CoroutineStart.LAZY) {
+            streamBodyEntered.set(true)
             val streamJobOwner = currentCoroutineContext()[Job]
             var sessionStateJob: Job? = null
             var sessionErrorJob: Job? = null
@@ -965,8 +969,38 @@ class MetaWearablesController(context: Context) : AutoCloseable {
             }
         }
         streamJob = newStreamJob
+        streamStopRequestForCurrentJob = stopRequestedBeforeStart
+        newStreamJob.invokeOnCompletion {
+            if (!streamBodyEntered.get()) {
+                scope.launch {
+                    finishUnstartedStreamIfCurrent(
+                        newStreamJob = newStreamJob,
+                        streamBodyEntered = streamBodyEntered,
+                        stopRequestedBeforeStart = stopRequestedBeforeStart,
+                    )
+                }
+            }
+        }
         setState(State.CONNECTING)
         newStreamJob.start()
+    }
+
+    @Synchronized
+    private fun finishUnstartedStreamIfCurrent(
+        newStreamJob: Job,
+        streamBodyEntered: AtomicBoolean,
+        stopRequestedBeforeStart: AtomicBoolean,
+    ) {
+        if (
+            CameraStreamLifecyclePolicy.canCompleteUnstartedStream(
+                bodyEntered = streamBodyEntered.get(),
+                stopRequested = stopRequestedBeforeStart.get(),
+                owner = newStreamJob,
+                currentOwner = streamJob,
+            ) && state == State.STOPPING && session == null && camera == null
+        ) {
+            setState(State.STOPPED)
+        }
     }
 
     fun stopCamera() = stopCameraInternal(null)
@@ -1008,6 +1042,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
             }
             return
         }
+        if (streamJob === job) streamStopRequestForCurrentJob?.set(true)
         setState(State.STOPPING)
         job.cancel()
     }

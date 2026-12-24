@@ -653,6 +653,10 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn("UI_TEST_DIAGNOSTIC_ACCESSIBILITY", run_all_test)
         self.assertIn('if identifier == "diagnostics.phone-camera.test.status" {', run_all_test)
         self.assertIn("scrollBackToHittable(status, attempts: 16)", run_all_test)
+        status_loop = run_all_test.split("for identifier in [", 1)[1].split('XCTAssertEqual(app.alerts.count', 1)[0]
+        self.assertIn('XCTAssertNotEqual(statusLabel, "Nie testowano", identifier)', status_loop)
+        self.assertIn('XCTAssertNotEqual(statusLabel, "Test trwa",', status_loop)
+        self.assertNotIn("XCTWaiter.wait(for: [expectation], timeout: 5)", status_loop)
         toggle_test = ui_tests.split("func testSystemInstructionToggleIsAccessibleAndResetActionIsGone()", 1)[1].split("\n    func ", 1)[0]
         toggle_tap = 'toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()'
         self.assertEqual(toggle_test.count(toggle_tap), 2)

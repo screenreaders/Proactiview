@@ -124,6 +124,13 @@ internal class DiagnosticRunState {
 
 internal object CameraStreamLifecyclePolicy {
     fun isCurrentOwner(owner: Job?, currentOwner: Job?): Boolean = owner != null && owner === currentOwner
+
+    fun canCompleteUnstartedStream(
+        bodyEntered: Boolean,
+        stopRequested: Boolean,
+        owner: Job?,
+        currentOwner: Job?,
+    ): Boolean = !bodyEntered && stopRequested && isCurrentOwner(owner, currentOwner)
 }
 
 internal class CameraCallbackEpoch {

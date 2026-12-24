@@ -256,13 +256,10 @@ final class AccessibilityAuditTests: XCTestCase {
             }
             XCTAssertTrue(status.waitForExistence(timeout: 5), identifier)
             XCTAssertTrue(status.isHittable, identifier)
-            let expectation = XCTNSPredicateExpectation(predicate: finished, object: status)
-            XCTAssertEqual(
-                XCTWaiter.wait(for: [expectation], timeout: 5),
-                .completed,
-                "\(identifier); current label=\(status.label); aggregate=\(aggregateStatus.label)"
-            )
-            print("DIAGNOSTICS_PROBE_RESULT \(identifier)=\(status.label)")
+            let statusLabel = status.label
+            XCTAssertNotEqual(statusLabel, "Nie testowano", identifier)
+            XCTAssertNotEqual(statusLabel, "Test trwa", "\(identifier); aggregate=\(aggregateStatus.label)")
+            print("DIAGNOSTICS_PROBE_RESULT \(identifier)=\(statusLabel)")
         }
         XCTAssertEqual(app.alerts.count, 0, "The full diagnostic run must not show an in-app alert.")
         let systemAlerts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts

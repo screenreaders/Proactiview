@@ -415,13 +415,23 @@ class MetaAppMockGlassesStreamTest {
             assertTrue("The competing listener must receive the busy rejection", rejectedErrorReceived)
 
             controller.stopCamera()
-            withTimeout(5_000L) {
+            val stoppingObserved = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
                 while (!firstStates.contains(MetaWearablesController.State.STOPPING)) kotlinx.coroutines.delay(10L)
-            }
+                true
+            } == true
+            assertTrue(
+                "The active listener must observe STOPPING; first=$firstStates rejected=$rejectedStates",
+                stoppingObserved,
+            )
             assertFalse("The rejected listener must not receive active stream state", rejectedStates.contains(MetaWearablesController.State.STOPPING))
-            withTimeout(5_000L) {
+            val stoppedObserved = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
                 while (!firstStates.contains(MetaWearablesController.State.STOPPED)) kotlinx.coroutines.delay(10L)
-            }
+                true
+            } == true
+            assertTrue(
+                "The active listener must observe STOPPED after cleanup; first=$firstStates rejected=$rejectedStates",
+                stoppedObserved,
+            )
         } finally {
             controller.close()
         }

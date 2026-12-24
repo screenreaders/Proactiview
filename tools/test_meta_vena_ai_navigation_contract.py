@@ -265,6 +265,21 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
             start.index("sessionStateJob?.cancel()"),
         )
 
+    def test_unstarted_stream_completion_is_atomic_with_new_stream_start(self) -> None:
+        controller = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")
+        stop = controller.split("private fun stopCameraInternal(", 1)[1].split("override fun close()", 1)[0]
+        completion = controller.split("newStreamJob.invokeOnCompletion", 1)[1].split("fun stopCamera()", 1)[0]
+        helper_marker = "@Synchronized\n    private fun finishUnstartedStreamIfCurrent("
+        self.assertIn("streamStopRequestForCurrentJob?.set(true)", stop)
+        self.assertLess(stop.index("streamStopRequestForCurrentJob?.set(true)"), stop.index("job.cancel()"))
+        self.assertIn("finishUnstartedStreamIfCurrent(", completion)
+        self.assertIn(helper_marker, controller)
+        helper = controller.split(helper_marker, 1)[1].split("fun stopCamera()", 1)[0]
+        self.assertIn("canCompleteUnstartedStream(", helper)
+        self.assertIn("state == State.STOPPING", helper)
+        self.assertIn("session == null && camera == null", helper)
+        self.assertIn("setState(State.STOPPED)", helper)
+
     def test_diagnostics_localizations_are_complete_and_preserve_arguments(self) -> None:
         import re
         import xml.etree.ElementTree as ET
