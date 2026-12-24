@@ -1005,11 +1005,19 @@ public final class MainActivity extends Activity implements ActiveCall.Listener,
             }
             report.append("\n").append(getString(metaDiagnosticResult));
         }
+        appendMetaDiagnosticReport(report, integration);
+        return report.toString();
+    }
+
+    static void appendMetaDiagnosticReport(StringBuilder report, WearablesIntegration integration) {
         report.append("\nMeta DAT diagnostic stage code: ")
                 .append(integration.lastConnectionDiagnosticStageCode())
+                .append("\nMeta DAT session error code: ")
+                .append(integration.lastSessionDiagnosticCode() == null ? "none" : integration.lastSessionDiagnosticCode())
+                .append("\nMeta DAT diagnostic state: ")
+                .append(integration.lastConnectionDiagnosticStateCode())
                 .append("\nMeta DAT diagnostic steps: ")
                 .append(integration.lastConnectionDiagnosticTrace());
-        return report.toString();
     }
 
     private void addMetaPrimaryNavigation() {

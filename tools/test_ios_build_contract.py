@@ -600,14 +600,37 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn('app.tabBars.buttons["Ustawienia"]', ui_tests)
         self.assertIn("app.descendants(matching: .any)", ui_tests)
         self.assertIn('.accessibilityIdentifier("settings.gemini-section")', root_view)
+        self.assertIn("@State private var isGeminiSettingsExpanded = true", root_view)
+        gemini_section = root_view.split('Section(L("settings.api_section")) {', 1)[1].split('Section(L("settings.speech_section")) {', 1)[0]
+        self.assertIn('DisclosureGroup("Gemini", isExpanded: $isGeminiSettingsExpanded)', gemini_section)
+        self.assertIn('apiKeyField', gemini_section)
+        self.assertIn('configuredAPIKeyField(', root_view)
+        self.assertIn('let apiKey = app.secureTextFields["settings.api-key"]', ui_tests)
         main_screen_test = ui_tests.split("func testGlowneEkranyMajaDostepneKontrolki()", 1)[1].split("\n    @available", 1)[0]
+        self.assertIn("scrollToHittable(geminiDisclosure)", main_screen_test)
+        self.assertIn("geminiDisclosure.tap()", main_screen_test)
         self.assertIn('element(identifier: "settings.gemini-section")', main_screen_test)
-        self.assertIn('XCTAssertTrue(apiKey.waitForExistence(timeout: 5)', main_screen_test)
-        self.assertIn('NSPredicate(format: "exists == false")', main_screen_test)
-        self.assertIn('geminiDisclosure.tap()', main_screen_test)
+        self.assertIn("scrollBackToHittable(apiKey)", main_screen_test)
+        self.assertLess(
+            main_screen_test.index("scrollBackToHittable(apiKey)"),
+            main_screen_test.index("XCTAssertTrue(apiKey.isHittable,"),
+        )
         self.assertNotIn("geminiCollapsed", main_screen_test)
         self.assertNotIn("geminiExpanded", main_screen_test)
         self.assertNotIn('app.buttons["Gemini"]', main_screen_test)
+        run_all_test = ui_tests.split("func testRunAllDiagnosticsButtonExecutesAllChecks()", 1)[1].split("\n    func ", 1)[0]
+        self.assertLess(
+            run_all_test.index("scrollToHittable(microphoneStatus, attempts: 16)"),
+            run_all_test.index("run.tap()"),
+        )
+        self.assertLess(
+            run_all_test.index("run.tap()"),
+            run_all_test.rindex("scrollToHittable(microphoneStatus, attempts: 16)"),
+        )
+        self.assertLess(
+            run_all_test.rindex("scrollToHittable(microphoneStatus, attempts: 16)"),
+            run_all_test.index("let microphoneExpectation"),
+        )
         toggle_test = ui_tests.split("func testSystemInstructionToggleIsAccessibleAndResetActionIsGone()", 1)[1].split("\n    func ", 1)[0]
         toggle_tap = 'toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()'
         self.assertEqual(toggle_test.count(toggle_tap), 2)

@@ -80,6 +80,12 @@ final class WearablesIntegrationFactory {
         @Override public String lastConnectionDiagnosticTrace() {
             return controller.lastConnectionDiagnosticTrace();
         }
+        @Override public String lastSessionDiagnosticCode() {
+            return controller.lastSessionDiagnosticCode();
+        }
+        @Override public String lastConnectionDiagnosticStateCode() {
+            return controller.lastConnectionDiagnosticStateCode();
+        }
         @Override public boolean isVoiceInvocationIntent(Intent intent) {
             return controller.isVoiceInvocationIntent(intent);
         }

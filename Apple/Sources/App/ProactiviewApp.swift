@@ -2,7 +2,21 @@ import SwiftUI
 
 @main
 struct ProactiviewApp: App {
-    @StateObject private var model = AppModel()
+    @StateObject private var model: AppModel
+
+    init() {
+        let diagnosticOverrides: DeviceDiagnosticProbeOverrides?
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ui-test-deterministic-diagnostics") {
+            diagnosticOverrides = DeviceDiagnosticProbeOverrides(microphone: { .success })
+        } else {
+            diagnosticOverrides = nil
+        }
+        #else
+        diagnosticOverrides = nil
+        #endif
+        _model = StateObject(wrappedValue: AppModel(diagnosticProbeOverrides: diagnosticOverrides))
+    }
 
     var body: some Scene {
         WindowGroup {

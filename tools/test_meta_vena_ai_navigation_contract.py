@@ -160,6 +160,7 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
     def test_android_dat_session_and_stream_errors_are_observed_before_start(self):
         android = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")
         session_start = android.index("activeSession.start()")
+        self.assertNotIn("sessionErrorsOverride", android)
         self.assertLess(android.index("activeSession.errors.collect"), session_start)
         self.assertLess(android.index("activeSession.state.collect"), session_start)
         stream_start = android.index("stream.start()", session_start)
@@ -198,7 +199,7 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         app_model = (ROOT / "Apple/Sources/App/AppModel.swift").read_text(encoding="utf-8")
 
         expected = (
-            "not_run", "sdk_initialization", "app_registration", "device_monitoring",
+            "glasses_app_update_required", "not_run", "sdk_initialization", "app_registration", "device_monitoring",
             "device_connection", "camera_permission_check", "camera_permission_denied",
             "session_create", "session_start", "session_paused", "camera_capability", "stream_start",
             "stream_paused", "stream_failure", "first_frame", "frame_decode", "session_stop",
@@ -210,25 +211,59 @@ class MetaVenaAiNavigationContractTests(unittest.TestCase):
         self.assertIn("lastConnectionDiagnosticStageCode", integration)
         self.assertIn("controller.lastConnectionDiagnosticStageCode()", meta_integration)
         self.assertIn("integration.lastConnectionDiagnosticStageCode()", android)
-        report = android.split("private String buildDiagnosticsReport()", 1)[1].split("private void addMetaPrimaryNavigation()", 1)[0]
+        report = android.split("static void appendMetaDiagnosticReport(StringBuilder report, WearablesIntegration integration)", 1)[1].split("private void addMetaPrimaryNavigation()", 1)[0]
         stage_line = report.index('report.append("\\nMeta DAT diagnostic stage code: ")')
-        availability_branch_end = report.index("return report.toString()")
-        self.assertLess(stage_line, availability_branch_end)
+        self.assertGreater(stage_line, 0)
         self.assertEqual(report.count("integration.lastConnectionDiagnosticStageCode()"), 1)
         error_callback_start = meta_controller.index("override fun onError(message: String)")
         error_callback = meta_controller[error_callback_start:error_callback_start + 800]
         self.assertIn("STREAM_FAILURE", error_callback)
         self.assertIn("frame.isCompressed || frame.isCodecConfig", meta_controller)
-        camera_start = meta_controller.split("private fun startCamera(listener: Listener, quality: CameraQuality, isDiagnosticProbe: Boolean)", 1)[1]
+        camera_start = meta_controller.split("private fun startCamera(", 1)[1]
         self.assertLess(
             camera_start.index("setState(State.STREAMING)"),
-            camera_start.index("lastConnectionDiagnosticStage = CameraDiagnosticStage.FIRST_FRAME"),
+            camera_start.index("diagnosticRun.record(CameraDiagnosticStage.FIRST_FRAME)"),
         )
         self.assertIn("lastConnectionDiagnosticStage = .", ios_controller)
         self.assertIn("lastConnectionDiagnosticStage = .sdkInitialization", ios_controller)
         self.assertIn("metaWearables.lastConnectionDiagnosticStageCode", app_model)
         self.assertIn('let metaFrames = "; Meta DAT stage code=not_applicable"', app_model)
         self.assertNotIn("error.localizedDescription", app_model.split("func diagnosticLogText()", 1)[1].split("private func diagnostic(", 1)[0])
+
+    def test_android_camera_callbacks_are_bound_to_the_current_epoch(self):
+        controller = (ROOT / "meta-wearables/src/main/java/pl/screenreaders/metawearables/MetaWearablesController.kt").read_text(encoding="utf-8")
+        start = controller.split("private fun startCamera(", 1)[1].split("fun stopCamera()", 1)[0]
+        stop = controller.split("private fun stopCameraInternal(", 1)[1].split("override fun close()", 1)[0]
+
+        busy_check = start.index("if (streamJob?.isCompleted == false || session != null || camera != null)")
+        listener_assignment = start.index("this.listener = listener")
+        self.assertLess(busy_check, listener_assignment)
+        self.assertIn("val callbackEpoch = cameraCallbackEpoch.begin()", start)
+        session_publish = start.index("val sessionPublished = cameraCallbackEpoch.publishIfCurrent(callbackEpoch)")
+        self.assertLess(start.index("sessionToStop = activeSession"), session_publish)
+        self.assertLess(session_publish, start.index("session = activeSession"))
+        self.assertIn("if (!sessionPublished) return@launch", start)
+        self.assertIn("stoppingSession.stop()", start)
+        camera_publish = start.index("val cameraPublished = cameraCallbackEpoch.publishIfCurrent(callbackEpoch)")
+        self.assertLess(start.index("cameraToClose = activeCamera"), camera_publish)
+        self.assertLess(camera_publish, start.index("camera = activeCamera"))
+        self.assertIn("if (!cameraPublished) return@launch", start)
+        self.assertIn("scope.launch(start = CoroutineStart.LAZY)", start)
+        self.assertIn("streamJob = newStreamJob", start)
+        self.assertIn("newStreamJob.start()", start)
+        self.assertIn("val ownsSharedLifecycle = CameraStreamLifecyclePolicy.isCurrentOwner(streamJobOwner, streamJob)", start)
+        self.assertIn('if (ownsSharedLifecycle) notifyError("Meta device session did not confirm stop.")', start)
+        self.assertIn("diagnosticRun.recordSessionFailure(code)", start)
+        self.assertIn("cameraCallbackEpoch.isCurrent(callbackEpoch) || session !== activeSession", start)
+        self.assertIn("cameraCallbackEpoch.isCurrent(callbackEpoch) || camera !== activeCamera", start)
+        self.assertLess(stop.index("cameraCallbackEpoch.invalidate()"), stop.index("val job = streamJob"))
+        self.assertIn("if (job == null || job.isCompleted)", stop)
+        self.assertNotIn("streamJob = null", stop)
+        self.assertGreaterEqual(controller.count("sessionStartFailure.settledFailureCode("), 2)
+        self.assertLess(
+            start.index("sessionStopClassification.await()"),
+            start.index("sessionStateJob?.cancel()"),
+        )
 
     def test_diagnostics_localizations_are_complete_and_preserve_arguments(self) -> None:
         import re

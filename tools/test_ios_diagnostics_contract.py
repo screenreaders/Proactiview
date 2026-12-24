@@ -80,6 +80,10 @@ class IOSDiagnosticsContractTests(unittest.TestCase):
             "testRunAllExecutesEachDiagnosticProbeOnceInOrder",
         ):
             self.assertIn(name, tests)
+        runner = (ROOT / "Apple/Sources/App/ProactiviewApp.swift").read_text(encoding="utf-8")
+        self.assertIn("-ui-test-deterministic-diagnostics", runner)
+        self.assertIn("DeviceDiagnosticProbeOverrides", runner)
+        self.assertIn("diagnosticProbeOverrides:", runner)
 
     def test_phone_camera_diagnostic_fails_closed_on_simulator_before_avfoundation_start(self):
         method = self.app_model.split("func runPhoneCameraDiagnostic() async {", 1)[1].split(

@@ -18,6 +18,7 @@ import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.meta.wearable.dat.core.types.DeviceSessionError
 import com.meta.wearable.dat.core.types.LinkState
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
@@ -43,6 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -54,17 +56,27 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Reusable Android boundary over Meta Wearables DAT; contains no Proactiview dependencies. */
 internal class SessionStartFailure(private val deferred: CompletableDeferred<DeviceSessionState>) {
-    private var sdkError: String? = null
+    private var sdkErrorCode: String? = null
+    private val sdkErrorCodeDeferred = CompletableDeferred<String>()
 
     @Synchronized
-    fun onError(description: String): Boolean {
-        if (deferred.isCompleted) return false
-        sdkError = description
+    fun onError(error: DeviceSessionError): Boolean {
+        if (sdkErrorCode == null) {
+            sdkErrorCode = MetaConnectionDiagnosticPolicy.sessionErrorCode(error)
+            sdkErrorCodeDeferred.complete(sdkErrorCode!!)
+        }
         return deferred.complete(DeviceSessionState.STOPPED)
     }
 
     @Synchronized
-    fun failureMessage(): String? = sdkError
+    fun failureCode(): String? = sdkErrorCode
+
+    suspend fun awaitErrorCode(): String = sdkErrorCodeDeferred.await()
+
+    suspend fun settledFailureCode(timeoutMs: Long): String {
+        val observedCode = withTimeoutOrNull(timeoutMs) { awaitErrorCode() }
+        return MetaConnectionDiagnosticPolicy.sessionStartFailureCode(observedCode ?: failureCode())
+    }
 }
 
 class MetaWearablesController(context: Context) : AutoCloseable {
@@ -102,6 +114,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
     companion object {
         private const val FRAME_INTERVAL_MS = 1_000L
         private const val SESSION_START_TIMEOUT_MS = 30_000L
+        private const val SESSION_START_ERROR_SETTLE_TIMEOUT_MS = 500L
         private const val CAMERA_STOP_TIMEOUT_MS = 5_000L
         private const val DIAGNOSTIC_CONNECTION_TIMEOUT_MS = 5_000L
         private const val DIAGNOSTIC_FRAME_TIMEOUT_MS = 15_000L
@@ -123,25 +136,25 @@ class MetaWearablesController(context: Context) : AutoCloseable {
     private var voiceInvocationJob: Job? = null
     @Volatile private var voiceInvocationListener: VoiceInvocationListener? = null
     private var voiceInvocationErrorReported = false
-    @Volatile private var diagnosticInProgress = false
-    private var diagnosticTrace = CameraDiagnosticTrace()
-    @Volatile private var lastConnectionDiagnosticStage = CameraDiagnosticStage.NOT_RUN
-        set(value) {
-            field = value
-            if (diagnosticInProgress) diagnosticTrace.record(value)
-        }
+    private val diagnosticRunGate = DiagnosticRunGate()
+    private val cameraCallbackEpoch = CameraCallbackEpoch()
+    private val diagnosticInProgress: Boolean
+        get() = diagnosticRunGate.isInProgress
+    @Volatile private var lastDiagnosticRunState: DiagnosticRunState? = null
     private var lastFrameAt = 0L
     private val deviceAvailabilityListeners = DeviceAvailabilityListeners()
     @Volatile private var deviceAvailabilityKnown = false
     @Volatile private var connectedDeviceAvailable = false
 
     /** Initializes DAT once per process. Call after Android Bluetooth permissions are granted. */
-    fun initialize(): Boolean {
+    fun initialize(): Boolean = initialize(listener)
+
+    private fun initialize(errorListener: Listener?): Boolean {
         if (initialized.get()) return true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
         ) {
-            notifyError("Android Bluetooth permission is required before initializing Meta DAT.")
+            errorListener?.onError("Android Bluetooth permission is required before initializing Meta DAT.")
             return false
         }
         var failure: String? = null
@@ -149,7 +162,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
             .onSuccess { initialized.set(true) }
             .onFailure { error, _ -> failure = error.description }
         if (failure != null) {
-            notifyError(failure!!)
+            errorListener?.onError(failure!!)
             return false
         }
         return initialized.get()
@@ -383,29 +396,39 @@ class MetaWearablesController(context: Context) : AutoCloseable {
     fun isConnectionDiagnosticRunning(): Boolean = diagnosticInProgress
 
     /** A closed, privacy-safe stage code for the most recent DAT camera diagnostic. */
-    fun lastConnectionDiagnosticStageCode(): String = lastConnectionDiagnosticStage.code
+    fun lastConnectionDiagnosticStageCode(): String =
+        lastDiagnosticRunState?.stage?.code ?: CameraDiagnosticStage.NOT_RUN.code
 
     /** Ordered allowlisted steps from the latest automatic diagnostic run. */
-    fun lastConnectionDiagnosticTrace(): String = diagnosticTrace.codes().joinToString(" > ")
+    fun lastConnectionDiagnosticTrace(): String =
+        lastDiagnosticRunState?.traceCodes()?.joinToString(" > ") ?: ""
+
+    fun lastSessionDiagnosticCode(): String? = lastDiagnosticRunState?.sessionErrorCode
+
+    fun lastConnectionDiagnosticStateCode(): String = lastDiagnosticRunState?.stateCode ?: "not_run"
 
     fun runConnectionDiagnostic(quality: CameraQuality, callback: DiagnosticCallback) {
-        if (diagnosticInProgress) {
-            lastConnectionDiagnosticStage = CameraDiagnosticStage.BUSY
+        val diagnosticClaim = diagnosticRunGate.tryStart()
+        if (diagnosticClaim == null) {
             callback.onComplete(DiagnosticResult.CAMERA_BUSY)
             return
         }
-        diagnosticInProgress = true
-        diagnosticTrace.reset()
-        lastConnectionDiagnosticStage = CameraDiagnosticStage.SDK_INITIALIZATION
-        scope.launch {
+        val diagnosticRun = DiagnosticRunState()
+        val callbackDelivered = AtomicBoolean(false)
+        fun deliverCompletion(result: DiagnosticResult) {
+            if (callbackDelivered.compareAndSet(false, true)) callback.onComplete(result)
+        }
+        lastDiagnosticRunState = diagnosticRun
+        diagnosticRun.record(CameraDiagnosticStage.SDK_INITIALIZATION)
+        val diagnosticJob = scope.launch {
             val result = try {
                 if (!initialize()) {
                     DiagnosticResult.UNAVAILABLE
-                } else if (streamJob?.isActive == true || session != null || camera != null) {
-                    lastConnectionDiagnosticStage = CameraDiagnosticStage.BUSY
+                } else if (streamJob?.isCompleted == false || session != null || camera != null) {
+                    diagnosticRun.record(CameraDiagnosticStage.BUSY)
                     DiagnosticResult.CAMERA_BUSY
                 } else {
-                    lastConnectionDiagnosticStage = CameraDiagnosticStage.APP_REGISTRATION
+                    diagnosticRun.record(CameraDiagnosticStage.APP_REGISTRATION)
                     val registered = currentRegistrationState() == RegistrationState.REGISTERED
                     val registrationGate = MetaConnectionDiagnosticPolicy.preflight(
                         registered = registered,
@@ -416,7 +439,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                     if (registrationGate == DiagnosticResult.APP_NOT_REGISTERED) {
                         registrationGate
                     } else {
-                        lastConnectionDiagnosticStage = CameraDiagnosticStage.DEVICE_MONITORING
+                        diagnosticRun.record(CameraDiagnosticStage.DEVICE_MONITORING)
                         val availability = CompletableDeferred<Boolean>()
                         deviceAvailabilityListeners.setDiagnostic { connected ->
                             if (!availability.isCompleted) availability.complete(connected)
@@ -425,14 +448,14 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                         if (!monitoringStarted) {
                             DiagnosticResult.UNAVAILABLE
                         } else {
-                            lastConnectionDiagnosticStage = CameraDiagnosticStage.DEVICE_CONNECTION
+                            diagnosticRun.record(CameraDiagnosticStage.DEVICE_CONNECTION)
                             val connected = withTimeoutOrNull(DIAGNOSTIC_CONNECTION_TIMEOUT_MS) {
                                 availability.await()
                             }
                             if (connected == null) {
                                 DiagnosticResult.CONNECTION_UNKNOWN
                             } else {
-                                lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_PERMISSION_CHECK
+                                diagnosticRun.record(CameraDiagnosticStage.CAMERA_PERMISSION_CHECK)
                                 var permissionStatus: PermissionStatus? = null
                                 var permissionCheckFailed = false
                                 Wearables.checkPermissionStatus(Permission.CAMERA)
@@ -442,7 +465,7 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                                     DiagnosticResult.UNAVAILABLE
                                 } else {
                                     if (permissionStatus != PermissionStatus.Granted) {
-                                        lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_PERMISSION_DENIED
+                                        diagnosticRun.record(CameraDiagnosticStage.CAMERA_PERMISSION_DENIED)
                                     }
                                     val gate = MetaConnectionDiagnosticPolicy.preflight(
                                         registered = registered,
@@ -450,29 +473,55 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                                         glassesConnected = connected,
                                         cameraPermissionGranted = permissionStatus == PermissionStatus.Granted,
                                     )
-                                    gate ?: verifyCameraFirstFrame(quality)
+                                    gate ?: verifyCameraFirstFrame(quality, diagnosticRun)
                                 }
                             }
                         }
                     }
                 }
             } catch (cancelled: CancellationException) {
+                diagnosticRun.finish("cancelled")
                 throw cancelled
             } catch (_: Exception) {
-                if (lastConnectionDiagnosticStage == CameraDiagnosticStage.NOT_RUN) {
-                    lastConnectionDiagnosticStage = CameraDiagnosticStage.UNAVAILABLE
+                if (diagnosticRun.stage == CameraDiagnosticStage.NOT_RUN) {
+                    diagnosticRun.record(CameraDiagnosticStage.UNAVAILABLE)
                 }
                 DiagnosticResult.UNAVAILABLE
             } finally {
                 deviceAvailabilityListeners.clearDiagnostic()
-                diagnosticInProgress = false
             }
-            callback.onComplete(result)
+            if (diagnosticRun.stateCode == "running") diagnosticRun.finish(result)
+            deliverCompletion(result)
+        }
+        diagnosticJob.invokeOnCompletion { cause ->
+            var fallbackResult: DiagnosticResult? = null
+            try {
+                when {
+                    cause is CancellationException -> {
+                        diagnosticRun.finish("cancelled")
+                        fallbackResult = DiagnosticResult.UNAVAILABLE
+                    }
+                    cause != null -> {
+                        diagnosticRun.finish("error")
+                        fallbackResult = DiagnosticResult.UNAVAILABLE
+                    }
+                    diagnosticRun.stateCode == "running" -> {
+                        diagnosticRun.finish("error")
+                        fallbackResult = DiagnosticResult.UNAVAILABLE
+                    }
+                }
+                fallbackResult?.let(::deliverCompletion)
+            } finally {
+                diagnosticRunGate.finish(diagnosticClaim)
+            }
         }
     }
 
-    private suspend fun verifyCameraFirstFrame(quality: CameraQuality): DiagnosticResult {
-        if (streamJob?.isActive == true || session != null || camera != null) {
+    private suspend fun verifyCameraFirstFrame(
+        quality: CameraQuality,
+        diagnosticRun: DiagnosticRunState,
+    ): DiagnosticResult {
+        if (streamJob?.isCompleted == false || session != null || camera != null) {
             return DiagnosticResult.CAMERA_BUSY
         }
         val firstFrame = CompletableDeferred<DiagnosticResult>()
@@ -480,28 +529,33 @@ class MetaWearablesController(context: Context) : AutoCloseable {
             override fun onStateChanged(state: State) = Unit
 
             override fun onFrame(jpeg: ByteArray, width: Int, height: Int, presentationTimeUs: Long) {
-                lastConnectionDiagnosticStage = CameraDiagnosticStage.COMPLETE
+                diagnosticRun.record(CameraDiagnosticStage.COMPLETE)
                 firstFrame.complete(DiagnosticResult.CAMERA_STREAM_OK)
             }
 
             override fun onCameraPermissionRequired() {
-                lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_PERMISSION_DENIED
+                diagnosticRun.record(CameraDiagnosticStage.CAMERA_PERMISSION_DENIED)
                 firstFrame.complete(DiagnosticResult.CAMERA_PERMISSION_REQUIRED)
             }
 
             override fun onError(message: String) {
-                if (diagnosticInProgress && lastConnectionDiagnosticStage in setOf(
+                if (diagnosticRun.stage in setOf(
                         CameraDiagnosticStage.FIRST_FRAME,
                         CameraDiagnosticStage.STREAM_PAUSED,
                     )) {
-                    lastConnectionDiagnosticStage = CameraDiagnosticStage.STREAM_FAILURE
+                    diagnosticRun.record(CameraDiagnosticStage.STREAM_FAILURE)
                 }
                 firstFrame.complete(DiagnosticResult.CAMERA_STREAM_FAILED)
             }
         }
         var result = DiagnosticResult.CAMERA_STREAM_FAILED
-        lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_CREATE
-        startCamera(diagnosticListener, quality, isDiagnosticProbe = true)
+        diagnosticRun.record(CameraDiagnosticStage.SESSION_CREATE)
+        startCamera(
+            diagnosticListener,
+            quality,
+            isDiagnosticProbe = true,
+            diagnosticRun = diagnosticRun,
+        )
         val cameraJob = streamJob
         if (cameraJob == null) {
             if (listener === diagnosticListener) listener = null
@@ -512,19 +566,19 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                 firstFrame.await()
             } ?: DiagnosticResult.CAMERA_STREAM_TIMEOUT
         } finally {
-            val stageBeforeStop = lastConnectionDiagnosticStage
+            val stageBeforeStop = diagnosticRun.stage
             val sessionToVerify = session
-            lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_STOP
-            stopCamera()
+            diagnosticRun.record(CameraDiagnosticStage.SESSION_STOP)
+            stopCameraForDiagnostic(diagnosticRun)
             val stopped = withTimeoutOrNull(CAMERA_STOP_TIMEOUT_MS + 250L) {
                 cameraJob.join()
                 sessionToVerify == null || sessionToVerify.state.value == DeviceSessionState.STOPPED
             } ?: false
             if (!stopped) result = DiagnosticResult.CAMERA_STOP_FAILED
             else if (result == DiagnosticResult.CAMERA_STREAM_OK) {
-                lastConnectionDiagnosticStage = CameraDiagnosticStage.COMPLETE
+                diagnosticRun.record(CameraDiagnosticStage.COMPLETE)
             } else {
-                lastConnectionDiagnosticStage = stageBeforeStop
+                diagnosticRun.record(stageBeforeStop)
             }
             if (listener === diagnosticListener) listener = null
         }
@@ -539,48 +593,59 @@ class MetaWearablesController(context: Context) : AutoCloseable {
         startCamera(listener, quality, isDiagnosticProbe = false)
     }
 
-    private fun startCamera(listener: Listener, quality: CameraQuality, isDiagnosticProbe: Boolean) {
+    @Synchronized
+    private fun startCamera(
+        listener: Listener,
+        quality: CameraQuality,
+        isDiagnosticProbe: Boolean,
+        diagnosticRun: DiagnosticRunState? = null,
+    ) {
         if (!MetaConnectionDiagnosticPolicy.canStartCamera(diagnosticInProgress, isDiagnosticProbe)) {
             listener.onError("The Meta camera is in use by a connection diagnostic.")
             return
         }
-        this.listener = listener
-        if (!initialize()) {
-            if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.UNAVAILABLE
+        if (!initialize(listener)) {
+            diagnosticRun?.record(CameraDiagnosticStage.UNAVAILABLE)
             setState(State.ERROR)
             return
         }
-        if (streamJob?.isActive == true || session != null || camera != null) {
-            if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.BUSY
+        if (streamJob?.isCompleted == false || session != null || camera != null) {
+            diagnosticRun?.record(CameraDiagnosticStage.BUSY)
             listener.onError("The Meta camera session is still being cleaned up.")
             return
         }
-        setState(State.CONNECTING)
-        streamJob = scope.launch {
+        this.listener = listener
+        val callbackEpoch = cameraCallbackEpoch.begin()
+        val newStreamJob = scope.launch(start = CoroutineStart.LAZY) {
+            val streamJobOwner = currentCoroutineContext()[Job]
             var sessionStateJob: Job? = null
             var sessionErrorJob: Job? = null
             var streamStateJob: Job? = null
             var streamErrorJob: Job? = null
             var frameJob: Job? = null
             var sessionToStop: DeviceSession? = null
+            var cameraToClose: java.io.Closeable? = null
+            val unexpectedSessionStop = AtomicBoolean(false)
+            val sessionStopClassification = CompletableDeferred<Unit>()
             val streamStartRequested = AtomicBoolean(false)
             val streamFailureReported = AtomicBoolean(false)
             try {
-                if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_PERMISSION_CHECK
+                diagnosticRun?.record(CameraDiagnosticStage.CAMERA_PERMISSION_CHECK)
                 val permission = Wearables.checkPermissionStatus(Permission.CAMERA)
+                if (!cameraCallbackEpoch.isCurrent(callbackEpoch)) return@launch
                 var permissionStatus: PermissionStatus? = null
                 var permissionError: String? = null
                 permission.onSuccess { permissionStatus = it }
                     .onFailure { error, _ -> permissionError = error.description }
                 if (permissionError != null) error(permissionError!!)
                 if (permissionStatus != PermissionStatus.Granted) {
-                    if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_PERMISSION_DENIED
+                    diagnosticRun?.record(CameraDiagnosticStage.CAMERA_PERMISSION_DENIED)
                     setState(State.ERROR)
                     this@MetaWearablesController.listener?.onCameraPermissionRequired()
                     return@launch
                 }
 
-                if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_CREATE
+                diagnosticRun?.record(CameraDiagnosticStage.SESSION_CREATE)
                 val creation = Wearables.createSession(AutoDeviceSelector())
                 var createdSession: DeviceSession? = null
                 var creationError: String? = null
@@ -588,37 +653,42 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                     .onFailure { error, _ -> creationError = error.description }
                 if (creationError != null) error(creationError!!)
                 val activeSession = createdSession ?: error("Meta DAT did not create a device session.")
-                session = activeSession
                 sessionToStop = activeSession
+                val sessionPublished = cameraCallbackEpoch.publishIfCurrent(callbackEpoch) {
+                    session = activeSession
+                }
+                if (!sessionPublished) return@launch
 
                 val sessionStartState = CompletableDeferred<DeviceSessionState>()
                 val sessionStartFailure = SessionStartFailure(sessionStartState)
                 val sessionHasStarted = AtomicBoolean(false)
                 val sessionFailureReported = AtomicBoolean(false)
-                fun reportSessionFailure(message: String) {
+                fun reportSessionFailure(code: String) {
+                    if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || session !== activeSession) return
+                    if (diagnosticRun != null && !diagnosticRun.recordSessionFailure(code)) return
+                    if (code == "session_glasses_app_update_required") {
+                        diagnosticRun?.record(CameraDiagnosticStage.GLASSES_APP_UPDATE_REQUIRED)
+                    }
                     if (!sessionFailureReported.compareAndSet(false, true)) return
-                    if (diagnosticInProgress && lastConnectionDiagnosticStage in setOf(
-                            CameraDiagnosticStage.SESSION_STOP,
-                            CameraDiagnosticStage.COMPLETE,
-                        )) return
-                    if (diagnosticInProgress && lastConnectionDiagnosticStage in setOf(
+                    if (diagnosticRun != null && diagnosticRun.stage in setOf(
                             CameraDiagnosticStage.FIRST_FRAME,
                             CameraDiagnosticStage.FRAME_DECODE,
                             CameraDiagnosticStage.SESSION_PAUSED,
                             CameraDiagnosticStage.STREAM_PAUSED,
                         )) {
-                        lastConnectionDiagnosticStage = CameraDiagnosticStage.STREAM_FAILURE
+                        diagnosticRun.record(CameraDiagnosticStage.STREAM_FAILURE)
                     }
                     activeSession.stop()
-                    notifyError(message)
+                    notifyError(code)
                     setState(State.ERROR)
                 }
                 sessionStateJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     activeSession.state.collect { observedState ->
+                        if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || session !== activeSession) return@collect
                         if (observedState == DeviceSessionState.STARTED) {
                             sessionHasStarted.set(true)
-                            if (diagnosticInProgress && lastConnectionDiagnosticStage == CameraDiagnosticStage.SESSION_PAUSED) {
-                                lastConnectionDiagnosticStage = CameraDiagnosticStage.STREAM_START
+                            if (diagnosticRun?.stage == CameraDiagnosticStage.SESSION_PAUSED) {
+                                diagnosticRun.record(CameraDiagnosticStage.STREAM_START)
                             }
                         }
                         if (observedState == DeviceSessionState.STARTED
@@ -627,12 +697,12 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                         }
                         when (observedState) {
                             DeviceSessionState.PAUSED -> {
-                                if (diagnosticInProgress && lastConnectionDiagnosticStage !in setOf(
+                                if (diagnosticRun != null && diagnosticRun.stage !in setOf(
                                         CameraDiagnosticStage.SESSION_STOP,
                                         CameraDiagnosticStage.COMPLETE,
                                         CameraDiagnosticStage.NOT_RUN,
                                     )) {
-                                    lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_PAUSED
+                                    diagnosticRun.record(CameraDiagnosticStage.SESSION_PAUSED)
                                 }
                                 if (state != State.ERROR && state != State.STOPPING) setState(State.CONNECTING)
                             }
@@ -640,27 +710,57 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                                 if (state == State.STOPPING) {
                                     setState(State.STOPPED)
                                 } else if (sessionHasStarted.get()) {
-                                    reportSessionFailure("Meta device session stopped before the camera check completed.")
+                                    unexpectedSessionStop.set(true)
+                                    try {
+                                        reportSessionFailure(
+                                            sessionStartFailure.settledFailureCode(
+                                                SESSION_START_ERROR_SETTLE_TIMEOUT_MS,
+                                            ),
+                                        )
+                                    } finally {
+                                        sessionStopClassification.complete(Unit)
+                                    }
                                 }
                             }
                             else -> Unit
                         }
                     }
                 }
+                diagnosticRun?.record(CameraDiagnosticStage.SESSION_START)
                 sessionErrorJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     activeSession.errors.collect { sessionError ->
-                        val connectionWasPending = sessionStartFailure.onError(sessionError.description)
-                        if (!connectionWasPending) reportSessionFailure(sessionError.description)
+                        if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || session !== activeSession) return@collect
+                        val code = MetaConnectionDiagnosticPolicy.sessionErrorCode(sessionError)
+                        val connectionWasPending = sessionStartFailure.onError(sessionError)
+                        if (connectionWasPending) {
+                            if (diagnosticRun != null) {
+                                diagnosticRun.setSessionErrorCode(code)
+                                if (code == "session_glasses_app_update_required") {
+                                    diagnosticRun.record(CameraDiagnosticStage.GLASSES_APP_UPDATE_REQUIRED)
+                                }
+                            }
+                        } else reportSessionFailure(code)
                     }
                 }
-                if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_START
                 activeSession.start()
+                if (!cameraCallbackEpoch.isCurrent(callbackEpoch)) return@launch
                 val activeState = withTimeout(SESSION_START_TIMEOUT_MS) { sessionStartState.await() }
+                if (!cameraCallbackEpoch.isCurrent(callbackEpoch)) return@launch
                 if (activeState != DeviceSessionState.STARTED) {
-                    error(sessionStartFailure.failureMessage() ?: "The Meta device session did not reach STARTED.")
+                    val failureCode = sessionStartFailure.settledFailureCode(
+                        SESSION_START_ERROR_SETTLE_TIMEOUT_MS,
+                    )
+                    if (!cameraCallbackEpoch.isCurrent(callbackEpoch)) return@launch
+                    if (diagnosticRun != null) {
+                        diagnosticRun.setSessionErrorCode(failureCode)
+                        if (failureCode == "session_glasses_app_update_required") {
+                            diagnosticRun.record(CameraDiagnosticStage.GLASSES_APP_UPDATE_REQUIRED)
+                        }
+                    }
+                    error(failureCode)
                 }
 
-                if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_CAPABILITY
+                diagnosticRun?.record(CameraDiagnosticStage.CAMERA_CAPABILITY)
                 val cameraResult = activeSession.addCamera(
                     StreamConfiguration(videoQuality = quality.toDatQuality(), frameRate = 2, compressVideo = false),
                 )
@@ -670,47 +770,53 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                     .onFailure { error, _ -> cameraError = error.description }
                 if (cameraError != null) error(cameraError!!)
                 val activeCamera = addedCamera ?: error("Meta DAT did not attach the camera capability.")
-                camera = activeCamera
+                cameraToClose = activeCamera
+                val cameraPublished = cameraCallbackEpoch.publishIfCurrent(callbackEpoch) {
+                    camera = activeCamera
+                }
+                if (!cameraPublished) return@launch
                 val stream = (activeCamera as com.meta.wearable.dat.camera.Camera).stream
                 lastFrameAt = SystemClock.elapsedRealtime() - FRAME_INTERVAL_MS
                 fun reportStreamFailure(message: String) {
+                    if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || camera !== activeCamera) return
                     if (!streamFailureReported.compareAndSet(false, true)) return
-                    if (diagnosticInProgress && lastConnectionDiagnosticStage in setOf(
+                    if (diagnosticRun != null && diagnosticRun.stage in setOf(
                             CameraDiagnosticStage.SESSION_STOP,
                             CameraDiagnosticStage.COMPLETE,
                         )) return
-                    if (diagnosticInProgress && lastConnectionDiagnosticStage in setOf(
+                    if (diagnosticRun != null && diagnosticRun.stage in setOf(
                             CameraDiagnosticStage.FIRST_FRAME,
                             CameraDiagnosticStage.STREAM_PAUSED,
                         )) {
-                        lastConnectionDiagnosticStage = CameraDiagnosticStage.STREAM_FAILURE
+                        diagnosticRun.record(CameraDiagnosticStage.STREAM_FAILURE)
                     }
                     notifyError(message)
                     setState(State.ERROR)
                 }
                 streamStateJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     stream.state.collect { observedState ->
+                        if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || camera !== activeCamera) return@collect
                         when (observedState) {
                             StreamState.STREAMING -> {
                                 if (state != State.ERROR && state != State.STOPPING) setState(State.STREAMING)
-                                if (diagnosticInProgress && lastConnectionDiagnosticStage in setOf(
+                                if (diagnosticRun != null && diagnosticRun.stage in setOf(
                                         CameraDiagnosticStage.STREAM_START,
                                         CameraDiagnosticStage.SESSION_PAUSED,
                                         CameraDiagnosticStage.STREAM_PAUSED,
                                     )) {
-                                    lastConnectionDiagnosticStage = CameraDiagnosticStage.FIRST_FRAME
+                                    diagnosticRun.record(CameraDiagnosticStage.FIRST_FRAME)
                                 }
                             }
                             StreamState.STARTING, StreamState.STARTED -> {
                                 if (state != State.ERROR && state != State.STOPPING) setState(State.CONNECTING)
                             }
                             StreamState.PAUSED -> {
-                                if (diagnosticInProgress && lastConnectionDiagnosticStage !in setOf(
+                                if (diagnosticRun != null && diagnosticRun.stage !in setOf(
                                         CameraDiagnosticStage.SESSION_STOP,
                                         CameraDiagnosticStage.COMPLETE,
                                         CameraDiagnosticStage.NOT_RUN,
                                     )) {
-                                    lastConnectionDiagnosticStage = CameraDiagnosticStage.STREAM_PAUSED
+                                    diagnosticRun.record(CameraDiagnosticStage.STREAM_PAUSED)
                                 }
                                 if (state != State.ERROR && state != State.STOPPING) setState(State.CONNECTING)
                             }
@@ -720,8 +826,10 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                             StreamState.STOPPED, StreamState.CLOSED -> {
                                 if (streamStartRequested.get()
                                     && state != State.STOPPING
-                                    && lastConnectionDiagnosticStage != CameraDiagnosticStage.SESSION_STOP
-                                    && lastConnectionDiagnosticStage != CameraDiagnosticStage.COMPLETE) {
+                                    && (diagnosticRun == null || diagnosticRun.stage !in setOf(
+                                        CameraDiagnosticStage.SESSION_STOP,
+                                        CameraDiagnosticStage.COMPLETE,
+                                    ))) {
                                     reportStreamFailure("Meta camera stream stopped before a usable frame.")
                                 }
                             }
@@ -730,16 +838,15 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                 }
                 streamErrorJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     stream.errorStream.collect { streamError ->
+                        if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || camera !== activeCamera) return@collect
                         if (streamError == StreamError.STREAM_ERROR) return@collect
-                        if (state == State.STOPPING || (diagnosticInProgress && lastConnectionDiagnosticStage in setOf(
+                        if (state == State.STOPPING || (diagnosticRun != null && diagnosticRun.stage in setOf(
                                 CameraDiagnosticStage.SESSION_STOP,
                                 CameraDiagnosticStage.COMPLETE,
                             ))) return@collect
                         if (streamError == StreamError.PERMISSIONS_DENIED) {
                             if (streamFailureReported.compareAndSet(false, true)) {
-                                if (diagnosticInProgress) {
-                                    lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_PERMISSION_DENIED
-                                }
+                                diagnosticRun?.record(CameraDiagnosticStage.CAMERA_PERMISSION_DENIED)
                                 listener?.onCameraPermissionRequired()
                                 setState(State.ERROR)
                             }
@@ -752,20 +859,22 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                 frameJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     try {
                         stream.videoStream.collect { frame ->
+                            if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || camera !== activeCamera) return@collect
                             if (frame.isCompressed || frame.isCodecConfig) {
-                                if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.FRAME_DECODE
+                                diagnosticRun?.record(CameraDiagnosticStage.FRAME_DECODE)
                                 reportStreamFailure("Meta camera returned a frame format this adapter cannot decode.")
                                 stream.stop()
                                 return@collect
                             }
                             val now = SystemClock.elapsedRealtime()
                             if (now - lastFrameAt < FRAME_INTERVAL_MS) return@collect
-                            if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.FRAME_DECODE
+                            diagnosticRun?.record(CameraDiagnosticStage.FRAME_DECODE)
                             val jpeg = withContext(Dispatchers.Default) {
                                 toJpeg(frame.buffer, frame.width, frame.height)
                             }
+                            if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || camera !== activeCamera) return@collect
                             if (jpeg == null) {
-                                if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.FRAME_DECODE
+                                diagnosticRun?.record(CameraDiagnosticStage.FRAME_DECODE)
                                 reportStreamFailure("Meta camera frame could not be decoded.")
                                 stream.stop()
                                 return@collect
@@ -778,22 +887,21 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
-                        if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.FRAME_DECODE
+                        diagnosticRun?.record(CameraDiagnosticStage.FRAME_DECODE)
                         reportStreamFailure("Meta camera frame could not be decoded.")
                         stream.stop()
                     }
                 }
-                if (diagnosticInProgress) lastConnectionDiagnosticStage = CameraDiagnosticStage.STREAM_START
+                diagnosticRun?.record(CameraDiagnosticStage.STREAM_START)
                 streamStartRequested.set(true)
                 val streamResult = stream.start()
+                if (!cameraCallbackEpoch.isCurrent(callbackEpoch) || camera !== activeCamera) return@launch
                 var streamStartFailure: StreamError? = null
                 streamResult.onFailure { error, _ -> streamStartFailure = error }
                 streamStartFailure?.let { error ->
                     if (error == StreamError.PERMISSIONS_DENIED) {
                         if (streamFailureReported.compareAndSet(false, true)) {
-                            if (diagnosticInProgress) {
-                                lastConnectionDiagnosticStage = CameraDiagnosticStage.CAMERA_PERMISSION_DENIED
-                            }
+                            diagnosticRun?.record(CameraDiagnosticStage.CAMERA_PERMISSION_DENIED)
                             listener?.onCameraPermissionRequired()
                             setState(State.ERROR)
                         }
@@ -804,22 +912,34 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                 }
                 frameJob?.join()
             } catch (timeout: TimeoutCancellationException) {
-                notifyError("Meta device session did not reach STARTED in time.")
-                setState(State.ERROR)
+                if (cameraCallbackEpoch.isCurrent(callbackEpoch)) {
+                    notifyError("Meta device session did not reach STARTED in time.")
+                    setState(State.ERROR)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                notifyError(failure.message ?: "Meta camera stream failed.")
-                setState(State.ERROR)
+                if (cameraCallbackEpoch.isCurrent(callbackEpoch)) {
+                    notifyError(failure.message ?: "Meta camera stream failed.")
+                    setState(State.ERROR)
+                }
             } finally {
+                val ownsSharedLifecycle = CameraStreamLifecyclePolicy.isCurrentOwner(streamJobOwner, streamJob)
+                if (unexpectedSessionStop.get()) {
+                    withContext(NonCancellable) {
+                        withTimeoutOrNull(SESSION_START_ERROR_SETTLE_TIMEOUT_MS + 250L) {
+                            sessionStopClassification.await()
+                        }
+                    }
+                }
                 sessionStateJob?.cancel()
                 sessionErrorJob?.cancel()
                 streamStateJob?.cancel()
                 streamErrorJob?.cancel()
                 frameJob?.cancel()
                 withContext(NonCancellable) { frameJob?.join() }
-                camera?.close()
-                camera = null
+                cameraToClose?.close()
+                if (camera === cameraToClose) camera = null
                 val stoppingSession = sessionToStop
                 if (stoppingSession != null) {
                     stoppingSession.stop()
@@ -831,24 +951,35 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                     }
                     if (stopped) {
                         if (session === stoppingSession) session = null
-                        if (state == State.STOPPING) setState(State.STOPPED)
+                        if (ownsSharedLifecycle && state == State.STOPPING) setState(State.STOPPED)
                     } else {
-                        if (diagnosticInProgress && lastConnectionDiagnosticStage != CameraDiagnosticStage.COMPLETE) {
-                            lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_STOP
+                        if (diagnosticRun != null && diagnosticRun.stage != CameraDiagnosticStage.COMPLETE) {
+                            diagnosticRun.record(CameraDiagnosticStage.SESSION_STOP)
                         }
-                        if (state == State.STOPPING) setState(State.ERROR)
-                        notifyError("Meta device session did not confirm stop.")
+                        if (ownsSharedLifecycle && state == State.STOPPING) setState(State.ERROR)
+                        if (ownsSharedLifecycle) notifyError("Meta device session did not confirm stop.")
                     }
-                } else if (state == State.STOPPING) {
+                } else if (ownsSharedLifecycle && state == State.STOPPING) {
                     setState(State.STOPPED)
                 }
             }
         }
+        streamJob = newStreamJob
+        setState(State.CONNECTING)
+        newStreamJob.start()
     }
 
-    fun stopCamera() {
+    fun stopCamera() = stopCameraInternal(null)
+
+    private fun stopCameraForDiagnostic(diagnosticRun: DiagnosticRunState) {
+        stopCameraInternal(diagnosticRun)
+    }
+
+    @Synchronized
+    private fun stopCameraInternal(diagnosticRun: DiagnosticRunState?) {
+        val stopEpoch = cameraCallbackEpoch.invalidate()
         val job = streamJob
-        if (job == null || !job.isActive) {
+        if (job == null || job.isCompleted) {
             camera?.close()
             camera = null
             val activeSession = session
@@ -863,12 +994,13 @@ class MetaWearablesController(context: Context) : AutoCloseable {
                     activeSession.state.first { it == DeviceSessionState.STOPPED }
                     true
                 } ?: false
+                if (!cameraCallbackEpoch.isCurrent(stopEpoch) || session !== activeSession) return@launch
                 if (stopped) {
-                    if (session === activeSession) session = null
+                    session = null
                     if (state == State.STOPPING) setState(State.STOPPED)
                 } else {
-                    if (diagnosticInProgress && lastConnectionDiagnosticStage != CameraDiagnosticStage.COMPLETE) {
-                        lastConnectionDiagnosticStage = CameraDiagnosticStage.SESSION_STOP
+                    if (diagnosticRun != null && diagnosticRun.stage != CameraDiagnosticStage.COMPLETE) {
+                        diagnosticRun.record(CameraDiagnosticStage.SESSION_STOP)
                     }
                     setState(State.ERROR)
                     notifyError("Meta device session did not confirm stop.")
@@ -878,9 +1010,9 @@ class MetaWearablesController(context: Context) : AutoCloseable {
         }
         setState(State.STOPPING)
         job.cancel()
-        streamJob = null
     }
 
+    @Synchronized
     override fun close() {
         stopDeviceMonitoring()
         stopRegistrationMonitoring()

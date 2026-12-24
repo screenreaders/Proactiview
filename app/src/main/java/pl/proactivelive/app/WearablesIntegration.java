@@ -58,6 +58,8 @@ public interface WearablesIntegration {
     boolean isConnectionDiagnosticRunning();
     String lastConnectionDiagnosticStageCode();
     String lastConnectionDiagnosticTrace();
+    String lastSessionDiagnosticCode();
+    String lastConnectionDiagnosticStateCode();
     void startCamera(Listener listener, CameraFrameQuality quality);
     void stopCamera();
     boolean isVoiceInvocationIntent(Intent intent);

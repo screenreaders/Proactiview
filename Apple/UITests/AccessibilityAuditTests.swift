@@ -37,7 +37,7 @@ final class AccessibilityAuditTests: XCTestCase {
             "-ProactiviewAppLanguage", "pl",
             "-AppleLanguages", "(pl)",
             "-AppleLocale", "pl_PL"
-        ] + arguments
+        ] + arguments + ["-ui-test-deterministic-diagnostics"]
         if arguments.contains("-ui-test-reset-state") {
             for key in ["ProactiviewAppLanguage", "VenaAIMetaLastSeenWhatsNewBuild"] {
                 UserDefaults.standard.removeObject(forKey: key)
@@ -71,11 +71,12 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(element(identifier: "home.description").exists)
 
         ustawienia.tap()
-        let apiKey = element(identifier: "settings.api-key")
         let geminiDisclosure = element(identifier: "settings.gemini-section")
         XCTAssertTrue(geminiDisclosure.waitForExistence(timeout: 5))
-        XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded and expose its API-key field.")
+        scrollToHittable(geminiDisclosure)
         XCTAssertTrue(geminiDisclosure.isHittable)
+        let apiKey = app.secureTextFields["settings.api-key"]
+        XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded and expose its API-key field.")
         geminiDisclosure.tap()
         let collapsed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
@@ -85,7 +86,7 @@ final class AccessibilityAuditTests: XCTestCase {
         geminiDisclosure.tap()
         XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section did not restore its API-key field when expanded.")
         scrollBackToHittable(apiKey)
-        XCTAssertTrue(apiKey.isHittable)
+        XCTAssertTrue(apiKey.isHittable, "API-key field unavailable. Role/id: \(app.descendants(matching: .any).allElementsBoundByIndex.map { "\($0.elementType.rawValue)/\($0.identifier)" }.joined(separator: ", "))")
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
 
         app.terminate()
@@ -179,11 +180,27 @@ final class AccessibilityAuditTests: XCTestCase {
         let aggregateStatus = element(identifier: "diagnostics.run-all-tests.status")
         XCTAssertTrue(aggregateStatus.waitForExistence(timeout: 5))
         XCTAssertEqual(aggregateStatus.label, "Nie testowano")
+
+        let microphoneStatus = element(identifier: "diagnostics.microphone.test.status")
+        scrollToHittable(microphoneStatus, attempts: 16)
+        XCTAssertTrue(microphoneStatus.waitForExistence(timeout: 5))
+        XCTAssertTrue(microphoneStatus.isHittable, "Microphone status is unavailable before the run-all operation.")
+        XCTAssertEqual(
+            microphoneStatus.label,
+            "Nie testowano",
+            "The microphone status must start untested so run-all execution can be observed.",
+        )
+        scrollBackToHittable(run, attempts: 16)
+        XCTAssertTrue(run.isHittable)
         run.tap()
 
         let finished = NSPredicate(format: "label != %@ AND label != %@", "Nie testowano", "Test trwa")
         let aggregateExpectation = XCTNSPredicateExpectation(predicate: finished, object: aggregateStatus)
         XCTAssertEqual(XCTWaiter.wait(for: [aggregateExpectation], timeout: 60), .completed)
+        scrollToHittable(microphoneStatus, attempts: 16)
+        XCTAssertTrue(microphoneStatus.isHittable, "Microphone status is not visible after the run-all operation.")
+        let microphoneExpectation = XCTNSPredicateExpectation(predicate: finished, object: microphoneStatus)
+        XCTAssertEqual(XCTWaiter.wait(for: [microphoneExpectation], timeout: 5), .completed, "Microphone diagnostic did not finish through the run-all button.")
 
         for identifier in [
             "diagnostics.phone-camera.test.status",
