@@ -76,7 +76,9 @@ final class AccessibilityAuditTests: XCTestCase {
         scrollToHittable(geminiDisclosure)
         XCTAssertTrue(geminiDisclosure.isHittable)
         let apiKey = app.secureTextFields["settings.api-key"]
+        scrollToHittable(apiKey, attempts: 16)
         XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded and expose its API-key field.")
+        XCTAssertTrue(apiKey.isHittable, "Gemini API-key field is not hittable after scrolling to it.")
         geminiDisclosure.tap()
         let collapsed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
@@ -84,8 +86,8 @@ final class AccessibilityAuditTests: XCTestCase {
         )
         XCTAssertEqual(XCTWaiter.wait(for: [collapsed], timeout: 5), .completed, "Gemini section did not hide its API-key field when collapsed.")
         geminiDisclosure.tap()
+        scrollToHittable(apiKey, attempts: 16)
         XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section did not restore its API-key field when expanded.")
-        scrollBackToHittable(apiKey)
         XCTAssertTrue(apiKey.isHittable, "API-key field unavailable. Role/id: \(app.descendants(matching: .any).allElementsBoundByIndex.map { "\($0.elementType.rawValue)/\($0.identifier)" }.joined(separator: ", "))")
         XCTAssertEqual(apiKey.label, "Klucz API Gemini")
 
@@ -209,7 +211,11 @@ final class AccessibilityAuditTests: XCTestCase {
             "diagnostics.meta.connection-test.status"
         ] {
             let status = element(identifier: identifier)
-            scrollToHittable(status, attempts: 16)
+            if identifier == "diagnostics.phone-camera.test.status" {
+                scrollBackToHittable(status, attempts: 16)
+            } else {
+                scrollToHittable(status, attempts: 16)
+            }
             XCTAssertTrue(status.waitForExistence(timeout: 5), identifier)
             XCTAssertTrue(status.isHittable, identifier)
             let expectation = XCTNSPredicateExpectation(predicate: finished, object: status)

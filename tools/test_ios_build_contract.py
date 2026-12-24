@@ -610,10 +610,14 @@ class AccessibilitySelectorContractTests(unittest.TestCase):
         self.assertIn("scrollToHittable(geminiDisclosure)", main_screen_test)
         self.assertIn("geminiDisclosure.tap()", main_screen_test)
         self.assertIn('element(identifier: "settings.gemini-section")', main_screen_test)
-        self.assertIn("scrollBackToHittable(apiKey)", main_screen_test)
+        self.assertEqual(main_screen_test.count("scrollToHittable(apiKey, attempts: 16)"), 2)
         self.assertLess(
-            main_screen_test.index("scrollBackToHittable(apiKey)"),
-            main_screen_test.index("XCTAssertTrue(apiKey.isHittable,"),
+            main_screen_test.index("scrollToHittable(apiKey, attempts: 16)"),
+            main_screen_test.index('XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section should start expanded'),
+        )
+        self.assertLess(
+            main_screen_test.rindex("scrollToHittable(apiKey, attempts: 16)"),
+            main_screen_test.index('XCTAssertTrue(apiKey.waitForExistence(timeout: 5), "Gemini section did not restore'),
         )
         self.assertNotIn("geminiCollapsed", main_screen_test)
         self.assertNotIn("geminiExpanded", main_screen_test)
